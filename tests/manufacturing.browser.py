@@ -241,7 +241,7 @@ with sync_playwright() as p:
     def ribbon():
         page.locator('#app-menu-button').click()
         page.keyboard.press('Escape')
-        page.evaluate("kestrel.setRibbon('Drafting')")
+        page.evaluate("kestrel.setRibbon('DRAFTING')")
         labels = page.locator('#ribbon button').all_inner_texts()
         for text in ['Ra 1.6', 'Ra 3.2', 'Ra 6.3', 'Ra 12.5', 'Position callout', 'Rotate by points']:
             assert any(text in label for label in labels), (text, labels)

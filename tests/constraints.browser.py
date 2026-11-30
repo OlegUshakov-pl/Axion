@@ -26,7 +26,7 @@ with sync_playwright() as p:
         fill(fields);page.locator('#modal-submit').click();page.wait_for_timeout(60);assert not page.locator('#modal-error').is_visible(),page.locator('#modal-error').inner_text()
     def near(expr,x):v=page.evaluate(expr);assert abs(v-x)<1e-4,(expr,v,x)
     def demo():
-        page.locator('[data-ribbon="Parametric"]').click();page.locator('#ribbon [data-action="constraint-demo"]').click();near('kestrel.doc.entities[0].points[1][0]',100);assert page.evaluate('kestrel.doc.constraintReport.degreesOfFreedom')==0
+        page.locator('[data-ribbon="SKETCH"]').click();page.locator('#ribbon [data-action="constraint-demo"]').click();near('kestrel.doc.entities[0].points[1][0]',100);assert page.evaluate('kestrel.doc.constraintReport.degreesOfFreedom')==0
     test('Parametric ribbon creates a genuinely constrained example',demo)
     def resize():
         page.locator('#ribbon [data-action="parameter-edit"]').click();submit({'expression0':'160'});near('kestrel.doc.entities[0].points[1][0]',160);near('kestrel.doc.entities[0].points[2][1]',96)
@@ -70,5 +70,5 @@ with sync_playwright() as p:
         page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter');page.wait_for_timeout(80)
         assert len(page.evaluate('kestrel.doc.production.parametric.constraints'))==8;near('kestrel.doc.entities[0].points[1][0]-kestrel.doc.entities[0].points[0][0]',100)
     test('normal clipboard UI transfers matching equations and parameters into a new drawing',clipboard)
-    action('constraint-demo');page.evaluate('kestrel.setRibbon("Parametric");kestrel.fit(false)');page.screenshot(path=str(OUT/'parametric-sketch.png'));browser.close()
+    action('constraint-demo');page.evaluate('kestrel.setRibbon("SKETCH");kestrel.fit(false)');page.screenshot(path=str(OUT/'parametric-sketch.png'));browser.close()
 failed=sum(t['status']=='failed' for t in results);(OUT/'constraints-browser-results.json').write_text(json.dumps({'passed':len(results)-failed,'failed':failed,'javascript_errors':errors,'tests':results},indent=2)+'\n');print(f'Constraint browser: {len(results)-failed}/{len(results)} passed; JS errors: {errors}');raise SystemExit(bool(failed or errors))

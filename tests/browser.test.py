@@ -75,10 +75,32 @@ with sync_playwright() as p:
 
     test('standalone startup and editable 2D example',lambda:(eq(count(),265),eq(errors,[])))
     def ribbon_tabs():
-        for tab in ['Home','Insert','Annotate','Model','View','Manage']:
+        for tab in ['SOLID','SURFACE','MESH','SKETCH','DRAFTING','ASSEMBLY','UTILITIES']:
             page.locator(f'[data-ribbon="{tab}"]').click()
             assert page.locator('#ribbon button').count()>2
     test('all ribbon tabs are populated',ribbon_tabs)
+    def ribbon_group_menu_and_tooltip():
+        page.locator('[data-ribbon="SKETCH"]').click()
+        menu=page.locator('#ribbon [data-group-menu]').first
+        menu.click()
+        assert page.locator('#ribbon .ribbon-group.open .ribbon-dropdown button').count()>1
+        menu.click()
+        button=page.locator('#ribbon .ribbon-large').first
+        button.hover()
+        assert page.locator('#ribbon-tooltip').is_visible()
+        assert page.locator('#ribbon-tooltip .tip-command').inner_text().strip()
+    test('ribbon group dropdown and command tooltip',ribbon_group_menu_and_tooltip)
+    def contextual_finish_tab():
+        eq(page.locator('#finish-sketch-tab').is_visible(),False)
+        page.evaluate("kestrel.run('line')")
+        page.wait_for_timeout(60)
+        eq(page.locator('#finish-sketch-tab').is_visible(),True)
+        page.locator('#finish-sketch-tab').click()
+        assert page.locator('#ribbon [data-action="finish-tool"]').count()>=1
+        page.evaluate("kestrel.cancel(false)")
+        page.wait_for_timeout(60)
+        eq(page.locator('#finish-sketch-tab').is_visible(),False)
+    test('FINISH SKETCH contextual tab appears while a sketch tool is active',contextual_finish_tab)
     def light_dark():
         eq(state('kestrel.theme'),'light');eq(state('document.documentElement.dataset.theme'),'light')
         action('theme');eq(state('kestrel.theme'),'dark');eq(state('document.documentElement.dataset.theme'),'dark')
@@ -261,7 +283,7 @@ with sync_playwright() as p:
         fresh();command('L 0,0 254,0 ENTER');action('units');submit({'units':'in'},{'convert':True});eq(state('kestrel.doc.units'),'in');near(state('kestrel.doc.entities[0].points[1][0]'),10);action('undo');eq(state('kestrel.doc.units'),'mm');near(state('kestrel.doc.entities[0].points[1][0]'),254)
     test('units conversion rescales actual geometry and is undoable',units)
     def ribbon_layer():
-        fresh();page.evaluate("kestrel.setRibbon('Home')");command('L 0,0 100,0 ENTER');page.evaluate("kestrel.doc.selection=new Set([kestrel.doc.entities[0].id]);kestrel.refresh()")
+        fresh();page.evaluate("kestrel.setRibbon('SKETCH')");command('L 0,0 100,0 ENTER');page.evaluate("kestrel.doc.selection=new Set([kestrel.doc.entities[0].id]);kestrel.refresh()")
         def pick(name):page.evaluate(f"const s=document.getElementById('ribbon-layer');s.value=[...s.options].find(o=>o.textContent==='{name}').value;s.dispatchEvent(new Event('change',{{bubbles:true}}))")
         pick('A-OPENING')
         eq(state('kestrel.doc.layerMap.get(kestrel.doc.entities[0].layer).name'),'A-OPENING');eq(count(),1)

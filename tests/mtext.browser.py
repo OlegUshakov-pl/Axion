@@ -30,7 +30,7 @@ with sync_playwright() as p:
         assert not page.locator('#modal-error').is_visible(),page.locator('#modal-error').inner_text()
     raw=r'{\H1.5x;FABRICATION NOTES}\P{\C1;\LWarning\l}: plate \S3/8; in\Pשלום 123 — مرحبا — Zażółć gęślą jaźń'
     def create():
-        action('new');page.locator('[data-ribbon="Text"]').click();page.locator('#ribbon [data-action="mtext"]').click()
+        action('new');page.locator('[data-ribbon="DRAFTING"]').click();page.locator('#ribbon [data-action="mtext"]').click()
         submit({'text':raw,'height':5,'width':110,'background':True})
         assert ev('kestrel.tool.id')=='text';ev('kestrel.acceptPoint([20,30,0])');action('fit')
         e=ev('kestrel.doc.entities[0]');assert e['type']=='MTEXT' and e['text']==raw and e['position']==[20,30,0]

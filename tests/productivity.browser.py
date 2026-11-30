@@ -54,7 +54,7 @@ with sync_playwright() as p:
             results.append({'name': name, 'status': 'failed', 'error': str(error)})
             page.evaluate('kestrel.closeDialog();kestrel.cancel(false)')
     def ribbon():
-        page.locator('[data-ribbon="Productivity"]').click()
+        page.locator('[data-ribbon="UTILITIES"]').click()
         page.locator('#ribbon [data-action="productivity-select"]').click()
         submit({'type':'CIRCLE'})
         assert page.evaluate('kestrel.doc.selected()[0].type') == 'CIRCLE'

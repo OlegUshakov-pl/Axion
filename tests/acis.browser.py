@@ -36,7 +36,7 @@ try:
             except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('kestrel.closeDialog();kestrel.cancel(false)')
         action('new')
         def importing():
-            page.locator('[data-ribbon="Exchange"]').click();page.locator('#ribbon [data-action="acis-import"]').click();upload(sat,'bodies.sat');submit({'acknowledge':True})
+            page.locator('[data-ribbon="UTILITIES"]').click();page.locator('#ribbon [data-action="acis-import"]').click();upload(sat,'bodies.sat');submit({'acknowledge':True})
             assert page.evaluate('kestrel.doc.entities.length')==2
             assert page.evaluate('kestrel.doc.entities.every(e=>e.solid.provider==="OCCT" && e.solid.solidCount===1 && Math.abs(e.solid.volume-6000)<1e-6)')
             action('undo');assert page.evaluate('kestrel.doc.entities.length')==0;action('redo');assert page.evaluate('kestrel.doc.entities.length')==2

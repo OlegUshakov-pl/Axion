@@ -64,7 +64,7 @@ with sync_playwright() as p:
         assert download('source-original')==raw;assert b'Opaque application data' in download('source-preserved')
     test('downloaded native project restores both edited geometry and unedited source',persistence)
     def report():
-        page.locator('[data-ribbon="Exchange"]').click();page.locator('#ribbon [data-action="source-info"]').click()
+        page.locator('[data-ribbon="UTILITIES"]').click();page.locator('#ribbon [data-action="source-info"]').click()
         assert 'Edited native drawing' in page.locator('#modal-body').inner_text();assert 'retained' in page.locator('#modal-body').inner_text().lower();close()
     test('Exchange ribbon exposes actual archive and editing-state information',report)
     def refusal():

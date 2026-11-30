@@ -88,7 +88,7 @@
         async init() {
             U.installIcons();
             $('quick-access').innerHTML = ['new', 'open', 'save', 'undo', 'redo'].map(U.toolButton).join('');
-            $('ribbon-tab-list').innerHTML = Object.keys(U.groups).map(t => `<button data-ribbon="${t}" role="tab" aria-selected="${t === 'Home'}" class="${t === 'Home' ? 'active' : ''}">${t}</button>`).join('');
+            $('ribbon-tab-list').innerHTML = U.tabOrder.map((t, i) => `<button data-ribbon="${t}" role="tab" aria-selected="${i === 0}" class="${i === 0 ? 'active' : ''}">${t}</button>`).join('') + '<button data-ribbon="FINISH SKETCH" id="finish-sketch-tab" class="contextual" role="tab" aria-selected="false" hidden>FINISH SKETCH</button>';
             $('viewport-tools').innerHTML = ['clear-selection', 'line', 'polyline', 'circle', 'rectangle', 'dimension'].map(U.toolButton).join('') + '<div class="toolbar-divider"></div>' + ['move', 'hatch', 'extrude'].map(U.toolButton).join('');
             $('navigation-tools').innerHTML = ['fit', 'zoomin', 'zoomout'].map(U.toolButton).join('') + '<div class="toolbar-divider"></div>' + ['pan', 'orbit'].map(U.toolButton).join('');
             $('status-toggles').innerHTML = [['grid', 'GRID'], ['snap', 'SNAP'], ['ortho', 'ORTHO'], ['polar', 'POLAR'], ['osnap', 'OSNAP'], ['lineweights', 'LWT']].map(([id, label]) => `<button data-action="${id}" title="${esc(U.get(id).description + ' (' + U.get(id).alias + ')')}">${U.icon(U.get(id).icon)}<span class="toggle-label">${label}</span></button>`).join('');
@@ -109,7 +109,7 @@
             }
             catch { }
             this.applyTheme();
-            this.setRibbon('Home');
+            this.setRibbon('SKETCH');
             const params = new URLSearchParams(location.search);
             let loaded = false;
             if (!params.has('demo'))
@@ -198,6 +198,35 @@
                 if (!e.target.closest('#context-menu'))
                     $('context-menu').hidden = true;
             });
+            document.addEventListener('click', e => {
+                const dropdown = e.target.closest('[data-run]');
+                if (dropdown) {
+                    e.preventDefault();
+                    this.run(dropdown.dataset.run).catch(error => this.fail(error));
+                    return;
+                }
+                const menu = e.target.closest('[data-group-menu]');
+                if (menu) {
+                    e.preventDefault();
+                    const group = menu.closest('.ribbon-group');
+                    group.classList.toggle('open');
+                    document.querySelectorAll('.ribbon-group.open').forEach(g => { if (g !== group) g.classList.remove('open'); });
+                    return;
+                }
+                if (!e.target.closest('.ribbon-dropdown'))
+                    document.querySelectorAll('.ribbon-group.open').forEach(g => g.classList.remove('open'));
+            });
+            const tip = $('ribbon-tooltip');
+            $('ribbon').addEventListener('pointerover', e => {
+                const b = e.target.closest('[data-tip-title]');
+                if (!b || !tip) return;
+                tip.innerHTML = `<strong>${esc(b.dataset.tipTitle)}</strong><span class="tip-command">${esc(b.dataset.tipCommand)}</span><span class="tip-desc">${esc(b.dataset.tipDesc)}</span>`;
+                tip.hidden = false;
+                const r = b.getBoundingClientRect();
+                tip.style.left = clamp(r.left, 5, innerWidth - 300) + 'px';
+                tip.style.top = (r.bottom + 6) + 'px';
+            });
+            $('ribbon').addEventListener('pointerout', () => { if (tip) tip.hidden = true; });
             $('app-menu-button').onclick = e => { e.stopPropagation(); $('file-menu').hidden = !$('file-menu').hidden; };
             $('workspace-select').onchange = e => this.setWorkspace(e.target.value);
             $('view-select').onchange = e => this.setView(e.target.value);
@@ -449,14 +478,14 @@
             this.defaults.textHeight = 5;
             this.defaults.dimensionHeight = 5;
             this.settings.snapSpacing = Math.max(.1, this.renderer.gridSpacing());
-            this.setRibbon('Model');
+            this.setRibbon('SOLID');
         }
         else {
             this.camera.setView('top');
             this.camera.perspective = false;
             this.camera.update();
             this.renderer.style = 'wireframe';
-            this.setRibbon('Home');
+            this.setRibbon('SKETCH');
         } this.fit(false); this.refresh(); this.invalidate(); }
         setView(name) { this.camera.setView(name); $('view-select').value = name; if (name !== 'top' && name !== 'bottom') {
             this.workspace = '3d';
@@ -1396,7 +1425,8 @@
             case 'erase': return 'Select objects, then Enter to erase';
             default: return 'Specify point';
         } }
-        updateToolPrompt() { const t = this.tool; $('tool-banner').hidden = !t; $('tool-banner-name').textContent = t ? t.id.toUpperCase() : ''; $('tool-banner-text').textContent = this.prompt(); $('command-prefix').textContent = t ? t.id.toUpperCase() + ': ' + this.prompt() : 'Command:'; $('command-input').placeholder = t ? 'Enter coordinates, a value, or an option…' : 'Type a command or search…'; if (!t)
+        updateContextTab() { const tab = $('finish-sketch-tab'); if (!tab) return; tab.hidden = !(this.tool && U.sketchTools.has(this.tool.id)); }
+        updateToolPrompt() { this.updateContextTab(); const t = this.tool; $('tool-banner').hidden = !t; $('tool-banner-name').textContent = t ? t.id.toUpperCase() : ''; $('tool-banner-text').textContent = this.prompt(); $('command-prefix').textContent = t ? t.id.toUpperCase() + ': ' + this.prompt() : 'Command:'; $('command-input').placeholder = t ? 'Enter coordinates, a value, or an option…' : 'Type a command or search…'; if (!t)
             $('dynamic-input').hidden = true; $('view-hint').textContent = this.workspace === '3d' ? 'Wheel to zoom · Middle drag to pan · Shift+middle to orbit' : 'Wheel to zoom · Middle drag to pan · Shift to add selection'; }
         cancel(log = true) { if (this.tool && log)
             this.log(this.tool.id.toUpperCase(), 'Cancelled.'); this.tool = null; this.navMode = null; this.snapTarget = null; this.measureResult = null; this.previewEntities = []; $('dynamic-input').hidden = true; $('tool-banner').hidden = true; $('command-input').value = ''; $('command-suggestions').hidden = true; if (this.doc) {

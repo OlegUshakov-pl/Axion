@@ -31,7 +31,7 @@ with sync_playwright() as p:
     def expanded(expr=''):
         return value('(()=>{const e=Kestrel.Production.expand(kestrel.doc,kestrel.doc.entities[0]);return '+expr+'})()')
     def demo():
-        page.locator('[data-ribbon="Blocks"]').click();page.locator('#ribbon [data-action="dynamic-demo"]').click()
+        page.locator('[data-ribbon="DRAFTING"]').click();page.locator('#ribbon [data-action="dynamic-demo"]').click()
         assert value('kestrel.doc.entities.length')==2
         select();assert page.locator('#dynamic-block-inspector').is_visible()
         assert expanded('e[0].points[1][0]')==100

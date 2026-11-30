@@ -24,7 +24,7 @@ with sync_playwright() as p:
         try:fn();assert len(errors)==before,errors[before:];results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
         except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('kestrel.closeDialog();kestrel.cancel(false)')
     def demo():
-        page.locator('[data-ribbon="Assembly"]').click();page.locator('#ribbon [data-action="spatial-example"]').click()
+        page.locator('[data-ribbon="ASSEMBLY"]').click();page.locator('#ribbon [data-action="spatial-example"]').click()
         assert page.evaluate('kestrel.doc.entities.length')==2
         assert page.evaluate('kestrel.doc.spatialReport.degreesOfFreedom')==0
         assert abs(page.evaluate('kestrel.doc.entities[1].constraintFrame[14]')-35)<1e-6
@@ -85,7 +85,7 @@ with sync_playwright() as p:
         page.evaluate("kestrel.doc.transaction('Move',()=>kestrel.doc.transform([...kestrel.doc.selection],Kestrel.Math.M.translation(30,40,50)))")
         assert page.evaluate('kestrel.doc.entities[0].vertices[0]')==[0,0,0]
     test('3DFIX prevents an ordinary transformation from moving a constrained body',fix)
-    action('spatial-example');page.locator('[data-ribbon="Assembly"]').click();page.screenshot(path=str(OUT/'spatial-assembly.png'));b.close()
+    action('spatial-example');page.locator('[data-ribbon="ASSEMBLY"]').click();page.screenshot(path=str(OUT/'spatial-assembly.png'));b.close()
 failed=sum(t['status']=='failed' for t in results)
 (OUT/'spatial-browser-results.json').write_text(json.dumps({'passed':len(results)-failed,'failed':failed,'javascript_errors':errors,'tests':results},indent=2))
 print('RESULT',len(results)-failed,'passed;',failed,'failed;',errors);raise SystemExit(bool(failed or errors))

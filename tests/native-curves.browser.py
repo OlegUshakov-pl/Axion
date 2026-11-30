@@ -38,7 +38,7 @@ try:
    except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('kestrel.closeDialog();kestrel.cancel(false)')
   def edges():
    setup();original=page.evaluate('JSON.stringify(kestrel.doc.entities[0])');history=page.evaluate('kestrel.doc.undoStack.length')
-   page.locator('[data-ribbon="Solids"]').click();page.locator('#ribbon [data-action="native-edges"]').click();submit()
+   page.locator('[data-ribbon="SOLID"]').click();page.locator('#ribbon [data-action="native-edges"]').click();submit()
    assert page.evaluate('kestrel.doc.entities.length')==13 and page.evaluate('kestrel.doc.selection.size')==12
    assert page.evaluate('kestrel.doc.entities.slice(1).every(e=>e.type==="LINE"&&!e.solid)')
    assert page.evaluate('JSON.stringify(kestrel.doc.entities[0])')==original

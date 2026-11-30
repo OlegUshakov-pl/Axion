@@ -31,7 +31,7 @@ with sync_playwright() as p:
     def setup():
         close();action('new');ev('kestrel.doc.transaction("Fixture",()=>{kestrel.doc.add("LINE",{id:"lineA",points:[[0,0,0],[30,40,0]]});kestrel.doc.add("CIRCLE",{id:"circleA",center:[100,50,0],radius:10});});kestrel.doc.selection=new Set(["lineA"]);kestrel.selectionChanged()')
     def create():
-        setup();page.locator('[data-ribbon="Text"]').click();page.locator('#ribbon [data-action="field"]').click()
+        setup();page.locator('[data-ribbon="DRAFTING"]').click();page.locator('#ribbon [data-action="field"]').click()
         fill({'template':'Length {{Value}} mm','position':'0,80,0'});page.wait_for_timeout(250);assert '50.00' in page.locator('#field-preview').inner_text();submit()
         assert ev('kestrel.doc.entities.at(-1).text')=='Length 50.00 mm'
         assert ev('kestrel.doc.entities.at(-1).position')==[0,80,0]
@@ -84,7 +84,7 @@ with sync_playwright() as p:
         assert ev('kestrel.doc.entities.at(-1).text')=='Revised pump'
     test('actual native save and reopen recompute definitions and retain drawing metadata',native)
     def tables():
-        ev('kestrel.doc.selection=new Set(["lineA","circleA"]);kestrel.selectionChanged()');page.locator('[data-ribbon="Productivity"]').click();page.locator('#ribbon [data-action="field-table"]').click()
+        ev('kestrel.doc.selection=new Set(["lineA","circleA"]);kestrel.selectionChanged()');page.locator('[data-ribbon="UTILITIES"]').click();page.locator('#ribbon [data-action="field-table"]').click()
         submit({'columns':'[{"label":"Object","property":"type"},{"label":"Length","property":"length"}]','position':'0,-20,0'})
         assert ev('kestrel.doc.entities.at(-1).cells[1][1]')=='100'
         ev('kestrel.doc.transaction("Source",()=>{kestrel.doc.byId.get("lineA").points[1]=[0,20,0]})')

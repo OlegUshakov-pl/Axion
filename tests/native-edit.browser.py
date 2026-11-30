@@ -34,7 +34,7 @@ try:
             page.evaluate("kestrel.doc.transaction('appearance',()=>{kestrel.doc.entities[0].color='#dd8877';kestrel.doc.entities[0].lineweight=.5;})")
         setup()
         def slicing():
-            select();page.locator('[data-ribbon="Solids"]').click();page.locator('#ribbon [data-action="solid-slice"]').click();submit({'origin':'10,0,0','normal':'1,0,0','keep':'both'})
+            select();page.locator('[data-ribbon="SOLID"]').click();page.locator('#ribbon [data-action="solid-slice"]').click();submit({'origin':'10,0,0','normal':'1,0,0','keep':'both'})
             assert page.evaluate("kestrel.doc.entities.length===2 && kestrel.doc.entities.every(e=>Math.abs(e.solid.volume-3000)<1e-6 && e.color==='#dd8877' && e.lineweight===.5)")
             assert page.evaluate('Kestrel.Drawing.from(kestrel.doc.serialize()).entities.length')==2
             action('undo');assert page.evaluate('kestrel.doc.entities.length')==1

@@ -94,7 +94,7 @@ with sync_playwright() as p:
         fresh();command('LINE 0,0 100,0 ENTER');select([0]);action('block-create');submit({'name':'DXFBlock'});out=page.evaluate("async()=>{const text=await kestrel.io('write-dxf',kestrel.doc.serialize());return (await kestrel.io('parse-dxf',text,'test')).data;}")
         assert out['entities'][0]['type']=='INSERT';assert any(b['name']=='DXFBlock' for b in out['production']['blocks'])
     test('worker round trip preserves actual BLOCK and INSERT',worker)
-    page.evaluate("kestrel.setRibbon('Drafting');kestrel.fit(false)");page.screenshot(path=str(OUT/'production-ui.png'));browser.close()
+    page.evaluate("kestrel.setRibbon('DRAFTING');kestrel.fit(false)");page.screenshot(path=str(OUT/'production-ui.png'));browser.close()
 failed=sum(t['status']=='failed' for t in results)
 (OUT/'production-browser-results.json').write_text(json.dumps({'suite':'production browser interactions','passed':len(results)-failed,'failed':failed,'javascript_errors':errors,'tests':results},indent=2)+'\n')
 print(f'{len(results)-failed}/{len(results)} passed; JS errors: {errors}')

@@ -15,7 +15,7 @@ with sync_playwright() as p:
     page.add_script_tag(content=(ROOT/'tests/polar-block.fixture.js').read_text())
     def action(name):page.evaluate('(name)=>kestrel.run(name)',name)
     def setup():
-        page.evaluate('''()=>{kestrel.closeDialog();kestrel.cancel(false);while(kestrel.docs.length>1){const old=kestrel.docs[0];old.dirty=false;kestrel.closeDocument(old.id);}const f=makePolarBlockFixture();kestrel.addDocument(f.doc);kestrel.doc.selection=new Set([f.insert.id]);kestrel.selectionChanged();kestrel.setRibbon('Blocks');kestrel.fit(false);kestrel.autosave();}''')
+        page.evaluate('''()=>{kestrel.closeDialog();kestrel.cancel(false);while(kestrel.docs.length>1){const old=kestrel.docs[0];old.dirty=false;kestrel.closeDocument(old.id);}const f=makePolarBlockFixture();kestrel.addDocument(f.doc);kestrel.doc.selection=new Set([f.insert.id]);kestrel.selectionChanged();kestrel.setRibbon('DRAFTING');kestrel.fit(false);kestrel.autosave();}''')
     def state(expr):return page.evaluate('(()=>{const d=kestrel.doc,e=d.entities[0],b=d.production.blocks.find(b=>b.id===e.block),r=Kestrel.Production.expand(d,e);return '+expr+'})()')
     def submit(values):
         for key,v in values.items():

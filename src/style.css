@@ -31,3 +31,16 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 #dynamic-input .dyn-field input:focus{border-color:var(--accent)}
 #dynamic-input .dyn-hint{flex-basis:100%;font-size:9px;color:var(--faint)}
 
+ 
+/* Fusion-inspired ribbon: uppercase workspace tabs, group dropdowns and command tooltips. */
+#ribbon-tab-list button[data-ribbon]{text-transform:uppercase;letter-spacing:.65px;font-size:10px}
+#ribbon-tab-list button.contextual{color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent);margin-left:8px}
+.ribbon-group-name>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px}
+.ribbon-group-menu{color:var(--faint);padding:0 2px;font-size:10px;line-height:12px}
+.ribbon-dropdown{position:absolute;top:100%;left:0;z-index:30;display:none;flex-direction:column;min-width:190px;max-height:330px;overflow:auto;padding:var(--space-1);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.ribbon-group.open>.ribbon-dropdown{display:flex}
+.ribbon-dropdown .ribbon-small{height:25px;width:100%}
+#ribbon-tooltip{position:fixed;z-index:60;max-width:290px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);pointer-events:none;font-size:10px;line-height:15px}
+#ribbon-tooltip strong{display:block;font-size:11px;font-weight:600;color:var(--text);margin-bottom:2px}
+#ribbon-tooltip .tip-command{display:block;color:var(--accent);font:10px Consolas,"SFMono-Regular",monospace}
+#ribbon-tooltip .tip-desc{display:block;color:var(--muted);margin-top:3px}

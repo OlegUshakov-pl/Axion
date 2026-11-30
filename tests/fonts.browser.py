@@ -42,7 +42,7 @@ with sync_playwright() as p:
         page.locator('#modal-submit').click();page.wait_for_timeout(60);assert not page.locator('#modal-error').is_visible(),page.locator('#modal-error').inner_text()
     def setup():
         ev("(()=>{const d=new Kestrel.Drawing('Text fidelity');d.currentLayer='0';kestrel.addDocument(d);})()")
-        page.locator('[data-ribbon="Text"]').click();page.locator('#ribbon [data-action="text-styles"]').click();submit({'name':'Engineering','font':'synthetic.shx','width':1,'height':0})
+        page.locator('[data-ribbon="DRAFTING"]').click();page.locator('#ribbon [data-action="text-styles"]').click();submit({'name':'Engineering','font':'synthetic.shx','width':1,'height':0})
         assert ev('kestrel.doc.production.currentTextStyle')=='Engineering'
         ev("kestrel.doc.transaction('text fixture',()=>kestrel.doc.add('TEXT',{position:[0,0,0],height:30,text:'AA',textStyle:'Engineering'}));kestrel.run('fit')");select()
     test('Text ribbon creates persisted current text style',setup)

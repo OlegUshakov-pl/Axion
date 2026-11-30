@@ -43,7 +43,7 @@
  <section id="command-dock" aria-label="Command line"><div id="command-resizer" aria-label="Resize command line"></div><div id="command-history" role="log" aria-live="polite"><div><span class="history-label">Kestrel CAD</span><span>Precision starts here. Open a drawing or choose a tool.</span></div></div><div id="command-row"><span class="command-symbol">›_</span><span id="command-prefix">Command:</span><input id="command-input" placeholder="Type a command or search…" aria-label="CAD command input" spellcheck="false" autocomplete="off" autocapitalize="off"><span id="command-shortcut">Ctrl + K</span><button class="icon-button small" data-action="command-history" title="Expand command history" aria-label="Expand command history"><span data-icon="chevron-up"></span></button></div><div id="command-suggestions" hidden></div></section>
  <footer id="statusbar"><div id="layout-tabs"><button class="active" data-layout="model">Model</button><button data-layout="sheet">Sheet A3</button></div><div class="status-coordinates"><span id="coordinates">0.000, 0.000, 0.000</span></div><div id="status-toggles"></div><div class="status-right"><span id="selection-status">No selection</span><span class="status-divider"></span><button data-action="units" id="units-status">mm</button><span class="status-divider"></span><button data-action="diagnostics" id="frame-status">— ms</button><button class="status-panel-button" data-action="toggle-properties" title="Show / hide properties"><span data-icon="sidebar"></span></button></div></footer>
 </div>
-<div id="file-menu" class="popover" hidden></div><div id="context-menu" class="popover" hidden></div><div id="toast-stack" aria-live="polite"></div>
+<div id="file-menu" class="popover" hidden></div><div id="context-menu" class="popover" hidden></div><div id="ribbon-tooltip" hidden></div><div id="toast-stack" aria-live="polite"></div>
 <dialog id="modal"><form id="modal-form"><div class="modal-header"><div><span id="modal-eyebrow" class="eyebrow">KESTREL CAD</span><h2 id="modal-title">Settings</h2></div><button type="button" class="icon-button" id="modal-close" aria-label="Close dialog"><span data-icon="close"></span></button></div><div id="modal-body"></div><div id="modal-error" role="alert" hidden></div><div id="modal-footer"><button type="button" class="button secondary" id="modal-cancel">Cancel</button><button type="submit" class="button primary" id="modal-submit">Apply</button></div></form></dialog>
 <dialog id="command-palette"><div class="palette-input"><span data-icon="search"></span><input id="palette-search" placeholder="Find a command, tool, or view…" aria-label="Find command"><kbd>ESC</kbd></div><div id="palette-results"></div><div class="palette-footer"><span>↑ ↓ to navigate</span><span>↵ to run</span><span>KESTREL CAD</span></div></dialog>
 <input id="file-input" type="file" accept=".dxf,.dwg,.kcad,.kst,.json" hidden>
@@ -61,5 +61,6 @@
 <script src="src/native-curves-ui.js"></script>
 <script src="src/fields-ui.js"></script>
 <script src="src/text-search-ui.js"></script>
+<script src="src/fusion-ui.js"></script>
 <script src="src/app.js"></script>
 </body></html>

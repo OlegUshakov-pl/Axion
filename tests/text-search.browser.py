@@ -29,7 +29,7 @@ with sync_playwright() as p:
     def search(**kwargs):values(**kwargs);page.locator('#text-search').click()
     def state():return page.locator('#search-status').inner_text()
     def ribbon():
-        page.locator('[data-ribbon="Text"]').click();page.locator('#ribbon [data-action="find-text"]').click();search();assert state().startswith('4 matches'),state();assert page.locator('#search-results mark').count()==4
+        page.locator('[data-ribbon="DRAFTING"]').click();page.locator('#ribbon [data-action="find-text"]').click();search();assert state().startswith('4 matches'),state();assert page.locator('#search-results mark').count()==4
     test('Text ribbon finds actual plain rich and table matches',ribbon)
     def rich():
         action('FIND');search(type='MTEXT');page.locator('#replace-current').click();assert page.evaluate('kestrel.doc.byId.get("b").text')==r'Gate{\C1;} — Ω';assert 'Replaced 1' in state()
