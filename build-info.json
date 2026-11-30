@@ -1,10 +1,10 @@
 {
   "application": "Kestrel CAD",
   "status": "passed",
-  "started_utc": "2026-11-30T14:01:36.063139+00:00",
+  "started_utc": "2026-11-30T14:18:44.780924+00:00",
   "source_commit": "local",
   "source_head": "local",
-  "source_fingerprint": "2adae1a6e16b881b3ebb6f114dececc038ae7dd363696bb2fe9e63b8755e401e",
+  "source_fingerprint": "3b89ffafd831a634020a1fcf967fc368df3c7db2f1e4bcc687719a04d72f1d0a",
   "python": "3.14.8",
   "webgpu_hardware_verified": false,
   "native_dwg_codec_verified": false,
@@ -14,28 +14,28 @@
         "node",
         "tests\\core.test.js"
       ],
-      "seconds": 0.295
+      "seconds": 0.317
     },
     {
       "command": [
         "node",
         "tests\\production.test.js"
       ],
-      "seconds": 0.068
+      "seconds": 0.065
     },
     {
       "command": [
         "node",
         "tests\\constraints.test.js"
       ],
-      "seconds": 0.113
+      "seconds": 0.126
     },
     {
       "command": [
         "node",
         "tests\\dynamic-blocks.test.js"
       ],
-      "seconds": 0.071
+      "seconds": 0.083
     },
     {
       "command": [
@@ -49,574 +49,588 @@
         "node",
         "tests\\fields.test.js"
       ],
-      "seconds": 0.11
+      "seconds": 0.097
     },
     {
       "command": [
         "node",
         "tests\\fonts.test.js"
       ],
-      "seconds": 0.063
+      "seconds": 0.066
     },
     {
       "command": [
         "node",
         "tests\\hatch-region.test.js"
       ],
-      "seconds": 0.073
+      "seconds": 0.081
     },
     {
       "command": [
         "node",
         "tests\\hatch-screenshot.test.js"
       ],
-      "seconds": 0.07
+      "seconds": 0.061
     },
     {
       "command": [
         "node",
         "tests\\input-validation.test.js"
       ],
-      "seconds": 0.045
+      "seconds": 0.046
     },
     {
       "command": [
         "node",
         "tests\\joint-limits.test.js"
       ],
-      "seconds": 0.125
+      "seconds": 0.108
     },
     {
       "command": [
         "node",
         "tests\\kernel-client.test.js"
       ],
-      "seconds": 0.063
+      "seconds": 0.045
     },
     {
       "command": [
         "node",
         "tests\\manufacturing.test.js"
       ],
-      "seconds": 0.055
+      "seconds": 0.056
     },
     {
       "command": [
         "node",
         "tests\\mtext.test.js"
       ],
-      "seconds": 0.081
+      "seconds": 0.094
     },
     {
       "command": [
         "node",
         "tests\\native-analysis.test.js"
       ],
-      "seconds": 0.05
+      "seconds": 0.058
     },
     {
       "command": [
         "node",
         "tests\\native-curves.test.js"
       ],
-      "seconds": 0.046
+      "seconds": 0.056
     },
     {
       "command": [
         "node",
         "tests\\part-document.test.js"
       ],
-      "seconds": 0.042
+      "seconds": 0.045
     },
     {
       "command": [
         "node",
         "tests\\part-persistence.test.js"
       ],
-      "seconds": 0.056
+      "seconds": 0.05
     },
     {
       "command": [
         "node",
-        "tests\\part-sketches.test.js"
+        "tests\\part-sketch-ui.test.js"
       ],
       "seconds": 0.046
     },
     {
       "command": [
         "node",
+        "tests\\part-sketches.test.js"
+      ],
+      "seconds": 0.051
+    },
+    {
+      "command": [
+        "node",
         "tests\\part-ui.test.js"
       ],
-      "seconds": 0.04
+      "seconds": 0.048
     },
     {
       "command": [
         "node",
         "tests\\polar-block.test.js"
       ],
-      "seconds": 0.094
+      "seconds": 0.102
     },
     {
       "command": [
         "node",
         "tests\\polar-stretch.test.js"
       ],
-      "seconds": 0.104
+      "seconds": 0.101
     },
     {
       "command": [
         "node",
         "tests\\productivity-ui.test.js"
       ],
-      "seconds": 0.037
+      "seconds": 0.036
     },
     {
       "command": [
         "node",
         "tests\\productivity.test.js"
       ],
-      "seconds": 0.056
+      "seconds": 0.055
     },
     {
       "command": [
         "node",
         "tests\\scale-robustness.test.js"
       ],
-      "seconds": 0.042
+      "seconds": 0.04
     },
     {
       "command": [
         "node",
         "tests\\source-document.test.js"
       ],
-      "seconds": 0.127
+      "seconds": 0.128
     },
     {
       "command": [
         "node",
         "tests\\spatial.test.js"
       ],
-      "seconds": 0.088
+      "seconds": 0.087
     },
     {
       "command": [
         "node",
         "tests\\text-search.test.js"
       ],
-      "seconds": 0.112
+      "seconds": 0.114
     },
     {
       "command": [
         "node",
         "tests\\tolerance-height.test.js"
       ],
-      "seconds": 0.069
+      "seconds": 0.057
     },
     {
       "command": [
         "node",
         "tests\\trim-polyline.test.js"
       ],
-      "seconds": 0.04
+      "seconds": 0.054
     },
     {
       "command": [
         "node",
         "tests\\trim-spline.test.js"
       ],
-      "seconds": 0.059
+      "seconds": 0.057
     },
     {
       "command": [
         "node",
         "tests\\unicode.test.js"
       ],
-      "seconds": 0.066
+      "seconds": 0.062
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tools/build.py"
       ],
-      "seconds": 0.083
+      "seconds": 0.082
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\acis.test.py"
       ],
-      "seconds": 2.127
+      "seconds": 2.182
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\field-quantities.test.py"
       ],
-      "seconds": 1.618
+      "seconds": 1.61
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\joint-limits-native.test.py"
       ],
-      "seconds": 1.665
+      "seconds": 1.725
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\kernel.test.py"
       ],
-      "seconds": 3.855
+      "seconds": 3.84
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\native-analysis.test.py"
       ],
-      "seconds": 1.84
+      "seconds": 1.898
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\native-curves.test.py"
       ],
-      "seconds": 3.586
+      "seconds": 3.729
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\native-edit.test.py"
       ],
-      "seconds": 2.126
+      "seconds": 2.178
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\part-features.test.py"
       ],
-      "seconds": 1.856
+      "seconds": 1.869
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\part-model.test.py"
       ],
-      "seconds": 3.872
+      "seconds": 3.701
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\part-naming.test.py"
       ],
-      "seconds": 1.663
+      "seconds": 1.709
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\part-sketch.test.py"
       ],
-      "seconds": 1.744
+      "seconds": 1.706
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\polar-block-native.test.py"
       ],
-      "seconds": 1.634
+      "seconds": 1.655
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\polar-stretch-native.test.py"
       ],
-      "seconds": 1.638
+      "seconds": 1.727
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\quality.test.py"
       ],
-      "seconds": 0.108
+      "seconds": 0.131
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\server.test.py"
       ],
-      "seconds": 1.02
+      "seconds": 1.018
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\spatial-native.test.py"
       ],
-      "seconds": 1.79
+      "seconds": 1.798
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests/browser.test.py"
       ],
-      "seconds": 25.856
+      "seconds": 25.927
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\acis.browser.py"
       ],
-      "seconds": 18.022
+      "seconds": 18.561
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\advanced.browser.py"
       ],
-      "seconds": 15.586
+      "seconds": 15.454
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\constraints.browser.py"
       ],
-      "seconds": 2.529
+      "seconds": 2.552
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\dynamic-blocks.browser.py"
       ],
-      "seconds": 2.237
+      "seconds": 2.268
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\field-quantities.browser.py"
       ],
-      "seconds": 3.01
+      "seconds": 3.06
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\fields-insert.browser.py"
       ],
-      "seconds": 0.986
+      "seconds": 1.021
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\fields.browser.py"
       ],
-      "seconds": 5.579
+      "seconds": 5.67
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\fonts.browser.py"
       ],
-      "seconds": 2.303
+      "seconds": 2.342
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\joint-limits.browser.py"
       ],
-      "seconds": 2.171
+      "seconds": 2.219
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\manufacturing.browser.py"
       ],
-      "seconds": 3.776
+      "seconds": 3.696
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\mtext.browser.py"
       ],
-      "seconds": 3.333
+      "seconds": 3.379
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\native-analysis.browser.py"
       ],
-      "seconds": 15.48
+      "seconds": 15.82
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\native-curves.browser.py"
       ],
-      "seconds": 24.184
+      "seconds": 24.571
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\native-edit.browser.py"
       ],
-      "seconds": 15.242
+      "seconds": 15.458
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\part-face-pick.browser.py"
       ],
-      "seconds": 4.316
+      "seconds": 4.243
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\part-sketch-editor.browser.py"
+      ],
+      "seconds": 6.436
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\part.browser.py"
       ],
-      "seconds": 16.667
+      "seconds": 16.6
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\polar-block.browser.py"
       ],
-      "seconds": 2.346
+      "seconds": 2.314
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\polar-stretch.browser.py"
       ],
-      "seconds": 2.739
+      "seconds": 2.744
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\production.browser.py"
       ],
-      "seconds": 4.612
+      "seconds": 4.496
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\productivity.browser.py"
       ],
-      "seconds": 1.846
+      "seconds": 1.859
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\source-document.browser.py"
       ],
-      "seconds": 4.788
+      "seconds": 4.784
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\spatial.browser.py"
       ],
-      "seconds": 2.031
+      "seconds": 2.045
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\text-search.browser.py"
       ],
-      "seconds": 2.814
+      "seconds": 2.821
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\acis_interop.py"
       ],
-      "seconds": 1.687
+      "seconds": 1.697
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\dxf_interop.py"
       ],
-      "seconds": 0.716
+      "seconds": 0.678
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\dynamic_interop.py"
       ],
-      "seconds": 0.379
+      "seconds": 0.366
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\exchange_fidelity_interop.py"
       ],
-      "seconds": 0.428
+      "seconds": 0.425
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\field_quantities_interop.py"
       ],
-      "seconds": 1.494
+      "seconds": 1.486
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\fields_interop.py"
       ],
-      "seconds": 0.867
+      "seconds": 0.852
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\fonts_interop.py"
       ],
-      "seconds": 0.51
+      "seconds": 0.487
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\mtext_interop.py"
       ],
-      "seconds": 0.828
+      "seconds": 0.82
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\native_curves_interop.py"
       ],
-      "seconds": 1.503
+      "seconds": 1.494
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\polar_blocks_interop.py"
       ],
-      "seconds": 0.627
+      "seconds": 0.605
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\polar_stretch_interop.py"
       ],
-      "seconds": 0.552
+      "seconds": 0.546
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\production_interop.py"
       ],
-      "seconds": 0.375
+      "seconds": 0.385
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\source_interop.py"
       ],
-      "seconds": 0.745
+      "seconds": 0.737
     },
     {
       "command": [
         "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
         "tests\\text_search_interop.py"
       ],
-      "seconds": 0.437
+      "seconds": 0.43
     }
   ],
   "tests": {
@@ -643,7 +657,7 @@
     "browser-results": {
       "passed": 67,
       "failed": 0,
-      "sha256": "0714dad5cf6ca090fb0db1ab8b5c74e5d59d26661035268b7dac9425eeecd8fd"
+      "sha256": "c8888bd2be306e6c378d9c25edf4d21be4c47b58fc741db9d82a11aa029a0ed6"
     },
     "constraints-browser-results": {
       "passed": 13,
@@ -885,10 +899,20 @@
       "failed": 0,
       "sha256": "ba2019cac597c1f0e00eeeda7bcd231c165d7e05d25e8d9073ab82b7a42bba16"
     },
+    "part-sketch-editor-browser-results": {
+      "passed": 2,
+      "failed": 0,
+      "sha256": "b9941949c5cba6eaab341df9b73d5b4436c42a84cd2597b1059fb760100b5378"
+    },
     "part-sketch-results": {
       "passed": 8,
       "failed": 0,
       "sha256": "bb68ee95f4ec606c07c40331a60c740f8407851a0324610b403d8cc279272bb6"
+    },
+    "part-sketch-ui-results": {
+      "passed": 2,
+      "failed": 0,
+      "sha256": "0a00afbb79ddfca0b99d48820968a70c25d0331ec068217828ca4198ea25cc34"
     },
     "part-sketches-results": {
       "passed": 5,
@@ -983,7 +1007,7 @@
     "server-results": {
       "passed": 15,
       "failed": 0,
-      "sha256": "33f890bc143a4a587b0807412e6b3cfd8f59a948482c7ade0a504bb677720de1"
+      "sha256": "a1856f98dbf81aa49d5fe026346a84d4462e475e612962bba6781788d1ee5a01"
     },
     "source-document-browser-results": {
       "passed": 10,
@@ -1051,8 +1075,8 @@
       "sha256": "7de6761b467e5aee4e37668f41fdefd26d15813c3ec7ae2859da0548a4e46626"
     }
   },
-  "standalone_sha256": "877298800db6d3c1436cfac8675def647eb25ff11787ea0d513d63e0c8297b9d",
-  "total_passed": 1732,
+  "standalone_sha256": "ae25097f1998c9d8ec227f2c7128b43bcb20906b34bdcc0e2af185bef0b93c70",
+  "total_passed": 1736,
   "total_failed": 0,
-  "finished_utc": "2026-11-30T14:05:24.428271+00:00"
+  "finished_utc": "2026-11-30T14:22:41.315727+00:00"
 }

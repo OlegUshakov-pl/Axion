@@ -398,8 +398,11 @@
                 }
                 this.partSnapshot();
                 if (id === 'part-sketch') {
-                    part.addSketch(plane, face ? 'Sketch on face' : 'Sketch');
+                    const sketchId = part.addSketch(plane, face ? 'Sketch on face' : 'Sketch');
                     this.toast('Sketch created on ' + (face ? 'the picked face' : 'the active UCS') + '.');
+                    this.doc.part = part.serialize();
+                    this.partSketchEditor?.(sketchId);
+                    return;
                 } else {
                     part.add('workplane', { plane }, face ? 'Work plane from face' : 'Work plane');
                     this.toast('Work plane created on ' + (face ? 'the picked face' : 'the active UCS') + '.');

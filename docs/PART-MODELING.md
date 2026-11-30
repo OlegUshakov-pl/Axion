@@ -63,9 +63,12 @@ local kernel.
 
 ## Known limits
 
-- Part mode does not yet have a dedicated sketch editor: draw profiles with the
-  normal drafting tools and select them; the planar solver is reusable through
-  `PartDocument.solveSketch()` but not yet wired into a part sketch dialog.
+- `PART SKETCH` opens a dedicated editor: add rectangle/circle/line/point
+  entities in local plane coordinates, add constraints, name dimensions as
+  `dN`, solve with the existing planar solver and apply. `PART EDIT SKETCH`
+  reopens it, and `PART EXTRUDE` can use the saved sketch directly without
+  selecting drawing entities. ARC entities are supported by the engine but not
+  yet by the editor's add buttons.
 - Face highlighting uses the exact triangle-to-face map produced by the OCCT
   tessellation and applies only to native part bodies (not to imported generic
   meshes). Edge and vertex filters pick the nearest displayed edge/vertex of

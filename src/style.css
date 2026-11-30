@@ -102,6 +102,12 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 .timeline-item:hover .timeline-part-actions{display:flex}
 .timeline-part-actions button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:10px;padding:0 2px}
 .timeline-part-actions button:hover{color:var(--accent)}
+.psk-list{display:flex;flex-direction:column;gap:5px;max-height:210px;overflow:auto;border:1px solid var(--line-soft);border-radius:4px;padding:6px;background:var(--input)}
+.psk-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10px;color:var(--muted)}
+.psk-row input{width:66px;padding:4px 5px;font-size:10px}
+.psk-row button{padding:1px 6px;font-size:11px}
+.psk-actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.psk-actions button,.psk-actions select{font-size:10px;padding:4px 7px}
 .timeline-connector{width:9px;height:1px;background:var(--line);flex-shrink:0}
 #timeline-hint{font-size:9px;color:var(--faint);white-space:nowrap}
  
