@@ -2,7 +2,7 @@
 
 Source commit: `local`
 
-**1718 checks passed; zero failed.**
+**1723 checks passed; zero failed.**
 
 | Suite | Passed | Failed |
 |---|---:|---:|
@@ -56,6 +56,7 @@ Source commit: `local`
 | part-document-results | 8 | 0 |
 | part-features-results | 7 | 0 |
 | part-model-results | 9 | 0 |
+| part-naming-results | 5 | 0 |
 | part-sketch-results | 8 | 0 |
 | part-sketches-results | 5 | 0 |
 | part-ui-results | 4 | 0 |

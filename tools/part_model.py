@@ -189,7 +189,7 @@ def parameters(rows):
 
 
 METADATA_KEYS = frozenset(('id', 'type', 'name', 'operation', 'fingerprint', 'body', 'target',
-                          'units', 'kind', 'plane', 'source'))
+                          'units', 'kind', 'plane', 'source', 'owner', 'roles'))
 
 
 def resolve(value, scope, key=None):
@@ -261,13 +261,17 @@ def assign_ids(items, fingerprints, prefix):
     return identifiers
 
 
-def make_body(name, shape):
+def make_body(name, shape, owner=''):
     faces, edges = shape.Faces(), shape.Edges()
     box = shape.BoundingBox()
     bounds = ([box.xmin, box.ymin, box.zmin],
               [max(box.xlen, 1e-6), max(box.ylen, 1e-6), max(box.zlen, 1e-6)])
-    face_prints = [face_fingerprint(f, bounds) for f in faces]
-    edge_prints = [edge_fingerprint(e, bounds) for e in edges]
+    def stamp(fingerprint, kind):
+        fingerprint['owner'] = owner
+        fingerprint['roles'] = [owner + ':' + kind] if owner else []
+        return fingerprint
+    face_prints = [stamp(face_fingerprint(f, bounds), 'face') for f in faces]
+    edge_prints = [stamp(edge_fingerprint(e, bounds), 'edge') for e in edges]
     return {'name': name, 'shape': shape, 'faceIds': assign_ids(faces, face_prints, 'f'),
             'edgeIds': assign_ids(edges, edge_prints, 'e'),
             'faceFps': face_prints, 'edgeFps': edge_prints}
@@ -301,11 +305,16 @@ def best_match(reference, fingerprints, kind, hint):
         if not isinstance(current_size, (int, float)) or not isinstance(wanted_size, (int, float)):
             continue
         size_error = abs(float(current_size) - float(wanted_size)) / max(1e-6, abs(float(current_size)), abs(float(wanted_size)))
-        if size_error > 0.35:
+        if size_error > (1.5 if kind == 'face' else 0.5):
             continue
         axis_error = distance(candidate.get(axis_key), reference.get(axis_key)) if axis_key in candidate and axis_key in reference else 0.0
         penalty = 6.0 if axis_error > 0.25 else 0.0
         rank = offset * 10 + size_error * 4 + penalty - (0.5 if index == hint else 0)
+        owner = reference.get('owner')
+        if owner and owner == candidate.get('owner'):
+            rank -= 2.0
+        if any(role in candidate.get('roles', []) for role in reference.get('roles', [])):
+            rank -= 4.0
         if rank < score:
             best, score = index, rank
     return best
@@ -411,12 +420,12 @@ def touches(tool, shape):
         return False
 
 
-def combine(state, tool, operation, params, name):
+def combine(state, tool, operation, params, name, owner=''):
     bodies = state['bodies']
     if operation not in ('new', 'join', 'cut', 'intersect'):
         raise ValueError('Boolean operation must be new, join, cut or intersect.')
     if operation == 'new' or not bodies:
-        bodies.append(make_body(name, tool))
+        bodies.append(make_body(name, tool, owner))
         return state
     index = body_index(bodies, params.get('target'))
     if index is None:
@@ -424,7 +433,7 @@ def combine(state, tool, operation, params, name):
         if index is None and operation != 'join':
             raise ValueError('The tool does not meet any body; choose a target body.')
     if index is None:
-        bodies.append(make_body(name, tool))
+        bodies.append(make_body(name, tool, owner))
         return state
     source = bodies[index]['shape']
     if operation == 'join':
@@ -436,11 +445,11 @@ def combine(state, tool, operation, params, name):
     N.checked(result)
     if not result.Solids():
         raise ValueError('Boolean operation produced no solid.')
-    bodies[index] = make_body(bodies[index]['name'], result)
+    bodies[index] = make_body(bodies[index]['name'], result, owner)
     return state
 
 
-def modify(state, kind, params, name):
+def modify(state, kind, params, name, owner=''):
     import cadquery as cq
     from OCP.BRepOffsetAPI import BRepOffsetAPI_MakeThickSolid
     from OCP.TopTools import TopTools_ListOfShape
@@ -481,7 +490,7 @@ def modify(state, kind, params, name):
     N.checked(result)
     if not result.Solids():
         raise ValueError(kind + ' produced no solid.')
-    bodies[index] = make_body(body['name'], result)
+    bodies[index] = make_body(body['name'], result, owner)
     return state
 
 
@@ -583,14 +592,14 @@ def apply_feature(state, feature, scope, sketches=()):
         operation = params.get('operation', 'cut' if kind == 'cut' else 'new')
         tool = build_tool(kind, params)
         state.setdefault('tools', {})[feature['id']] = tool
-        return combine(state, tool, operation, params, name)
+        return combine(state, tool, operation, params, name, feature['id'])
     if kind == 'hole':
         operation = params.get('operation', 'cut')
         if operation == 'new':
             raise ValueError('A hole must join, cut or intersect an existing body.')
         tool = hole_tool(params, sketches, scope, state, resolve)
         state.setdefault('tools', {})[feature['id']] = tool
-        return combine(state, tool, operation, params, name)
+        return combine(state, tool, operation, params, name, feature['id'])
     if kind in ('pattern', 'mirror'):
         bodies = state['bodies']
         source = params.get('source')
@@ -615,10 +624,10 @@ def apply_feature(state, feature, scope, sketches=()):
             copies = [tool.mirror(plane, origin)]
         for copy in copies:
             N.checked(copy)
-            state = combine(state, copy, operation, params, name)
+            state = combine(state, copy, operation, params, name, feature['id'])
         return state
     if kind in ('fillet', 'chamfer', 'shell'):
-        return modify(state, kind, params, name)
+        return modify(state, kind, params, name, feature['id'])
     if kind in ('sketch', 'workplane', 'workaxis'):
         if kind in ('workplane', 'workaxis'):
             state.setdefault('workplanes', {})[feature['id']] = resolve(params, scope)
