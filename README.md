@@ -1,6 +1,7 @@
 # Kestrel CAD
 
-![KestrelCad](image.png)
+![KestrelCad](./previews/fusion-interface-light.png)
+![KestrelCad](./previews/fusion-interface-dark.png)
 
 A fork of [wieslawsoltes/KestrelCAD](https://github.com/wieslawsoltes/KestrelCAD).
 
