@@ -155,8 +155,12 @@
             this.reindex();
             if (K.Constraints) K.Constraints.enforce(this);
             if (K.SpatialConstraints) K.SpatialConstraints.enforce(this);
-            if (K.Production) { K.Production.associations(this); K.Fields?.refresh(this, before); K.validateProject(this.serialize()); }
+            if (K.Production) { K.Production.associations(this); K.Fields?.refresh(this, before); }
             const after = this.snapshot();
+            // Reuse the just-taken `after` snapshot instead of serializing the
+            // whole document again for validation. `snapshot()` already returns
+            // JSON, and validation never mutates the live drawing.
+            if (K.Production) K.validateProject(JSON.parse(after));
             if (before === after)
                 return false;
             this.undoStack.push({ label, state: before });
