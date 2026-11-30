@@ -485,6 +485,82 @@ def modify(state, kind, params, name):
     return state
 
 
+def hole_tool(params, sketches, scope, state, resolve):
+    import cadquery as cq
+    if 'sketch' in params:
+        points = S.sketch_points(params['sketch'], sketches, scope, state,
+                                 lambda value: resolve(value, scope))
+    else:
+        points = params.get('points')
+    if not isinstance(points, list) or not points or len(points) > 64:
+        raise ValueError('Hole needs 1–64 placement points (or a sketch with points).')
+    diameter = N.positive(params.get('diameter'), 'hole diameter')
+    depth = N.positive(params.get('depth'), 'hole depth')
+    direction = N.vector(params.get('direction', [0, 0, -1]), 'hole direction')
+    if sum(v * v for v in direction) < 1e-12:
+        raise ValueError('Hole direction must be nonzero.')
+    kind = params.get('type', 'simple')
+    cutters = []
+    for point in points:
+        origin = cq.Vector(*N.vector(point, 'hole point'))
+        axis = cq.Vector(*direction).normalized()
+        cutter = cq.Solid.makeCylinder(diameter / 2, depth, origin, axis)
+        if kind == 'counterbore':
+            head_diameter = N.positive(params.get('headDiameter'), 'counterbore diameter')
+            head_depth = N.positive(params.get('headDepth'), 'counterbore depth')
+            if head_diameter <= diameter:
+                raise ValueError('Counterbore diameter must exceed the hole diameter.')
+            cutter = cutter.fuse(cq.Solid.makeCylinder(head_diameter / 2, head_depth, origin, axis))
+        elif kind == 'countersink':
+            head_diameter = N.positive(params.get('headDiameter'), 'countersink diameter')
+            angle = N.num(params.get('angle', 90), 'countersink angle', 10, 170)
+            if head_diameter <= diameter:
+                raise ValueError('Countersink diameter must exceed the hole diameter.')
+            height = (head_diameter - diameter) / 2 / math.tan(angle * math.pi / 360)
+            cutter = cutter.fuse(cq.Solid.makeCone(head_diameter / 2, diameter / 2, height, origin, axis))
+        elif kind != 'simple':
+            raise ValueError('Hole type must be simple, counterbore or countersink.')
+        cutters.append(N.checked(cutter))
+    tool = cutters[0]
+    for cutter in cutters[1:]:
+        tool = tool.fuse(cutter)
+    return N.checked(tool)
+
+
+def integer(value, label, low, high):
+    if isinstance(value, bool):
+        raise ValueError('Invalid ' + label + '.')
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if isinstance(value, int) and low <= value <= high:
+        return value
+    raise ValueError(label + ' must be an integer from ' + str(low) + ' to ' + str(high) + '.')
+
+
+def pattern_copies(shape, params):
+    import cadquery as cq
+    kind = params.get('type', 'rectangular')
+    if kind == 'rectangular':
+        columns = integer(params.get('countX', 2), 'pattern column count', 1, 64)
+        rows = integer(params.get('countY', 1), 'pattern row count', 1, 64)
+        dx, dy = params.get('spacingX', 10), params.get('spacingY', 10)
+        if columns * rows > 256:
+            raise ValueError('Pattern is limited to 256 instances.')
+        dx, dy = N.num(dx, 'pattern spacing X', -1e7, 1e7), N.num(dy, 'pattern spacing Y', -1e7, 1e7)
+        return [shape.translate(cq.Vector(i * dx, j * dy, 0))
+                for i in range(columns) for j in range(rows) if i or j]
+    if kind == 'circular':
+        count = integer(params.get('count', 2), 'pattern instance count', 2, 256)
+        angle = N.num(params.get('angle', 360), 'pattern sweep', -1e7, 1e7)
+        start = N.vector(params.get('axisStart', [0, 0, 0]), 'pattern axis start')
+        end = N.vector(params.get('axisEnd', [0, 0, 1]), 'pattern axis end')
+        if math.dist(start, end) < 1e-9:
+            raise ValueError('Pattern axis must be nonzero.')
+        return [shape.rotate(cq.Vector(*start), cq.Vector(*end), angle * index / count)
+                for index in range(1, count)]
+    raise ValueError('Pattern type must be rectangular or circular.')
+
+
 def apply_feature(state, feature, scope, sketches=()):
     kind = feature.get('type')
     params = feature.get('params', {})
@@ -505,24 +581,65 @@ def apply_feature(state, feature, scope, sketches=()):
             params['profile'] = profiles[index]['outer']
             params['holes'] = profiles[index]['holes'] + (params.get('holes') or [])
         operation = params.get('operation', 'cut' if kind == 'cut' else 'new')
-        return combine(state, build_tool(kind, params), operation, params, name)
+        tool = build_tool(kind, params)
+        state.setdefault('tools', {})[feature['id']] = tool
+        return combine(state, tool, operation, params, name)
+    if kind == 'hole':
+        operation = params.get('operation', 'cut')
+        if operation == 'new':
+            raise ValueError('A hole must join, cut or intersect an existing body.')
+        tool = hole_tool(params, sketches, scope, state, resolve)
+        state.setdefault('tools', {})[feature['id']] = tool
+        return combine(state, tool, operation, params, name)
+    if kind in ('pattern', 'mirror'):
+        bodies = state['bodies']
+        source = params.get('source')
+        if source is None and kind == 'pattern':
+            source = params.get('feature')
+            tool = state.get('tools', {}).get(source)
+            if tool is None:
+                raise ValueError('Pattern feature has no saved tool to replay.')
+        else:
+            index = body_index(bodies, source)
+            if index is None:
+                if not bodies:
+                    raise ValueError('A ' + kind + ' requires an existing body.')
+                index = len(bodies) - 1
+            tool = bodies[index]['shape']
+        operation = params.get('operation', 'new')
+        if kind == 'pattern':
+            copies = pattern_copies(tool, params)
+        else:
+            plane = params.get('plane', 'XY')
+            origin = N.vector(params.get('origin', [0, 0, 0]), 'mirror origin')
+            copies = [tool.mirror(plane, origin)]
+        for copy in copies:
+            N.checked(copy)
+            state = combine(state, copy, operation, params, name)
+        return state
     if kind in ('fillet', 'chamfer', 'shell'):
         return modify(state, kind, params, name)
-    if kind in ('sketch', 'workplane'):
+    if kind in ('sketch', 'workplane', 'workaxis'):
+        if kind in ('workplane', 'workaxis'):
+            state.setdefault('workplanes', {})[feature['id']] = resolve(params, scope)
         return state  # construction data, no solid yet
     raise ValueError('Unsupported feature type: ' + str(kind))
 
 
+def brep_of(shape):
+    stream = io.BytesIO()
+    if not shape.exportBrep(stream):
+        raise ValueError('B-rep serialization failed in the rebuild cache.')
+    return base64.b64encode(stream.getvalue()).decode('ascii')
+
+
 def encode_state(state):
-    bodies = []
-    for body in state['bodies']:
-        stream = io.BytesIO()
-        if not body['shape'].exportBrep(stream):
-            raise ValueError('B-rep serialization failed in the rebuild cache.')
-        bodies.append({'name': body['name'], 'brep': base64.b64encode(stream.getvalue()).decode('ascii'),
-                       'faceIds': body['faceIds'], 'edgeIds': body['edgeIds'],
-                       'faceFps': body['faceFps'], 'edgeFps': body['edgeFps']})
-    return {'version': CACHE_VERSION, 'bodies': bodies}
+    bodies = [{'name': body['name'], 'brep': brep_of(body['shape']),
+               'faceIds': body['faceIds'], 'edgeIds': body['edgeIds'],
+               'faceFps': body['faceFps'], 'edgeFps': body['edgeFps']} for body in state['bodies']]
+    tools = [{'id': key, 'brep': brep_of(shape)} for key, shape in state.get('tools', {}).items()]
+    return {'version': CACHE_VERSION, 'bodies': bodies, 'tools': tools,
+            'workplanes': state.get('workplanes', {}), 'status': state.get('lastStatus')}
 
 
 def decode_state(data):
@@ -533,7 +650,13 @@ def decode_state(data):
         shape = N.read_shape({'provider': 'OCCT', 'brep': item['brep']})
         bodies.append({'name': item['name'], 'shape': shape, 'faceIds': item['faceIds'],
                        'edgeIds': item['edgeIds'], 'faceFps': item['faceFps'], 'edgeFps': item['edgeFps']})
-    return {'bodies': bodies}
+    tools = {}
+    for item in data.get('tools', []):
+        tools[item['id']] = N.read_shape({'provider': 'OCCT', 'brep': item['brep']})
+    state = {'bodies': bodies, 'tools': tools, 'workplanes': data.get('workplanes', {})}
+    if data.get('status'):
+        state['lastStatus'] = data['status']
+    return state
 
 
 class StateCache:
@@ -653,8 +776,19 @@ def rebuild(part, tolerance=0.1, use_cache=True):
     cache = StateCache(use_cache)
     start, state = cache.longest_prefix(hashes[:limit + 1]) if use_cache else (0, None)
     if state is None:
-        state = {'bodies': []}
+        state = {'bodies': [], 'tools': {}, 'workplanes': {}}
     reports = []
+    for index in range(start):
+        feature = features[index]
+        cached = cache.get(hashes[index + 1])
+        status = cached.get('lastStatus') if cached else None
+        if not isinstance(status, dict):
+            status = {'id': feature['id'], 'type': feature['type'],
+                      'name': feature.get('name') or feature['id'],
+                      'status': 'skipped' if feature.get('suppressed') else 'built'}
+            if feature.get('suppressed'):
+                status['error'] = 'Feature is suppressed.'
+        reports.append(status)
     sketch_states = {}
     for index in range(start, limit):
         feature = features[index]
@@ -662,7 +796,9 @@ def rebuild(part, tolerance=0.1, use_cache=True):
                 'name': feature.get('name') or feature['id'], 'status': 'built'}
         raw_params = feature.get('params') or {}
         if isinstance(raw_params, dict) and isinstance(raw_params.get('sketch'), str):
-            sketch_states.setdefault(raw_params['sketch'], {'bodies': list(state['bodies'])})
+            sketch_states.setdefault(raw_params['sketch'], {'bodies': list(state['bodies']),
+                                                             'tools': dict(state.get('tools', {})),
+                                                             'workplanes': dict(state.get('workplanes', {}))})
         if feature.get('suppressed'):
             item['status'] = 'skipped'
             item['error'] = 'Feature is suppressed.'
@@ -673,6 +809,7 @@ def rebuild(part, tolerance=0.1, use_cache=True):
                 item['status'] = 'error'
                 item['error'] = (str(exc) or type(exc).__name__)[:MAX_REF_LENGTH]
         reports.append(item)
+        state['lastStatus'] = dict(item)
         try:
             cache.put(hashes[index + 1], state)
         except Exception as exc:

@@ -4,7 +4,7 @@
 'use strict';
 const K=root.Kestrel||(root.Kestrel={});
 const MAX_FEATURES=256, MAX_PARAMETERS=128;
-const TYPES=new Set(['box','extrude','cut','revolve','fillet','chamfer','shell','sketch','workplane']);
+const TYPES=new Set(['box','extrude','cut','revolve','fillet','chamfer','shell','sketch','workplane','workaxis','hole','pattern','mirror']);
 const METADATA=new Set(['id','type','name','operation','fingerprint','body','target']);
 const clone=value=>value==null?value:JSON.parse(JSON.stringify(value));
 const finite=value=>{if(typeof value!=='number'||!Number.isFinite(value)||Math.abs(value)>1e12)throw Error('Invalid parameter value.');return value;};
@@ -109,17 +109,24 @@ class PartDocument{
   failedFeatures(){return (this.result&&this.result.features||[]).filter(item=>item.status==='error');}
   bodies(){return (this.result&&this.result.bodies)||[];}
   request(options={}){
-    const body=JSON.stringify({part:this.serialize(),tolerance:options.tolerance==null?0.1:options.tolerance});
-    const send=options.fetch||root.fetch;
-    if(typeof send!=='function')return Promise.reject(Error('Local rebuild server is not available.'));
-    return send('/api/part/rebuild',{method:'POST',headers:{'Content-Type':'application/json','X-Kestrel-Client':'1'},body}).then(response=>{
-      if(!response.ok)throw Error('Local part rebuild failed ('+response.status+').');
-      return response.json();
-    }).then(data=>{
-      if(data.error||!data.result)throw Error(data.error||'Invalid rebuild response.');
-      this.result=data.result;
-      return data.result;
-    });
+    // The local worker is single-slot. Queue requests so a live preview cannot
+    // collide with an Apply or a second preview and be rejected with HTTP 429.
+    const execute=()=>{
+      const body=JSON.stringify({part:this.serialize(),tolerance:options.tolerance==null?0.1:options.tolerance});
+      const send=options.fetch||root.fetch;
+      if(typeof send!=='function')return Promise.reject(Error('Local rebuild server is not available.'));
+      return send('/api/part/rebuild',{method:'POST',headers:{'Content-Type':'application/json','X-Kestrel-Client':'1'},body}).then(response=>{
+        if(!response.ok)throw Error('Local part rebuild failed ('+response.status+').');
+        return response.json();
+      }).then(data=>{
+        if(data.error||!data.result)throw Error(data.error||'Invalid rebuild response.');
+        this.result=data.result;
+        return data.result;
+      });
+    };
+    const pending=(this._queue||Promise.resolve()).then(execute,execute);
+    this._queue=pending.catch(()=>{});
+    return pending;
   }
 }
 K.PartDocument=PartDocument;

@@ -77,6 +77,11 @@
         'Curve stations': 'CONSTRUCT', 'Curve editing': 'MODIFY', 'Layer states': 'LAYERS',
         'Linked schedules': 'INSERT', 'Dimensions and parameters': 'DIMENSIONS'
     });
+    U.groups.PART = [
+        { name: 'SKETCH', large: ['part-sketch', 'part-workplane', 'part-workaxis'], columns: [['part-new', 'part-parameters']] },
+        { name: 'CREATE', large: ['part-extrude', 'part-revolve'], columns: [['part-hole'], ['part-pattern', 'part-mirror']] },
+        { name: 'MODIFY', large: ['part-fillet', 'part-chamfer'], columns: [['part-shell'], ['part-rebuild']] }
+    ];
     U.groups['FINISH SKETCH'] = [
         { name: 'SKETCH', large: ['finish-tool', 'close-tool', 'cancel-tool'], columns: [['repeat-last', 'undo', 'redo']] },
         { name: 'SELECT', columns: [['selectall', 'clear-selection'], ['group', 'ungroup']] },
@@ -84,7 +89,7 @@
         { name: 'LAYERS', custom: 'layers' }
     ];
 
-    U.tabOrder = ['SOLID', 'SURFACE', 'MESH', 'SKETCH', 'DRAFTING', 'ASSEMBLY', 'UTILITIES'];
+    U.tabOrder = ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'DRAFTING', 'ASSEMBLY', 'UTILITIES'];
 
     // Safety net: no legacy command disappears from the visible workspace.
     const visible = new Set([...U.tabOrder, 'FINISH SKETCH'].flatMap(tab => U.groups[tab] || []).flatMap(g => [...(g.large || []), ...(g.columns || []).flat()]));

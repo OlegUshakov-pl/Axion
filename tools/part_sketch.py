@@ -335,6 +335,19 @@ def profiles_for(identifier, sketches, scope, state, resolve):
     return extract_profiles(resolve(sketch), frame)
 
 
+def sketch_points(identifier, sketches, scope, state, resolve):
+    """World-space points of a sketch's POINT entities (for Hole placement)."""
+    sketch = find_sketch(sketches, identifier)
+    frame = plane_frame(resolve(sketch.get('plane', {'type': 'xy'})), state)
+    points = []
+    for entity in sketch.get('entities', []):
+        if str(entity.get('type', '')).upper() == 'POINT':
+            points.append(to_world(to_local(resolve(entity.get('position')), frame), frame))
+    if not points:
+        raise ValueError('Sketch ' + identifier + ' has no points for hole placement.')
+    return points
+
+
 def projected_geometry(sketch, frame, state, resolve):
     """Resolve edge/face references against the last good body and return local polylines."""
     if not state['bodies']:
