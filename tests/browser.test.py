@@ -80,8 +80,17 @@ with sync_playwright() as p:
             assert page.locator('#ribbon button').count()>2
     test('all ribbon tabs are populated',ribbon_tabs)
     def light_dark():
-        action('theme');eq(state('kestrel.theme'),'light');eq(state('document.documentElement.dataset.theme'),'light');action('theme');eq(state('kestrel.theme'),'dark')
-    test('light/dark theme toggle updates the document',light_dark)
+        eq(state('kestrel.theme'),'light');eq(state('document.documentElement.dataset.theme'),'light')
+        action('theme');eq(state('kestrel.theme'),'dark');eq(state('document.documentElement.dataset.theme'),'dark')
+        action('theme');eq(state('kestrel.theme'),'light');eq(state('document.documentElement.dataset.theme'),'light')
+    test('light default and theme toggle update the document',light_dark)
+    def settings_theme():
+        action('settings');assert page.locator('#modal [name="theme"]').count()==1
+        page.locator('#modal [name="theme"]').select_option('dark');page.locator('#modal-submit').click();page.wait_for_timeout(90)
+        eq(state('kestrel.theme'),'dark');eq(state('document.documentElement.dataset.theme'),'dark')
+        action('settings');page.locator('#modal [name="theme"]').select_option('light');page.locator('#modal-submit').click();page.wait_for_timeout(90)
+        eq(state('kestrel.theme'),'light');eq(state('document.documentElement.dataset.theme'),'light')
+    test('settings dialog switches themes',settings_theme)
     def draw_commands():
         fresh();command('LINE 0,0 100,0 @0,80 ENTER');eq(count(),2)
         eq(state('kestrel.doc.entities[1].points'),[[100,0,0],[100,80,0]])
@@ -322,7 +331,10 @@ with sync_playwright() as p:
             fresh();action(kind);submit({'radius':10,**({'minor':2} if kind=='torus' else {}),**({'height':20} if kind in ['cylinder','cone'] else {})});eq(count(),1);assert state('Kestrel.Geo.volume(kestrel.doc.entities[0])')>0
     test('cylinder, sphere, cone and torus tools create positive-volume meshes',primitive_inventory)
     def help_and_screens():
-        action('help');assert 'DWG' in page.locator('#modal-body').inner_text();close_modal();action('demo-2d');page.wait_for_timeout(300);page.mouse.move(10,10);page.screenshot(path=str(OUT/'kestrel-2d-dark.png'),full_page=True);action('theme');page.screenshot(path=str(OUT/'kestrel-2d-light.png'),full_page=True);action('theme');action('demo-3d');page.wait_for_timeout(350);page.mouse.move(10,10);page.screenshot(path=str(OUT/'kestrel-3d-dark.png'),full_page=True)
+        action('help');assert 'DWG' in page.locator('#modal-body').inner_text();close_modal();action('demo-2d');page.wait_for_timeout(300);page.mouse.move(10,10)
+        page.evaluate("kestrel.theme='dark';kestrel.applyTheme()");page.wait_for_timeout(80);page.screenshot(path=str(OUT/'kestrel-2d-dark.png'),full_page=True)
+        page.evaluate("kestrel.theme='light';kestrel.applyTheme()");page.wait_for_timeout(80);page.screenshot(path=str(OUT/'kestrel-2d-light.png'),full_page=True)
+        page.evaluate("kestrel.theme='dark';kestrel.applyTheme()");action('demo-3d');page.wait_for_timeout(350);page.mouse.move(10,10);page.screenshot(path=str(OUT/'kestrel-3d-dark.png'),full_page=True)
     test('help and both complete editable demonstration drawings',help_and_screens)
     diagnostics=state('kestrel.diagnosticData()')
     report={'suite':'Chromium browser integration','loading':'localhost/server' if url else 'offline set_content; insecure context; Canvas compatibility renderer','passed':sum(r['status']=='passed' for r in results),'failed':sum(r['status']=='failed' for r in results),'javascript_errors':errors,'diagnostics':diagnostics,'tests':results}

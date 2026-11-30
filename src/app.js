@@ -44,7 +44,7 @@
             this.index = new K.SpatialIndex();
             this.settings = { grid: true, snap: false, osnap: true, ortho: false, polar: false, lineweights: false, snapSpacing: 100, polarAngle: 15, saveDialog: true };
             this.defaults = { color: 'bylayer', customColor: '#5ac6d2', lineweight: 0, textHeight: 160, dimensionHeight: 10, precision: 2 };
-            this.theme = 'dark';
+            this.theme = 'light';
             this.workspace = '2d';
             this.ribbonTab = 'Home';
             this.explorerTab = 'layers';
@@ -97,7 +97,7 @@
             try {
                 const preferences = JSON.parse(localStorage.getItem('kestrel.preferences') || 'null');
                 if (preferences) {
-                    this.theme = preferences.theme === 'light' ? 'light' : 'dark';
+                    this.theme = preferences.theme === 'dark' ? 'dark' : 'light';
                     Object.assign(this.settings, preferences.settings || {});
                     Object.assign(this.defaults, preferences.defaults || {});
                 }
@@ -530,7 +530,7 @@
                 this.autosaveFailed = true;
             }
         } this.savePreferences(); }
-        makeFileMenu() { const items = ['new', 'open', 'save', 'insert', '-', 'export-dxf', 'export-dwg', 'export-svg', 'export-png', 'print', '-', 'demo-2d', 'demo-3d', '-', 'help']; $('file-menu').innerHTML = '<div class="popover-title">DRAWING & EXCHANGE</div>' + items.map(id => id === '-' ? '<div class="menu-separator"></div>' : `<button class="menu-item" data-action="${id}">${U.icon(U.get(id).icon)}<span>${esc(U.get(id).label)}</span><span class="menu-shortcut">${id === 'new' ? 'Ctrl+N' : id === 'open' ? 'Ctrl+O' : id === 'save' ? 'Ctrl+S' : ''}</span></button>`).join(''); }
+        makeFileMenu() { const items = ['new', 'open', 'save', 'insert', '-', 'export-dxf', 'export-dwg', 'export-svg', 'export-png', 'print', '-', 'demo-2d', 'demo-3d', '-', 'settings', 'help']; $('file-menu').innerHTML = '<div class="popover-title">DRAWING & EXCHANGE</div>' + items.map(id => id === '-' ? '<div class="menu-separator"></div>' : `<button class="menu-item" data-action="${id}">${U.icon(U.get(id).icon)}<span>${esc(U.get(id).label)}</span><span class="menu-shortcut">${id === 'new' ? 'Ctrl+N' : id === 'open' ? 'Ctrl+O' : id === 'save' ? 'Ctrl+S' : ''}</span></button>`).join(''); }
         dialog({ title, html, submit = 'Apply', wide = false, onSubmit = () => { }, onOpen, closeOnly = false }) { this.closeDialog(); $('modal-title').textContent = title; $('modal-body').innerHTML = html; $('modal-submit').textContent = submit; $('modal-cancel').hidden = closeOnly; $('modal-error').hidden = true; $('modal-submit').disabled = false; $('modal').classList.toggle('wide', wide); $('modal-form').onsubmit = async (event) => { event.preventDefault(); $('modal-submit').disabled = true; $('modal-error').hidden = true; try {
             const result = await onSubmit(Object.fromEntries(new FormData($('modal-form'))));
             if (result !== false) {
@@ -892,6 +892,9 @@
                     this.camera.update();
                     this.refreshStatus();
                     this.invalidate();
+                    break;
+                case 'settings':
+                    this.settingsDialog();
                     break;
                 case 'theme':
                     this.theme = this.theme === 'dark' ? 'light' : 'dark';
@@ -3925,6 +3928,7 @@
         newLayerDialog() { this.dialog({ title: 'Create layer', html: `<div class="form-grid">${this.field('name', 'Layer name', 'New layer', 'text', 'maxlength="255" required')}${this.field('color', 'Layer color', '#5ac6d2', 'color')}</div>`, submit: 'Create layer', onSubmit: f => { const name = f.name.trim(); if (!name)
                 throw Error('A layer name is required.'); if (this.doc.layers.some(l => l.name.toLowerCase() === name.toLowerCase()))
                 throw Error('A layer with this name already exists.'); this.doc.transaction('Create layer', () => { const l = this.doc.addLayer(name, f.color); this.doc.currentLayer = l.id; }); } }); }
+        settingsDialog() { this.dialog({ title: 'Settings', html: `<p>Appearance preferences are stored in this browser. The <strong>THEME</strong> command toggles the palette without opening this dialog.</p><div class="form-grid"><div class="form-field"><label>Theme</label><select name="theme"><option value="light" ${this.theme === 'light' ? 'selected' : ''}>Light — Fusion style</option><option value="dark" ${this.theme === 'dark' ? 'selected' : ''}>Dark</option></select></div><div class="form-field"><label>Visual style</label><select name="style">${['wireframe', 'shaded-edges', 'shaded', 'xray'].map(s => `<option value="${s}" ${this.renderer.style === s ? 'selected' : ''}>${s.replaceAll('-', ' ')}</option>`).join('')}</select></div><label class="form-check form-field full"><input type="checkbox" name="grid" ${this.settings.grid ? 'checked' : ''}>Show construction grid</label><label class="form-check form-field full"><input type="checkbox" name="lineweights" ${this.settings.lineweights ? 'checked' : ''}>Display screen lineweights</label></div><div class="dialog-note">No account, cloud storage or external font is required.</div>`, submit: 'Apply settings', onSubmit: f => { const theme = f.theme === 'dark' ? 'dark' : 'light'; if (theme !== this.theme) { this.theme = theme; this.applyTheme(); } this.setStyle(f.style); Object.assign(this.settings, { grid: !!f.grid, lineweights: !!f.lineweights }); this.savePreferences(); this.refreshStatus(); this.invalidate(); } }); }
         unitsDialog() { this.dialog({ title: 'Drawing units & precision', html: `<p>Coordinates are stored in drawing units. Changing metadata does not rescale existing geometry unless conversion is selected.</p><div class="form-grid"><div class="form-field"><label>Drawing units</label><select name="units">${Object.entries(UNIT_LABELS).map(([id, label]) => `<option value="${id}" ${this.doc.units === id ? 'selected' : ''}>${label}</option>`).join('')}</select></div>${this.field('precision', 'Dimension decimal places', this.defaults.precision, 'number', 'min="0" max="6"')}${this.field('spacing', 'Grid snap spacing', this.settings.snapSpacing, 'number', 'min="0.000001"')}${this.field('text', 'Text height', this.defaults.textHeight, 'number', 'min="0.000001"')}${this.field('dim', 'Dimension text height', this.defaults.dimensionHeight, 'number', 'min="0.000001"')}${this.field('polar', 'Polar tracking increment (degrees)', this.settings.polarAngle, 'number', 'min="1" max="90"')}<label class="form-check form-field full"><input type="checkbox" name="convert">Convert all existing coordinates to the new units</label><label class="form-check form-field full"><input type="checkbox" name="saveDialog" ${this.settings.saveDialog !== false ? 'checked' : ''}>Show the system save dialog for exports (off: files go to the browser download folder)</label></div>`, submit: 'Apply units', onSubmit: f => { const factor = f.convert ? UNIT_MM[this.doc.units] / UNIT_MM[f.units] : 1; const values = { snapSpacing: positive(f.spacing), textHeight: positive(f.text), dimensionHeight: positive(f.dim), precision: Math.round(finite(f.precision, 'Precision', 0, 6)), polarAngle: finite(f.polar, 'Polar angle', 1, 90) }; this.doc.transaction('Change drawing units', () => { K.Constraints?.convertUnits(this.doc,f.units,factor,!!f.convert); K.SpatialConstraints?.convertUnits(this.doc,f.units,factor,!!f.convert); if (factor !== 1)
                 this.doc.entities = this.doc.entities.map(e => G.transform(e, M.scale(factor))); this.doc.units = f.units; }); Object.assign(this.defaults, { textHeight: values.textHeight, dimensionHeight: values.dimensionHeight, precision: values.precision }); Object.assign(this.settings, { snapSpacing: values.snapSpacing, polarAngle: values.polarAngle, saveDialog: !!f.saveDialog }); this.savePreferences(); if (factor !== 1)
                 this.fit(); this.refresh(); } }); }
