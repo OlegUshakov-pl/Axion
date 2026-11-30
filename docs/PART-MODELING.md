@@ -1,0 +1,77 @@
+# Parametric part modeling (Steps 0–6)
+
+## What works
+
+A part is an ordered list of features rebuilt from scratch by the local Python
+worker (`tools/part_worker.py`, engine in `tools/part_model.py`). The browser
+edits only JSON: `src/part-document.js`, `src/part-sketches.js` and
+`src/part-ui.js`; all B-rep work runs in `tools/part_model.py` and
+`tools/part_sketch.py` through CadQuery/OpenCascade.
+
+- Start with `PART NEW`. Draw closed profiles with the existing 2D tools, select
+  them and run `PART EXTRUDE`: the selection is saved as a sketch on the current
+  UCS plane and becomes an editable feature. `PART SKETCH` also creates an empty
+  sketch on a plane.
+- Sketch planes: `XY`, `XZ`, `YZ`, an explicit work plane, or a planar face of the
+  current body (stored by fingerprint, so it follows a resize). Sketches are
+  solved with the existing solver: `PartDocument.solveSketch()` gives each sketch
+  its own saved plane without changing solver math.
+- Features: `box`, `extrude`, `cut`, `revolve`, `hole` (simple / counterbore /
+  countersink), `fillet`, `chamfer`, `shell`, `rectangular` and `circular`
+  `pattern`, `mirror`, `workplane`, `workaxis`. Boolean choices on later solids
+  are `new`, `join`, `cut`, `intersect`; the first solid has no boolean choice.
+  A cut is applied to the body the tool actually meets; a modifier uses the
+  body that owns the referenced topology.
+- The docked command panel (right side) is shared with the existing Extrude
+  panel pattern: fields, a debounced live preview (translucent native body),
+  OK/Cancel. Editing is available by double-clicking a timeline entry. The
+  timeline is driven by the feature list for part documents and by undo history
+  for every other document; the browser tree adds Bodies, Sketches, Work planes
+  and Parameters sections. `PART UNDO` / `PART REDO` undo a feature-list edit.
+- Dimensions: `PartDocument.dimension()` gives each dimensional constraint a
+  named part parameter `d1`, `d2`, …; the worker also hoists any numeric
+  constraint value into such a parameter. Parameters are editable in
+  `PART PARAMETERS` and can be used in expressions (`K.Expressions` grammar in
+  the browser, identical bounded parser in Python).
+- Rebuild: chained per-feature hashes cache built states on disk and in memory;
+  after an edit only the suffix from the first changed feature is rebuilt.
+  A failing feature is reported with its error and skipped; later features
+  continue on the last good body. Coplanar face unification after Join is
+  reverted if the solid volume changes.
+
+## Persistent naming
+
+`tools/part_model.py` stores for every face and edge: surface/curve type,
+centroid, area/length, axis/normal, position inside the body bounding box, the
+owning feature id and a role string (`<feature id>:face|edge`), plus a short
+stable id derived from the fingerprint. A feature reference stores the id,
+fingerprint, owner, roles and the last known index. Rebinding order is:
+id → tolerant fingerprint/owner/role match → index only as a last resort. If no
+match is found the feature fails with an error naming the lost reference
+instead of silently rounding an index. Tests cover a plate resize 60 → 100 and
+inserting a feature earlier in the tree while keeping fillets and a
+sketch-on-face attachment.
+
+## Persistence and exchange
+
+`.kcad` projects are written as version 3 and include `part` when the document
+is a part. Version 1 and 2 projects still load (without a part). Rebuilt bodies
+are ordinary native `MESH` entities with an OCCT B-rep, so the existing Solids
+`STEP / IGES / STL` export commands work on them. Without the local server a
+saved part opens read-only with its cached display mesh; rebuild requires the
+local kernel.
+
+## Known limits
+
+- Part mode does not yet have a dedicated sketch editor: draw profiles with the
+  normal drafting tools and select them; the planar solver is reusable through
+  `PartDocument.solveSketch()` but not yet wired into a part sketch dialog.
+- Face-under-cursor highlighting and body/face/edge/vertex selection filters are
+  not implemented yet; topology references are currently entered as ids or
+  indices in the docked panel.
+- Sweep, loft, threads, sheet metal, CAM, FEA and assembly features are out of
+  scope; the separate native-solid and mesh tools remain available.
+- The radial marking menu adds part commands to the text list; radial items are
+  unchanged apart from the existing first-item-OK rule while a tool runs.
+- InventCraft (MIT) ideas for naming, prefix caching and failure containment are
+  credited in `THIRD-PARTY-NOTICES.md`.

@@ -95,6 +95,13 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 .timeline-item.selected svg{color:var(--accent)}
 .timeline-item.undone{opacity:.45}
 .timeline-item.start svg{color:var(--accent)}
+.timeline-item.error{border-color:var(--danger);color:var(--danger)}
+.timeline-item.skipped,.timeline-item.rollback{opacity:.55}
+.timeline-error{color:var(--danger);font-weight:700}
+.timeline-part-actions{display:none;gap:3px;margin-left:4px}
+.timeline-item:hover .timeline-part-actions{display:flex}
+.timeline-part-actions button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:10px;padding:0 2px}
+.timeline-part-actions button:hover{color:var(--accent)}
 .timeline-connector{width:9px;height:1px;background:var(--line);flex-shrink:0}
 #timeline-hint{font-size:9px;color:var(--faint);white-space:nowrap}
  

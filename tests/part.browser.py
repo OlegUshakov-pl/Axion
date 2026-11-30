@@ -86,6 +86,29 @@ try:
             assert page.evaluate('kestrel.part.features.length')==2
             near(body_volume,100*40*10-math.pi*16*10-math.pi*16*10,0.1)
         test('part hole panel adds a native cut feature',hole_feature)
+
+        def timeline_tree_and_edit():
+            assert page.locator('#timeline .timeline-item[data-feature]').count()==2
+            names=page.locator('#timeline .timeline-item[data-feature] span').all_inner_texts()
+            assert 'Extrude' in names and 'Hole' in names,names
+            assert page.locator('#timeline [data-part-feature-action="suppress"]').count()==2
+            tree=page.locator('#explorer-list').inner_text()
+            for label in ['Bodies','Sketches','Work planes','Parameters']:
+                assert label in tree,tree
+            page.locator('#timeline .timeline-item[data-feature="f2"]').dblclick()
+            assert page.locator('#modal').evaluate('(e)=>e.open')
+            assert 'Edit' in page.locator('#modal-title').inner_text()
+            page.evaluate('kestrel.closeDialog()')
+        test('timeline and browser tree are driven by the part feature list',timeline_tree_and_edit)
+
+        def undo_redo_features():
+            action('part-undo');page.wait_for_timeout(600)
+            assert page.evaluate('kestrel.part.features.length')==1
+            near(body_volume,100*40*10-math.pi*16*10,0.1)
+            action('part-redo');page.wait_for_timeout(600)
+            assert page.evaluate('kestrel.part.features.length')==2
+            near(body_volume,100*40*10-math.pi*16*10-math.pi*16*10,0.1)
+        test('part undo and redo cover feature-list edits',undo_redo_features)
 finally:
     server.terminate();server.wait(timeout=10)
     with open(OUT/'part-browser-results.json','w') as handle:

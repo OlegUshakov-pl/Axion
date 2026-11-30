@@ -43,16 +43,22 @@ The workspace uses a flat, system-font UI with light-gray as the default theme. 
 
 ![Light workspace](previews/fusion-interface-light.png)
 
-- **Ribbon:** `SOLID`, `SURFACE`, `MESH`, `SKETCH`, `DRAFTING`, `ASSEMBLY`, `UTILITIES` tabs with `CREATE` / `MODIFY` / `CONSTRUCT` / `INSPECT` style groups, large labelled icons and small-command dropdowns. Hovering shows the command name, description and the exact command-line name. While a sketch tool is active, a contextual `FINISH SKETCH` tab appears. All legacy command locations remain registered, and no command was removed.
+- **Ribbon:** `SOLID`, `PART`, `SURFACE`, `MESH`, `SKETCH`, `DRAFTING`, `ASSEMBLY`, `UTILITIES` tabs with `CREATE` / `MODIFY` / `CONSTRUCT` / `INSPECT` style groups, large labelled icons and small-command dropdowns. Hovering shows the command name, description and the exact command-line name. While a sketch tool is active, a contextual `FINISH SKETCH` tab appears. All legacy command locations remain registered, and no command was removed.
 - **Browser:** collapsible model tree (Document Settings, Named Views, Origin reference views, Bodies, Sketches by layer, Components, Constraints) with eye visibility toggles, isolate/rename/delete/properties context menu, and selection that highlights real drawing objects. The Layers and Objects tabs remain available in the same panel.
 - **ViewCube and navigation:** click faces, edges or corners for standard and isometric views, use the rotation arrows or Home; the bottom bar adds Look At, display settings and grid/snaps to Orbit/Pan/Zoom/Fit.
-- **Timeline:** a bottom strip built from the document's real undo/redo history. Click an operation to select the objects it changed; double-click for an honest details dialog — Kestrel stores undo snapshots, not a parametric feature tree.
+- **Timeline:** for ordinary documents a bottom strip built from real undo/redo history (click an operation to select its objects; double-click for an honest details dialog). For part documents the same widget shows the parametric feature list with suppress, rollback marker, error badges, drag reorder and double-click editing.
 - **Right-click marking menu:** a radial wheel with Repeat, Undo, Move, Erase, Appearance and more, shown beside the classic text list.
-- **Right-side command panel:** Extrude parameters (profile, direction, distance, operation) dock on the right with a live viewport preview; the Properties panel continues to edit the selected object.
+- **Right-side command panel:** Extrude parameters (profile, direction, distance, operation) and the parametric part feature panels dock on the right with a debounced live viewport preview; the Properties panel continues to edit the selected object.
 
 ![Dark workspace](previews/fusion-interface-dark.png)
 
 These screenshots are captured from the real offline standalone app with the Canvas compatibility renderer, not from a design mock-up. The interface is original to Kestrel and is not an Autodesk product.
+
+## Parametric part modeling
+
+The `PART` ribbon tab adds an Inventor/Fusion-style workflow on top of the existing editor: draw closed profiles, select them and extrude into a feature, then edit dimensions or any earlier feature and watch the exact OCCT solid rebuild. Sketches can live on XY/XZ/YZ, a work plane or a planar face; features include extrude, revolve, hole, fillet, chamfer, shell, pattern and mirror. The bottom timeline is driven by the feature list for part documents (drag to reorder, suppress, delete, double-click to edit), parameters are named and editable, and `PART UNDO/REDO` covers feature edits. Parts are saved in `.kcad` version 3; older projects still load.
+
+This needs the optional local kernel (`tools/serve.py` plus `requirements-kernel.txt`) to rebuild; without it a saved part opens read-only with its cached display mesh. Face-level highlight/filtering and a dedicated part sketch editor are not implemented yet; see [docs/PART-MODELING.md](docs/PART-MODELING.md) for the workflow, naming strategy and honest limits. STEP/STL export uses the existing native-solid commands on rebuilt bodies.
 
 ## Everyday drafting (2D)
 
