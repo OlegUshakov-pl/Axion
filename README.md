@@ -36,6 +36,23 @@ Open `http://localhost:8000/`. The server binds to localhost only.
 
 The standalone `Kestrel-CAD.html` is built with `python3 tools/build.py` and can also be served by a static HTTPS host. WebGPU is used only if its adapter and pipelines initialize; otherwise Canvas rendering takes over, and the status bar shows the active renderer.
 
+## Fusion-inspired interface
+
+The workspace uses a flat, system-font UI with light-gray as the default theme. Settings (file menu or `SETTINGS`) switches between light and dark; `THEME` toggles quickly, and the choice is stored locally.
+
+![Light workspace](previews/fusion-interface-light.png)
+
+- **Ribbon:** `SOLID`, `SURFACE`, `MESH`, `SKETCH`, `DRAFTING`, `ASSEMBLY`, `UTILITIES` tabs with `CREATE` / `MODIFY` / `CONSTRUCT` / `INSPECT` style groups, large labelled icons and small-command dropdowns. Hovering shows the command name, description and the exact command-line name. While a sketch tool is active, a contextual `FINISH SKETCH` tab appears. All legacy command locations remain registered, and no command was removed.
+- **Browser:** collapsible model tree (Document Settings, Named Views, Origin reference views, Bodies, Sketches by layer, Components, Constraints) with eye visibility toggles, isolate/rename/delete/properties context menu, and selection that highlights real drawing objects. The Layers and Objects tabs remain available in the same panel.
+- **ViewCube and navigation:** click faces, edges or corners for standard and isometric views, use the rotation arrows or Home; the bottom bar adds Look At, display settings and grid/snaps to Orbit/Pan/Zoom/Fit.
+- **Timeline:** a bottom strip built from the document's real undo/redo history. Click an operation to select the objects it changed; double-click for an honest details dialog — Kestrel stores undo snapshots, not a parametric feature tree.
+- **Right-click marking menu:** a radial wheel with Repeat, Undo, Move, Erase, Appearance and more, shown beside the classic text list.
+- **Right-side command panel:** Extrude parameters (profile, direction, distance, operation) dock on the right with a live viewport preview; the Properties panel continues to edit the selected object.
+
+![Dark workspace](previews/fusion-interface-dark.png)
+
+These screenshots are captured from the real offline standalone app with the Canvas compatibility renderer, not from a design mock-up. The interface is original to Kestrel and is not an Autodesk product.
+
 ## Everyday drafting (2D)
 
 - **Geometry:** lines, polylines, rectangles, polygons, circles, arcs, ellipses, control-point splines, points, text, aligned dimensions, hatches.
