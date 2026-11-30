@@ -101,6 +101,33 @@ with sync_playwright() as p:
         page.wait_for_timeout(60)
         eq(page.locator('#finish-sketch-tab').is_visible(),False)
     test('FINISH SKETCH contextual tab appears while a sketch tool is active',contextual_finish_tab)
+    def browser_tree():
+        page.locator('[data-explorer="model"]').click()
+        tree=page.locator('#explorer-list .browser-tree').inner_text()
+        for label in ['Document Settings','Named Views','Origin','Bodies','Sketches','Components','Constraints']:
+            assert label in tree,label
+        assert page.locator('[data-view="iso"]').count()>=1
+    test('browser tree shows model sections and named views',browser_tree)
+    def browser_selection_and_visibility():
+        fresh();command('L 0,0 100,0 ENTER')
+        row=page.locator('#explorer-list [data-browser-entity]').first
+        assert row.count()==1
+        row.click();eq(state('kestrel.doc.selection.size'),1)
+        row.locator('[data-browser-action="toggle"]').click()
+        eq(state('kestrel.doc.entities[0].hidden'),True)
+        row.locator('[data-browser-action="toggle"]').click()
+        eq(state('kestrel.doc.entities[0].hidden'),False)
+    test('browser row selects geometry and eye icon toggles visibility',browser_selection_and_visibility)
+    def browser_context_menu():
+        fresh();command('CIRCLE 0,0 20')
+        page.locator('#explorer-list [data-browser-entity]').first.click(button='right')
+        assert page.locator('#context-menu [data-browser-action]').count()>=4
+        page.locator('#context-menu [data-browser-action="hide"]').click()
+        eq(state('kestrel.doc.entities[0].hidden'),True)
+        page.locator('#explorer-list [data-browser-entity]').first.click(button='right')
+        page.locator('#context-menu [data-browser-action="isolate"]').click()
+        eq(state('kestrel.doc.entities[0].hidden'),False)
+    test('browser context menu hides and isolates real objects',browser_context_menu)
     def light_dark():
         eq(state('kestrel.theme'),'light');eq(state('document.documentElement.dataset.theme'),'light')
         action('theme');eq(state('kestrel.theme'),'dark');eq(state('document.documentElement.dataset.theme'),'dark')
@@ -159,7 +186,7 @@ with sync_playwright() as p:
         fresh();command('C 0,0 20');select([0]);el=page.locator('#inspector [data-prop="radius"]');el.fill('35');el.press('Tab');near(state('kestrel.doc.entities[0].radius'),35);action('undo');near(state('kestrel.doc.entities[0].radius'),20)
     test('property inspector radius change is undoable',properties)
     def layers():
-        fresh();command('L 0,0 100,0 ENTER');layer=state('kestrel.doc.entities[0].layer');row=page.locator(f'[data-layer="{layer}"]');row.locator('[data-layer-toggle="visible"]').click();eq(state('kestrel.doc.visible(kestrel.doc.entities[0])'),False);row.locator('[data-layer-toggle="visible"]').click();row.locator('[data-layer-toggle="locked"]').click();action('selectall');eq(state('kestrel.doc.selection.size'),0);row.locator('[data-layer-toggle="locked"]').click();action('selectall');eq(state('kestrel.doc.selection.size'),1)
+        fresh();command('L 0,0 100,0 ENTER');page.locator('[data-explorer="layers"]').click();layer=state('kestrel.doc.entities[0].layer');row=page.locator(f'[data-layer="{layer}"]');row.locator('[data-layer-toggle="visible"]').click();eq(state('kestrel.doc.visible(kestrel.doc.entities[0])'),False);row.locator('[data-layer-toggle="visible"]').click();row.locator('[data-layer-toggle="locked"]').click();action('selectall');eq(state('kestrel.doc.selection.size'),0);row.locator('[data-layer-toggle="locked"]').click();action('selectall');eq(state('kestrel.doc.selection.size'),1)
     test('layer visibility and lock controls affect selection and editing',layers)
     def newlayer():
         action('new-layer');submit({'name':'TEST LAYER'});assert state("kestrel.doc.layers.some(l=>l.name==='TEST LAYER')")

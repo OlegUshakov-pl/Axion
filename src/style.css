@@ -44,3 +44,23 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 #ribbon-tooltip strong{display:block;font-size:11px;font-weight:600;color:var(--text);margin-bottom:2px}
 #ribbon-tooltip .tip-command{display:block;color:var(--accent);font:10px Consolas,"SFMono-Regular",monospace}
 #ribbon-tooltip .tip-desc{display:block;color:var(--muted);margin-top:3px}
+ 
+/* Fusion-style model browser tree. */
+.browser-tree{font-size:10px;padding:5px 0 12px}
+.browser-section{border-bottom:1px solid var(--line-soft)}
+.browser-section-head{display:flex;align-items:center;gap:5px;width:100%;height:27px;padding:0 10px;color:var(--text);font-size:10px;font-weight:600;letter-spacing:.25px;text-align:left}
+.browser-section-head svg{width:13px;height:13px;color:var(--faint)}
+.browser-section-head small{margin-left:auto;color:var(--faint);font:9px Consolas,monospace}
+.browser-children{padding:2px 0 5px}
+.browser-row{display:flex;align-items:center;gap:6px;width:100%;min-height:23px;padding:0 10px 0 20px;color:var(--muted);text-align:left;font-size:10px;border-radius:var(--radius-sm)}
+.browser-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.browser-row svg{width:14px;height:14px;flex-shrink:0;color:var(--faint)}
+.browser-row:hover,.browser-row.active{background:var(--hover);color:var(--text)}
+.browser-row.active svg{color:var(--accent)}
+.browser-row.off{opacity:.55}
+.browser-row small{margin-left:auto;color:var(--faint);font:9px Consolas,monospace}
+.browser-eye{width:19px;height:19px;min-width:19px}
+.browser-eye svg{width:13px;height:13px}
+.browser-layer{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 14px;color:var(--text);font-weight:600}
+.browser-layer small{margin-left:auto;color:var(--faint);font:9px Consolas,monospace}
+.browser-view{height:22px}

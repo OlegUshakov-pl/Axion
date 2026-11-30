@@ -47,7 +47,7 @@
             this.theme = 'light';
             this.workspace = '2d';
             this.ribbonTab = 'Home';
-            this.explorerTab = 'layers';
+            this.explorerTab = 'model';
             this.tool = null;
             this.lastTool = 'line';
             this.lastCommand = null;
@@ -233,6 +233,9 @@
             $('style-select').onchange = e => this.setStyle(e.target.value);
             $('explorer-search').oninput = () => this.refreshExplorer();
             $('explorer-list').addEventListener('click', e => this.explorerClick(e));
+            $('explorer-list').addEventListener('click', e => this.browserClick(e));
+            $('explorer-list').addEventListener('contextmenu', e => this.browserContextMenu(e));
+            document.addEventListener('click', e => { const item = e.target.closest('#context-menu [data-browser-action]'); if (item) { e.preventDefault(); this.runBrowserAction(item.dataset.browserAction, item.dataset.id); $('context-menu').hidden = true; } });
             $('ribbon').addEventListener('change', e => { const target = e.target; if (target.id === 'ribbon-layer') {
                 const selected = this.doc.selected(true);
                 if (this.doc.selection.size && selected.length) {
@@ -407,11 +410,15 @@
                 counts[e.layer] = (counts[e.layer] || 0) + 1;
             $('layer-count').textContent = doc.layers.length;
             $('object-count').textContent = doc.entities.length.toLocaleString();
+            $('model-tab')?.classList.toggle('active', this.explorerTab === 'model');
             $('layers-tab').classList.toggle('active', this.explorerTab === 'layers');
             $('objects-tab').classList.toggle('active', this.explorerTab === 'objects');
-            $('explorer-search').placeholder = this.explorerTab === 'layers' ? 'Filter layers…' : 'Filter objects…';
-            $('explorer-subtitle').textContent = this.explorerTab === 'layers' ? 'LAYER NAME' : 'DRAWING OBJECTS';
-            if (this.explorerTab === 'layers') {
+            $('explorer-search').placeholder = this.explorerTab === 'model' ? 'Filter browser…' : this.explorerTab === 'layers' ? 'Filter layers…' : 'Filter objects…';
+            $('explorer-subtitle').textContent = this.explorerTab === 'model' ? 'MODEL TREE' : this.explorerTab === 'layers' ? 'LAYER NAME' : 'DRAWING OBJECTS';
+            if (this.explorerTab === 'model') {
+                $('explorer-list').innerHTML = this.renderBrowserTree(query);
+            }
+            else if (this.explorerTab === 'layers') {
                 $('explorer-list').innerHTML = doc.layers.filter(l => l.name.toLowerCase().includes(query)).map(l => `<div class="layer-row ${l.id === doc.currentLayer ? 'current' : ''} ${l.visible ? '' : 'off'}" data-layer="${l.id}" title="Click to make current · Shift+click to select layer objects"><span class="color-dot" style="background:${l.color}"></span><span class="layer-name">${esc(l.name)}</span><span class="layer-count">${counts[l.id] || '—'}</span><button class="icon-button" data-layer-toggle="visible" title="${l.visible ? 'Hide' : 'Show'} layer" aria-label="${l.visible ? 'Hide' : 'Show'} ${esc(l.name)}">${U.icon(l.visible ? 'eye' : 'eyeoff')}</button><button class="icon-button ${l.locked ? 'locked' : ''}" data-layer-toggle="locked" title="${l.locked ? 'Unlock' : 'Lock'} layer" aria-label="${l.locked ? 'Unlock' : 'Lock'} ${esc(l.name)}">${U.icon(l.locked ? 'lock' : 'unlock')}</button></div>`).join('') || '<div class="empty-explorer">No layers match this filter.</div>';
             }
             else {
@@ -422,6 +429,88 @@
             $('summary-entities').textContent = doc.entities.length.toLocaleString();
             $('summary-selected').textContent = doc.selection.size;
             $('summary-units').textContent = doc.units;
+        }
+        renderBrowserTree(query = '') {
+            const doc = this.doc, escHtml = esc, icon = U.icon;
+            this.browserExpanded ||= new Set(['views', 'origin', 'bodies', 'sketches', 'components', 'constraints']);
+            const match = text => !query || String(text).toLowerCase().includes(query);
+            const section = (id, label, count, children) => {
+                const open = query || this.browserExpanded.has(id);
+                return `<div class="browser-section ${open ? 'open' : ''}"><button class="browser-section-head" data-browser-toggle="${id}" aria-expanded="${!!open}">${icon(open ? 'chevron-down' : 'chevron-right')}<span>${escHtml(label)}</span>${count != null ? `<small>${count}</small>` : ''}</button><div class="browser-children" ${open ? '' : 'hidden'}>${children || '<div class="empty-explorer">Nothing to show.</div>'}</div></div>`;
+            };
+            const entityRow = (e, withEye = true) => `<div class="browser-row ${doc.selection.has(e.id) ? 'active' : ''} ${e.hidden ? 'off' : ''}" data-browser-entity="${e.id}" title="${escHtml(this.entityLabel(e))}">${withEye ? `<button class="icon-button small browser-eye" data-browser-action="toggle" data-id="${e.id}" title="${e.hidden ? 'Show' : 'Hide'}" aria-label="${e.hidden ? 'Show' : 'Hide'}">${icon(e.hidden ? 'eyeoff' : 'eye')}</button>` : icon(this.entityIcon(e))}<span>${escHtml(e.name || this.entityLabel(e))}</span></div>`;
+            let html = '<div class="browser-tree">';
+            html += `<button class="browser-row browser-command" data-action="units">${icon('settings')}<span>Document Settings</span><small>${escHtml(doc.units)}</small></button>`;
+            const views = [['top', 'Top'], ['front', 'Front'], ['right', 'Right'], ['left', 'Left'], ['back', 'Back'], ['bottom', 'Bottom'], ['iso', 'Isometric']].filter(([, l]) => match(l)).map(([v, l]) => `<button class="browser-row browser-view" data-view="${v}">${icon('top')}<span>${l}</span></button>`).join('');
+            html += section('views', 'Named Views', views ? 7 : 0, views);
+            const origin = [['top', 'XY Plane'], ['front', 'XZ Plane'], ['right', 'YZ Plane'], ['right', 'X axis'], ['front', 'Y axis'], ['top', 'Z axis']].filter(([, l]) => match(l)).map(([v, l]) => `<button class="browser-row browser-view" data-view="${v}" title="Reference view — not model geometry">${icon('surface')}<span>${l}</span></button>`).join('');
+            html += section('origin', 'Origin', 6, origin);
+            const bodies = doc.entities.filter(e => (e.type === 'MESH' || e.solid) && match((e.name || '') + this.entityLabel(e))).map(e => entityRow(e)).join('');
+            html += section('bodies', 'Bodies', bodies ? doc.entities.filter(e => e.type === 'MESH' || e.solid).length : 0, bodies);
+            const sketchTypes = new Set(['LINE', 'POLYLINE', 'CIRCLE', 'ARC', 'ELLIPSE', 'SPLINE', 'POINT', 'HATCH', 'TEXT', 'MTEXT', 'DIMENSION', 'TABLE', 'LEADER']);
+            const planar = doc.entities.filter(e => sketchTypes.has(e.type) && match((e.name || '') + this.entityLabel(e) + doc.layer(e).name));
+            const sketches = doc.layers.filter(l => planar.some(e => e.layer === l.id)).map(l => `<div class="browser-layer" data-browser-layer="${l.id}"><span class="color-dot" style="background:${escHtml(l.color)}"></span><span>${escHtml(l.name)}</span><small>${planar.filter(e => e.layer === l.id).length}</small></div>` + planar.filter(e => e.layer === l.id).map(e => entityRow(e)).join('')).join('');
+            html += section('sketches', 'Sketches', planar.length, sketches);
+            const inserts = doc.entities.filter(e => e.type === 'INSERT' && match((e.name || '') + this.entityLabel(e))).map(e => entityRow(e)).join('');
+            html += section('components', 'Components', doc.entities.filter(e => e.type === 'INSERT').length, inserts);
+            const planarCount = doc.production?.parametric?.constraints?.length || 0, spatialCount = doc.production?.spatial?.constraints?.length || 0;
+            const constraints = (planarCount ? `<button class="browser-row browser-view" data-action="constraint-manage">${icon('snap')}<span>Sketch constraints</span><small>${planarCount}</small></button>` : '') + (spatialCount ? `<button class="browser-row browser-view" data-action="spatial-manage">${icon('assembly')}<span>3D constraints</span><small>${spatialCount}</small></button>` : '');
+            html += section('constraints', 'Constraints', planarCount + spatialCount, constraints || '<div class="empty-explorer">No relationships recorded.</div>');
+            return html + '</div>';
+        }
+        browserClick(event) {
+            const toggle = event.target.closest('[data-browser-toggle]');
+            if (toggle) {
+                const id = toggle.dataset.browserToggle;
+                this.browserExpanded ||= new Set();
+                if (this.browserExpanded.has(id)) this.browserExpanded.delete(id); else this.browserExpanded.add(id);
+                this.refreshExplorer(); return;
+            }
+            const action = event.target.closest('[data-browser-action]');
+            if (action) {
+                event.stopPropagation();
+                this.runBrowserAction(action.dataset.browserAction, action.dataset.id);
+                return;
+            }
+            const row = event.target.closest('[data-browser-entity]');
+            if (row) {
+                const id = row.dataset.browserEntity;
+                if (event.shiftKey) { if (this.doc.selection.has(id)) this.doc.selection.delete(id); else this.doc.selection.add(id); }
+                else this.doc.selection = new Set([id]);
+                this.browserExpanded?.add('bodies'); this.browserExpanded?.add('sketches'); this.browserExpanded?.add('components');
+                this.selectionChanged();
+                return;
+            }
+            const layer = event.target.closest('[data-browser-layer]');
+            if (layer && !event.target.closest('.browser-eye')) {
+                this.doc.currentLayer = layer.dataset.browserLayer;
+                this.refresh(); this.saveSoon();
+            }
+        }
+        runBrowserAction(action, id) {
+            const doc = this.doc, entity = doc.byId.get(id), layer = doc.layers.find(l => l.id === id);
+            if (action === 'toggle' && entity) { doc.transaction('Toggle object visibility', () => { entity.hidden = !entity.hidden; }); this.refresh(); }
+            else if (action === 'toggle-layer' && layer) { doc.transaction('Toggle layer visibility', () => { layer.visible = !layer.visible; }); this.refresh(); }
+            else if (action === 'hide' && entity) { doc.transaction('Hide object', () => { entity.hidden = true; }); this.refresh(); }
+            else if (action === 'hide-layer' && layer) { doc.transaction('Hide layer', () => { layer.visible = false; }); this.refresh(); }
+            else if (action === 'isolate' && entity) { doc.transaction('Isolate object', () => { for (const e of doc.entities) if (e.id !== id) e.hidden = true; entity.hidden = false; }); doc.selection = new Set([id]); this.refresh(); }
+            else if (action === 'isolate-layer' && layer) { doc.transaction('Isolate layer', () => { for (const l of doc.layers) l.visible = l.id === id; }); doc.currentLayer = id; this.refresh(); }
+            else if (action === 'delete' && entity) { doc.selection = new Set([id]); this.selectionChanged(); this.run('erase').catch(error => this.fail(error)); }
+            else if (action === 'rename' && (entity || layer)) { const target = entity || layer; this.dialog({ title: 'Rename', html: `<div class="form-grid"><div class="form-field full"><label>Name</label><input name="name" maxlength="80" required value="${esc(target.name || '')}"></div></div>`, submit: 'Rename', onSubmit: f => { const name = f.name.trim(); if (!name) throw Error('A name is required.'); doc.transaction('Rename', () => { if (entity) doc.replace(id, { ...doc.byId.get(id), name }); else layer.name = name; }); this.refresh(); } }); }
+            else if (action === 'properties') { if (entity) { doc.selection = new Set([id]); this.selectionChanged(); } else this.run('layers').catch(error => this.fail(error)); $('workbench').classList.remove('hide-properties'); }
+        }
+        browserContextMenu(event) {
+            const entityRow = event.target.closest('[data-browser-entity]'), layerRow = event.target.closest('[data-browser-layer]');
+            if (!entityRow && !layerRow) return;
+            event.preventDefault();
+            const id = entityRow ? entityRow.dataset.browserEntity : layerRow.dataset.browserLayer;
+            const entity = entityRow ? this.doc.byId.get(id) : null;
+            const items = entity ? [['rename', 'Rename', 'text'], ['delete', 'Delete', 'erase'], ['hide', 'Hide', 'eyeoff'], ['isolate', 'Isolate', 'bulb'], ['properties', 'Properties', 'properties']] : [['rename-layer', 'Rename', 'text'], ['hide-layer', 'Hide', 'eyeoff'], ['isolate-layer', 'Isolate', 'bulb'], ['properties', 'Properties', 'properties']];
+            const menu = $('context-menu');
+            menu.innerHTML = '<div class="popover-title">BROWSER</div>' + items.map(([action, label, iconName]) => `<button class="menu-item" data-browser-action="${action === 'rename-layer' ? 'rename' : action}" data-id="${id}">${U.icon(iconName)}${label}</button>`).join('');
+            menu.hidden = false;
+            menu.style.left = clamp(event.clientX, 5, innerWidth - menu.offsetWidth - 5) + 'px';
+            menu.style.top = clamp(event.clientY, 5, innerHeight - menu.offsetHeight - 5) + 'px';
         }
         explorerClick(event) { const row = event.target.closest('[data-layer]'); if (row) {
             const id = row.dataset.layer, l = this.doc.layer(id), toggle = event.target.closest('[data-layer-toggle]');
