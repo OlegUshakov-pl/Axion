@@ -301,9 +301,12 @@
         }
         return out;
     }
-    function bounds(entities) { const points = []; for (const e of entities)
+    // Collect every entity's geometry points (fixed: `return` was previously
+    // inside the outer loop, returning after only the first entity).
+    function bounds(entities) { const points = []; for (const e of entities) {
         for (const p of geometry(e, 1).points)
-            points.push(p); return points; }
+            points.push(p);
+    } return points; }
     function box(p, w, d, h) { const [x, y, z] = p, vertices = [[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z], [x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]]; return { type: 'MESH', primitive: 'Box', vertices, faces: [[3, 2, 1, 0], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]] }; }
     function cylinder(p, r, h, n = 64, topRadius = r) { const vertices = [], faces = []; for (let j = 0; j < 2; j++)
         for (let i = 0; i < n; i++) {

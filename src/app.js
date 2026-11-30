@@ -482,9 +482,18 @@
             const doc = this.doc, escHtml = esc, icon = U.icon;
             this.browserExpanded ||= new Set(['views', 'origin', 'bodies', 'sketches', 'components', 'constraints']);
             const match = text => !query || String(text).toLowerCase().includes(query);
+            const NOTHING = '<div class="empty-explorer">Nothing to show.</div>';
+            // Build a section body lazily and only when open, so a collapsed
+            // section costs nothing and never inflates the DOM tree.
             const section = (id, label, count, children) => {
-                const open = query || this.browserExpanded.has(id);
-                return `<div class="browser-section ${open ? 'open' : ''}"><button class="browser-section-head" data-browser-toggle="${id}" aria-expanded="${!!open}">${icon(open ? 'chevron-down' : 'chevron-right')}<span>${escHtml(label)}</span>${count != null ? `<small>${count}</small>` : ''}</button><div class="browser-children" ${open ? '' : 'hidden'}>${children || '<div class="empty-explorer">Nothing to show.</div>'}</div></div>`;
+                const open = !!query || this.browserExpanded.has(id);
+                const body = open ? (typeof children === 'function' ? children() : children) : '';
+                return `<div class="browser-section ${open ? 'open' : ''}"><button class="browser-section-head" data-browser-toggle="${id}" aria-expanded="${!!open}">${icon(open ? 'chevron-down' : 'chevron-right')}<span>${escHtml(label)}</span>${count != null ? `<small>${count}</small>` : ''}</button><div class="browser-children" ${open ? '' : 'hidden'}>${open ? (body || NOTHING) : NOTHING}</div></div>`;
+            };
+            const MAX_BROWSER_ROWS = 500;
+            const capRows = (rows, total, render) => {
+                const shown = rows.slice(0, MAX_BROWSER_ROWS).map(render).join('');
+                return total > MAX_BROWSER_ROWS ? shown + `<div class="empty-explorer">Showing first ${MAX_BROWSER_ROWS} of ${total.toLocaleString()}. Refine the filter.</div>` : shown;
             };
             const entityRow = (e, withEye = true) => `<div class="browser-row ${doc.selection.has(e.id) ? 'active' : ''} ${e.hidden ? 'off' : ''}" data-browser-entity="${e.id}" title="${escHtml(this.entityLabel(e))}">${withEye ? `<button class="icon-button small browser-eye" data-browser-action="toggle" data-id="${e.id}" title="${e.hidden ? 'Show' : 'Hide'}" aria-label="${e.hidden ? 'Show' : 'Hide'}">${icon(e.hidden ? 'eyeoff' : 'eye')}</button>` : icon(this.entityIcon(e))}<span>${escHtml(e.name || this.entityLabel(e))}</span></div>`;
             let html = '<div class="browser-tree">';
@@ -493,14 +502,35 @@
             html += section('views', 'Named Views', views ? 7 : 0, views);
             const origin = [['top', 'XY Plane'], ['front', 'XZ Plane'], ['right', 'YZ Plane'], ['right', 'X axis'], ['front', 'Y axis'], ['top', 'Z axis']].filter(([, l]) => match(l)).map(([v, l]) => `<button class="browser-row browser-view" data-view="${v}" title="Reference view — not model geometry">${icon('surface')}<span>${l}</span></button>`).join('');
             html += section('origin', 'Origin', 6, origin);
-            const bodies = doc.entities.filter(e => (e.type === 'MESH' || e.solid) && match((e.name || '') + this.entityLabel(e))).map(e => entityRow(e)).join('');
-            html += section('bodies', 'Bodies', bodies ? doc.entities.filter(e => e.type === 'MESH' || e.solid).length : 0, bodies);
+            // Single pass over entities (was O(N^2) per-layer filtering).
             const sketchTypes = new Set(['LINE', 'POLYLINE', 'CIRCLE', 'ARC', 'ELLIPSE', 'SPLINE', 'POINT', 'HATCH', 'TEXT', 'MTEXT', 'DIMENSION', 'TABLE', 'LEADER']);
-            const planar = doc.entities.filter(e => sketchTypes.has(e.type) && match((e.name || '') + this.entityLabel(e) + doc.layer(e).name));
-            const sketches = doc.layers.filter(l => planar.some(e => e.layer === l.id)).map(l => `<div class="browser-layer" data-browser-layer="${l.id}"><span class="color-dot" style="background:${escHtml(l.color)}"></span><span>${escHtml(l.name)}</span><small>${planar.filter(e => e.layer === l.id).length}</small></div>` + planar.filter(e => e.layer === l.id).map(e => entityRow(e)).join('')).join('');
-            html += section('sketches', 'Sketches', planar.length, sketches);
-            const inserts = doc.entities.filter(e => e.type === 'INSERT' && match((e.name || '') + this.entityLabel(e))).map(e => entityRow(e)).join('');
-            html += section('components', 'Components', doc.entities.filter(e => e.type === 'INSERT').length, inserts);
+            const bodies = [], planar = [], inserts = [], planarByLayer = new Map();
+            let bodyCount = 0, insertCount = 0;
+            for (const e of doc.entities) {
+                if (e.type === 'MESH' || e.solid) { bodyCount++; if (match((e.name || '') + this.entityLabel(e))) bodies.push(e); }
+                if (e.type === 'INSERT') { insertCount++; if (match((e.name || '') + this.entityLabel(e))) inserts.push(e); }
+                if (sketchTypes.has(e.type) && match((e.name || '') + this.entityLabel(e) + doc.layer(e).name)) {
+                    planar.push(e);
+                    let bucket = planarByLayer.get(e.layer);
+                    if (!bucket) planarByLayer.set(e.layer, bucket = []);
+                    bucket.push(e);
+                }
+            }
+            html += section('bodies', 'Bodies', bodyCount, () => capRows(bodies, bodies.length, e => entityRow(e)));
+            html += section('sketches', 'Sketches', planar.length, () => {
+                let out = '', emitted = 0;
+                for (const l of doc.layers) {
+                    const list = planarByLayer.get(l.id);
+                    if (!list || !list.length) continue;
+                    out += `<div class="browser-layer" data-browser-layer="${l.id}"><span class="color-dot" style="background:${escHtml(l.color)}"></span><span>${escHtml(l.name)}</span><small>${list.length}</small></div>`;
+                    for (const e of list) {
+                        if (emitted >= MAX_BROWSER_ROWS) { out += `<div class="empty-explorer">Showing first ${MAX_BROWSER_ROWS} of ${planar.length.toLocaleString()}. Refine the filter.</div>`; return out; }
+                        out += entityRow(e); emitted++;
+                    }
+                }
+                return out;
+            });
+            html += section('components', 'Components', insertCount, () => capRows(inserts, inserts.length, e => entityRow(e)));
             const planarCount = doc.production?.parametric?.constraints?.length || 0, spatialCount = doc.production?.spatial?.constraints?.length || 0;
             const constraints = (planarCount ? `<button class="browser-row browser-view" data-action="constraint-manage">${icon('snap')}<span>Sketch constraints</span><small>${planarCount}</small></button>` : '') + (spatialCount ? `<button class="browser-row browser-view" data-action="spatial-manage">${icon('assembly')}<span>3D constraints</span><small>${spatialCount}</small></button>` : '');
             html += section('constraints', 'Constraints', planarCount + spatialCount, constraints || '<div class="empty-explorer">No relationships recorded.</div>');
@@ -3788,7 +3818,7 @@
                 c.font = '8px "Segoe UI",sans-serif';
                 c.fillText('KESTREL CAD · A3 · FIT TO SHEET', x + pw - tw + 1, y + ph - 21);
             }
-            const drawWire = (e, color, dashed = false, alpha = 1) => { const g = G.geometry(e, .5); c.strokeStyle = color; c.globalAlpha = alpha; c.lineWidth = 1.45; c.setLineDash(dashed ? [5, 4] : []); c.beginPath(); for (const s of g.segments.slice(0, 30000)) {
+            const drawWire = (e, color, dashed = false, alpha = 1) => { const g = (this.doc?.byId?.get(e.id) === e ? this.doc.geometry(e) : G.geometry(e, .5)); c.strokeStyle = color; c.globalAlpha = alpha; c.lineWidth = 1.45; c.setLineDash(dashed ? [5, 4] : []); c.beginPath(); for (const s of g.segments.slice(0, 30000)) {
                 const a = project(s[0]), b = project(s[1]);
                 c.moveTo(a[0], a[1]);
                 c.lineTo(b[0], b[1]);
