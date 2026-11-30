@@ -58,7 +58,7 @@ These screenshots are captured from the real offline standalone app with the Can
 
 The `PART` ribbon tab adds an Inventor/Fusion-style workflow on top of the existing editor: draw closed profiles, select them and extrude into a feature, then edit dimensions or any earlier feature and watch the exact OCCT solid rebuild. Sketches can live on XY/XZ/YZ, a work plane or a planar face; features include extrude, revolve, hole, fillet, chamfer, shell, pattern and mirror. The bottom timeline is driven by the feature list for part documents (drag to reorder, suppress, delete, double-click to edit), parameters are named and editable, and `PART UNDO/REDO` covers feature edits. Parts are saved in `.kcad` version 3; older projects still load.
 
-This needs the optional local kernel (`tools/serve.py` plus `requirements-kernel.txt`) to rebuild; without it a saved part opens read-only with its cached display mesh. Face-level highlight/filtering and a dedicated part sketch editor are not implemented yet; see [docs/PART-MODELING.md](docs/PART-MODELING.md) for the workflow, naming strategy and honest limits. STEP/STL export uses the existing native-solid commands on rebuilt bodies.
+This needs the optional local kernel (`tools/serve.py` plus `requirements-kernel.txt`) to rebuild; without it a saved part opens read-only with its cached display mesh. Face-level highlight and body/face/edge/vertex filters work on rebuilt native part bodies; a dedicated part sketch editor is not implemented yet. See [docs/PART-MODELING.md](docs/PART-MODELING.md) for the workflow, naming strategy and honest limits. STEP/STL export uses the existing native-solid commands on rebuilt bodies.
 
 ## Everyday drafting (2D)
 

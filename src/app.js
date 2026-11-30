@@ -1675,6 +1675,27 @@
             throw Error('A closed polyline needs at least three vertices.'); this.create({ type: 'POLYLINE', points: this.tool.points.map(p => p.slice()), closed: true }, 'Closed polyline'); this.cancel(false); }
         eventPoint(e) { const r = $('viewport').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
         ensureIndex() { this.index.build(this.doc, this.camera, this.renderer.style); }
+        partFaceAt(p, hit, filter = null) {
+            if (!hit || !hit.e.solid || this.renderer.style === 'wireframe') return null;
+            const map = hit.e.solid.triangleFaces;
+            const poly = this.doc.geometry(hit.e).triangles;
+            if (!Array.isArray(map) || map.length !== poly.length || !poly.length) return null;
+            const kind = filter || this.selectionKind || 'body';
+            if (kind === 'vertex' || kind === 'edge') return null;
+            let best = null;
+            for (let index = 0; index < poly.length; index++) {
+                const face = poly[index].points.map(v => this.camera.project(v));
+                if (!K.Math.inside(p, face)) continue;
+                const [a, b, c] = face, den = (b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);
+                if (Math.abs(den) < 1e-10) continue;
+                const u = ((b[1]-c[1])*(p[0]-c[0])+(c[0]-b[0])*(p[1]-c[1]))/den;
+                const v = ((c[1]-a[1])*(p[0]-c[0])+(a[0]-c[0])*(p[1]-c[1]))/den;
+                const z = u*a[2]+v*b[2]+(1-u-v)*c[2];
+                if (z < 0 || z > 1) continue;
+                if (!best || z < best.depth) best = { depth: z, face: map[index], faceIndex: index };
+            }
+            return best;
+        }
         hit(p, filter = null) {
             this.ensureIndex();
             let best = null;
@@ -1714,19 +1735,61 @@
                     if (Number.isFinite(faceDepth)) {
                         d = 7.5;
                         depth = faceDepth;
+                        const top = this.partFaceAt(p, item, filter);
+                        if (top) { item.face = top.face; item.faceIndex = top.faceIndex; }
                     }
                 }
                 if (d <= 9 && (!best || d < best.distance - .3 || Math.abs(d - best.distance) < .3 && depth < best.depth))
                     best = { ...item, distance: d, depth };
             }
+            if (best && best.face == null && best.e.solid) {
+                const top = this.partFaceAt(p, best, filter);
+                if (top) { best.face = top.face; best.faceIndex = top.faceIndex; }
+            }
             return best;
+        }
+        partNearestRef(p, entity, kind) {
+            const solid = entity.solid;
+            if (!solid) return null;
+            let best = null;
+            if (kind === 'vertex') {
+                for (let index = 0; index < entity.vertices.length; index++) {
+                    const screen = this.camera.project(entity.vertices[index]);
+                    const distance = Math.hypot(screen[0]-p[0], screen[1]-p[1]);
+                    if (screen[2] >= 0 && screen[2] <= 1 && (!best || distance < best.distance))
+                        best = { distance, index };
+                }
+                if (!best) return null;
+                return { kind: 'vertex', entity: entity.id, index: best.index };
+            }
+            const lines = solid.edgePolylines || [];
+            for (let index = 0; index < lines.length; index++)
+                for (const point of lines[index]) {
+                    const screen = this.camera.project(point);
+                    const distance = Math.hypot(screen[0]-p[0], screen[1]-p[1]);
+                    if (screen[2] >= 0 && screen[2] <= 1 && (!best || distance < best.distance))
+                        best = { distance, index };
+                }
+            if (!best || best.distance > 12) return null;
+            const row = solid.edges[best.index];
+            return { kind: 'edge', entity: entity.id, index: best.index,
+                     id: row?.id, fingerprint: row?.fingerprint };
         }
         selectAt(p, add = false) { const hit = this.hit(p); if (!hit) {
             if (!add)
                 this.doc.selection.clear();
             this.selectionChanged();
             return null;
-        } let ids = [hit.e.id]; if (hit.e.group && !this.ctrl)
+        } this.hoverFace = null; this.hoverBodyId = null;
+        if (this.doc.part && hit.e.solid) {
+            const kind = this.selectionKind || 'body';
+            if (kind === 'face' && hit.face != null) {
+                const row = hit.e.solid.faces[hit.face];
+                this.partSelectedRef = { kind: 'face', entity: hit.e.id, index: hit.face,
+                                         id: row?.id, fingerprint: row?.fingerprint };
+            } else this.partSelectedRef = kind === 'body' ? null : this.partNearestRef(p, hit.e, kind);
+        }
+        let ids = [hit.e.id]; if (hit.e.group && !this.ctrl)
             ids = this.doc.entities.filter(e => e.group === hit.e.group && this.doc.visible(e)).map(e => e.id); if (add) {
             const remove = this.doc.selection.has(hit.e.id);
             for (const id of ids)
@@ -2178,8 +2241,17 @@
                 }
                 d.previous = p;
             }
+            else if (!this.tool || this.tool.stage === 'pick' || this.tool.stage === 'selection') {
+                const hover = this.hit(p);
+                this.hoverId = hover?.e.id || null;
+                const top = this.partFaceAt(p, hover, this.selectionKind);
+                this.hoverFace = top ? top.face : null;
+                this.hoverBodyId = top ? hover.e.id : null;
+            }
             else {
-                this.hoverId = (!this.tool || this.tool.stage === 'pick' || this.tool.stage === 'selection') ? this.hit(p)?.e.id || null : null;
+                this.hoverId = null;
+                this.hoverFace = null;
+                this.hoverBodyId = null;
             }
             this.updateDynamic();
             this.invalidate();
@@ -3413,6 +3485,16 @@
             e.textPosition = p.slice();
         } return e; }
         previewGeometry() {
+            if (this.hoverFace != null && this.hoverBodyId) {
+                const body = this.doc.byId.get(this.hoverBodyId);
+                if (body && body.solid?.triangleFaces) {
+                    const map = body.solid.triangleFaces, tris = this.doc.geometry(body).triangles;
+                    const outline = [];
+                    for (let index = 0; index < tris.length; index++)
+                        if (map[index] === this.hoverFace) outline.push(...tris[index].points.map(v => v.slice()));
+                    if (outline.length) return [{ type: 'POINT', points: outline, color: '#f2c14e', layer: body.layer }];
+                }
+            }
             if (this.commandPreview?.length) return this.commandPreview;
             const t = this.tool, p = this.pointer.world;
             if (this.drag?.preview)

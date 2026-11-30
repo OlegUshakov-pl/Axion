@@ -6,13 +6,14 @@ const K=globalThis.Kestrel,U=K.UI,results=[];
 function test(name,fn){try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(error){results.push({name,status:'failed',error:error.message});console.error('FAIL',name,'\n ',error.stack);}}
 
 test('part commands and the PART ribbon group reuse the existing registry',()=>{
-  for(const id of ['part-new','part-sketch','part-extrude','part-revolve','part-hole','part-fillet','part-chamfer','part-shell','part-pattern','part-mirror','part-rebuild','part-parameters']){
+  for(const id of ['part-new','part-sketch','part-extrude','part-revolve','part-hole','part-fillet','part-chamfer','part-shell','part-pattern','part-mirror','part-rebuild','part-parameters','part-select-body','part-select-face','part-select-edge','part-select-vertex']){
     const command=U.get(id);
     assert.equal(command.id,id);
     assert.ok(command.description.length>10&&command.icon,id);
   }
   assert.ok(U.groups.PART.some(g=>g.name==='CREATE'&&g.large.includes('part-extrude')));
   assert.ok(U.groups.PART.some(g=>g.name==='MODIFY'&&g.large.includes('part-fillet')));
+  assert.ok(U.groups.PART.some(g=>g.name==='SELECT'&&g.columns.flat().includes('part-select-face')));
   assert.ok(U.tabOrder.includes('PART'));
 });
 

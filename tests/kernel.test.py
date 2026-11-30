@@ -18,6 +18,14 @@ def invalid(fn):
 box=run('box',{'width':20,'depth':30,'height':10})
 shift=[1,0,0,0,0,1,0,0,0,0,1,0,10,0,0,1]
 test('box has native analytic topology and exact mass properties',lambda:(near(box['volume'],6000),near(box['area'],2200),near(len(box['edges']),12),near(len(box['faces']),6)))
+def face_map():
+    rows=box['mesh']['triangleFaces']
+    assert len(rows)==len(box['mesh']['faces']) and set(rows)==set(range(len(box['faces'])))
+    for triangle,face in zip(box['mesh']['faces'],rows):
+        center=[sum(box['mesh']['vertices'][index][axis] for index in triangle)/3 for axis in range(3)]
+        record=box['faces'][face]
+        assert sum(abs(center[axis]-record['center'][axis]) for axis in range(3))<10
+test('display triangles carry an exact owning face id',face_map)
 test('cylinder volume uses analytic circular surfaces',lambda:near(run('cylinder',{'radius':10,'height':20})['volume'],math.pi*2000))
 test('sphere includes both hemispheres',lambda:near(run('sphere',{'radius':10})['volume'],4*math.pi*1000/3))
 test('cone analytical volume',lambda:near(run('cone',{'radius1':10,'height':10})['volume'],math.pi*1000/3))

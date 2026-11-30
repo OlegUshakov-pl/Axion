@@ -66,9 +66,10 @@ local kernel.
 - Part mode does not yet have a dedicated sketch editor: draw profiles with the
   normal drafting tools and select them; the planar solver is reusable through
   `PartDocument.solveSketch()` but not yet wired into a part sketch dialog.
-- Face-under-cursor highlighting and body/face/edge/vertex selection filters are
-  not implemented yet; topology references are currently entered as ids or
-  indices in the docked panel.
+- Face highlighting uses the exact triangle-to-face map produced by the OCCT
+  tessellation and applies only to native part bodies (not to imported generic
+  meshes). Edge and vertex filters pick the nearest displayed edge/vertex of
+  that body; topology references can also be typed as ids or indices.
 - Sweep, loft, threads, sheet metal, CAM, FEA and assembly features are out of
   scope; the separate native-solid and mesh tools remain available.
 - The radial marking menu adds part commands to the text list; radial items are

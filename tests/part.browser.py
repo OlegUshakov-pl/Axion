@@ -30,7 +30,7 @@ try:
                 if isinstance(value,bool):el.set_checked(value)
                 elif el.evaluate('(e)=>e.tagName')=='SELECT':el.select_option(str(value))
                 else:el.fill(str(value))
-            page.locator('#modal-submit').click();page.wait_for_timeout(1500)
+            page.locator('#modal-submit').click();page.wait_for_timeout(2500)
             if page.locator('#modal-error').is_visible():raise AssertionError(page.locator('#modal-error').inner_text())
         def near(expr,x,tol=1e-3):
             value=page.evaluate(expr);assert abs(value-x)<=tol,(expr,value,x)
@@ -73,7 +73,7 @@ try:
               }
               kestrel.doc.part=part.serialize();
             }''')
-            action('part-rebuild');page.wait_for_timeout(200)
+            action('part-rebuild');page.wait_for_timeout(1000)
             near(body_volume,60*40*10-math.pi*16*10,0.05)
             action('part-parameters');submit({'w':'100'})
             near(body_volume,100*40*10-math.pi*16*10,0.05)

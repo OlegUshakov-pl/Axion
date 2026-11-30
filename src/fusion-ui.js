@@ -80,7 +80,8 @@
     U.groups.PART = [
         { name: 'SKETCH', large: ['part-sketch', 'part-workplane', 'part-workaxis'], columns: [['part-new', 'part-parameters']] },
         { name: 'CREATE', large: ['part-extrude', 'part-revolve'], columns: [['part-hole'], ['part-pattern', 'part-mirror']] },
-        { name: 'MODIFY', large: ['part-fillet', 'part-chamfer'], columns: [['part-shell', 'part-rebuild'], ['part-undo', 'part-redo']] }
+        { name: 'MODIFY', large: ['part-fillet', 'part-chamfer'], columns: [['part-shell', 'part-rebuild'], ['part-undo', 'part-redo']] },
+        { name: 'SELECT', columns: [['part-select-body', 'part-select-face'], ['part-select-edge', 'part-select-vertex']] }
     ];
     U.groups['FINISH SKETCH'] = [
         { name: 'SKETCH', large: ['finish-tool', 'close-tool', 'cancel-tool'], columns: [['repeat-last', 'undo', 'redo']] },

@@ -21,9 +21,11 @@
     }
     function body(result){
         if(result.provider!=='OCCT'||!result.valid)throw Error('The bridge did not return a validated native body.');
-        const e={...result.mesh,solid:{provider:'OCCT',brep:result.brep,transform:Array.from(M.identity()),version:result.version,
+        const mesh={...result.mesh};delete mesh.triangleFaces;
+        const e={...mesh,solid:{provider:'OCCT',brep:result.brep,transform:Array.from(M.identity()),version:result.version,
             volume:result.volume,area:result.area,solidCount:result.solidCount,tolerance:result.tolerance,
-            edges:result.edges,faces:result.faces,edgePolylines:result.edgePolylines}};
+            edges:result.edges,faces:result.faces,edgePolylines:result.edgePolylines,
+            triangleFaces:result.mesh.triangleFaces||[]}};
         e.solid.meshHash=hashMesh(e);validate(e);return e;
     }
     const geometry=G.geometry, transform=G.transform;

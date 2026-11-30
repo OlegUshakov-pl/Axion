@@ -2,7 +2,7 @@
 
 Source commit: `local`
 
-**1728 checks passed; zero failed.**
+**1732 checks passed; zero failed.**
 
 | Suite | Passed | Failed |
 |---|---:|---:|
@@ -37,7 +37,7 @@ Source commit: `local`
 | joint-limits-native-results | 4 | 0 |
 | joint-limits-results | 51 | 0 |
 | kernel-client-results | 10 | 0 |
-| kernel-results | 37 | 0 |
+| kernel-results | 38 | 0 |
 | manufacturing-browser-results | 8 | 0 |
 | manufacturing-results | 20 | 0 |
 | mtext-browser-results | 14 | 0 |
@@ -54,6 +54,7 @@ Source commit: `local`
 | native-edit-results | 33 | 0 |
 | part-browser-results | 6 | 0 |
 | part-document-results | 8 | 0 |
+| part-face-pick-browser-results | 3 | 0 |
 | part-features-results | 7 | 0 |
 | part-model-results | 9 | 0 |
 | part-naming-results | 5 | 0 |

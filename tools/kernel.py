@@ -165,6 +165,57 @@ def checked(shape):
     return shape
 
 
+def _xyz(coords):
+    from OCP.gp import gp_XYZ
+    point = gp_XYZ()
+    point.SetCoord(float(coords[0]), float(coords[1]), float(coords[2]))
+    return point
+
+
+def face_triangle_map(shape, tolerance):
+    """Map each tessellation triangle of `shape.tessellate()` to its B-rep face.
+
+    OCCT builds the display mesh face by face. A triangle is identified by the
+    sorted quantized XYZ keys of its three nodes, which lets us find the
+    matching index in the packed triangle list and its owning face exactly.
+    """
+    from OCP.BRep import BRep_Tool
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh
+    from OCP.TopLoc import TopLoc_Location
+    from OCP.gp import gp_XYZ
+    BRepMesh_IncrementalMesh(shape.wrapped, tolerance, False, 0.15)
+    quantum = 1e-5
+    def key(coords):
+        return (round(float(coords[0]) / quantum), round(float(coords[1]) / quantum), round(float(coords[2]) / quantum))
+    packed_vertices, packed_triangles = shape.tessellate(tolerance, 0.15)
+    packed_keys = [key((vertex.x, vertex.y, vertex.z)) for vertex in packed_vertices]
+    packed_tri_keys = [tuple(sorted(packed_keys[index] for index in triangle))
+                       for triangle in packed_triangles]
+    triangle_index = {}
+    for index, keys in enumerate(packed_tri_keys):
+        triangle_index.setdefault(keys, index)
+    face_for_triangle = {}
+    for index, face in enumerate(shape.Faces()):
+        location = TopLoc_Location()
+        triangulation = BRep_Tool.Triangulation_s(face.wrapped, location)
+        if not triangulation:
+            continue
+        transform = location.Transformation()
+        triangles = triangulation.Triangles()
+        for tri_index in range(triangles.Lower(), triangles.Upper() + 1):
+            triangle = triangles.Value(tri_index)
+            keys = []
+            for corner in (1, 2, 3):
+                node = triangulation.Node(triangle.Value(corner))
+                point = gp_XYZ(node.X(), node.Y(), node.Z())
+                transform.Transforms(point)
+                keys.append(key(point.Coord()))
+            packed_index = triangle_index.get(tuple(sorted(keys)))
+            if packed_index is not None:
+                face_for_triangle[packed_index] = index
+    return face_for_triangle
+
+
 def pack(shape, tolerance):
     import cadquery as cq
     import OCP
@@ -181,6 +232,13 @@ def pack(shape, tolerance):
     verts, triangles = shape.tessellate(tolerance, 0.15)
     if len(verts) > MAX_MESH or len(triangles) > MAX_MESH:
         raise ValueError('Display mesh exceeds 500,000 vertices/triangles; increase display tolerance.')
+    try:
+        face_for_triangle = face_triangle_map(shape, tolerance)
+        triangle_faces = [face_for_triangle.get(index) for index in range(len(triangles))]
+        if any(value is None for value in triangle_faces):
+            triangle_faces = []
+    except Exception:
+        triangle_faces = []
     edge_rows, edge_lines = [], []
     for index, e in enumerate(shape.Edges()):
         edge_rows.append({'index': index, 'type': e.geomType(), 'length': e.Length(), 'center': e.Center().toTuple()})
@@ -191,7 +249,8 @@ def pack(shape, tolerance):
     solids = shape.Solids()
     return {'provider': 'OCCT', 'version': OCP.__version__, 'cadquery': cq.__version__,
             'brep': base64.b64encode(data).decode('ascii'),
-            'mesh': {'type': 'MESH', 'vertices': [v.toTuple() for v in verts], 'faces': triangles},
+            'mesh': {'type': 'MESH', 'vertices': [v.toTuple() for v in verts], 'faces': triangles,
+                     'triangleFaces': triangle_faces},
             'edges': edge_rows, 'faces': face_rows, 'edgePolylines': edge_lines,
             'volume': sum(abs(s.Volume()) for s in solids), 'area': shape.Area(),
             'solidCount': len(solids), 'valid': True, 'tolerance': tolerance}

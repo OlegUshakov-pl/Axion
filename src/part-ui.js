@@ -19,7 +19,11 @@
         ['part-rebuild', 'Rebuild part', 'PARTREBUILD', 'Rebuild all features through the local kernel', 'speed'],
         ['part-parameters', 'Parameters', 'PARTPARAMS', 'Edit part parameters and expressions', 'units'],
         ['part-undo', 'Undo feature', 'PARTUNDO', 'Undo the last feature-list edit', 'undo'],
-        ['part-redo', 'Redo feature', 'PARTREDO', 'Redo the last feature-list edit', 'redo']
+        ['part-redo', 'Redo feature', 'PARTREDO', 'Redo the last feature-list edit', 'redo'],
+        ['part-select-body', 'Body filter', 'PARTSELBODY', 'Select only whole bodies', 'solid'],
+        ['part-select-face', 'Face filter', 'PARTSELFACE', 'Select individual model faces', 'surface'],
+        ['part-select-edge', 'Edge filter', 'PARTSELEDGE', 'Select individual model edges', 'wireframe'],
+        ['part-select-vertex', 'Vertex filter', 'PARTSELVERTEX', 'Select individual vertices', 'point']
     ];
     for (const [id, label, alias, description, icon] of commands)
         if (!U.commands.some(c => c.id === id)) U.commands.push({ id, label, alias, description, icon });
@@ -159,6 +163,11 @@
                 params.x = [1, 0, 0]; params.y = [0, 1, 0];
                 delete params.z;
             }
+            const picked = root.kestrel?.partSelectedRef;
+            if (picked && (kind === 'part-fillet' || kind === 'part-chamfer') && picked.kind === 'edge' && !params.edges?.length)
+                params.edges = [picked.id ? { id: picked.id, fingerprint: picked.fingerprint } : picked.index];
+            if (picked && kind === 'part-shell' && picked.kind === 'face' && !params.faces?.length)
+                params.faces = [picked.id ? { id: picked.id, fingerprint: picked.fingerprint } : picked.index];
             return params;
         };
         proto.attachPartPanel = function (kind, part, debounce = 180) {
@@ -309,7 +318,8 @@
             const menu = document.querySelector('#context-menu');
             if (!menu) return;
             const items = [['part-sketch', 'New sketch'], ['part-workplane', 'Work plane from face'],
-                ['part-extrude', 'Extrude'], ['part-hole', 'Hole'], ['part-fillet', 'Fillet']];
+                ['part-extrude', 'Extrude'], ['part-hole', 'Hole'], ['part-fillet', 'Fillet'],
+                ['part-select-face', 'Filter: face'], ['part-select-edge', 'Filter: edge']];
             menu.insertAdjacentHTML('afterbegin', items.map(([id, label]) => `<button class="menu-item" data-action="${id}">${U.icon(U.get(id).icon)}<span>${label}</span></button>`).join(''));
         };
         if (typeof document !== 'undefined') document.addEventListener('click', event => {
@@ -366,15 +376,37 @@
                 this.ensurePart(); await this.partRebuild(); this.toast('Parametric part started.'); return;
             }
             if (id === 'part-rebuild') { await this.partRebuild(); return; }
+            if (id.startsWith('part-select-')) {
+                this.selectionKind = id.slice('part-select-'.length);
+                this.hoverFace = null; this.hoverBodyId = null;
+                this.toast('Selection filter: ' + this.selectionKind + '.');
+                this.refresh();
+                return;
+            }
             if (id === 'part-undo') { await this.partUndo(); return; }
             if (id === 'part-redo') { await this.partRedo(); return; }
             if (id === 'part-parameters') { this.partParameterDialog(); return; }
-            if (id === 'part-sketch') {
-                const part = this.ensurePart();
-                const plane = K.Production.ensure(this.doc).ucs;
-                part.addSketch({ type: 'workplane', origin: K.clone(plane.origin), x: K.clone(plane.x), y: K.clone(plane.y) }, 'Sketch');
+            if (id === 'part-sketch' || id === 'part-workplane') {
+                const part = this.ensurePart(), picked = root.kestrel?.partSelectedRef;
+                const face = picked && picked.kind === 'face' ? picked : null;
+                let plane;
+                if (face) {
+                    plane = { type: 'face', body: face.entity, face: { id: face.id, index: face.index, fingerprint: face.fingerprint } };
+                } else {
+                    const ucs = K.Production.ensure(this.doc).ucs;
+                    plane = { type: 'workplane', origin: K.clone(ucs.origin), x: K.clone(ucs.x), y: K.clone(ucs.y) };
+                }
+                this.partSnapshot();
+                if (id === 'part-sketch') {
+                    part.addSketch(plane, face ? 'Sketch on face' : 'Sketch');
+                    this.toast('Sketch created on ' + (face ? 'the picked face' : 'the active UCS') + '.');
+                } else {
+                    part.add('workplane', { plane }, face ? 'Work plane from face' : 'Work plane');
+                    this.toast('Work plane created on ' + (face ? 'the picked face' : 'the active UCS') + '.');
+                }
                 this.doc.part = part.serialize();
-                this.toast('Sketch created. Draw closed profiles, select them, then extrude.'); return;
+                await this.partRebuild();
+                return;
             }
             if (FIELDS[id]) { this.partFeaturePanel(id); return; }
         };
