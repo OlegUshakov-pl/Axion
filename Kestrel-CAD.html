@@ -13,7 +13,7 @@
 #ribbon{height:104px;flex-shrink:0;background:var(--ribbon);border-bottom:1px solid var(--line);display:flex;align-items:stretch;padding:7px 7px 0 11px;gap:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;user-select:none}.ribbon-group{position:relative;display:flex;flex-direction:column;border-right:1px solid var(--line);padding:0 10px;flex-shrink:0;min-width:55px}.ribbon-group:first-child{padding-left:0}.ribbon-group:last-child{border:0}.ribbon-group-tools{height:74px;display:flex;align-items:flex-start;gap:3px}.ribbon-group-name{display:flex;align-items:center;justify-content:center;font-size:9px;letter-spacing:.25px;color:var(--muted);height:19px;gap:12px}.ribbon-group-name button{position:absolute;right:4px;bottom:1px;color:var(--faint);font-size:11px;padding:0 2px}.ribbon-large{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;height:70px;min-width:43px;padding:5px 7px;gap:8px;font-size:10px;white-space:nowrap}.ribbon-large svg{width:27px;height:27px;color:var(--accent);stroke-width:1.25}.ribbon-large .button-label{max-width:65px;line-height:14px;text-align:center;white-space:normal}.ribbon-large.active,.ribbon-small.active{background:var(--active);box-shadow:inset 0 0 0 1px var(--accent-dim);color:var(--accent)}.ribbon-small-column{display:flex;flex-direction:column;gap:0}.ribbon-small{display:flex;align-items:center;gap:7px;height:23px;padding:0 6px 0 4px;font-size:10px;white-space:nowrap}.ribbon-small svg{width:16px;height:16px;color:var(--text);stroke-width:1.4}.ribbon-small.active svg{color:var(--accent)}.ribbon-layer-control{width:172px;display:flex;flex-direction:column;gap:5px;padding-top:1px}.ribbon-layer-row{display:flex;align-items:center;border:1px solid var(--line);border-radius:3px;background:var(--input);padding-left:7px;gap:6px;height:25px}.color-dot{width:9px;height:9px;border-radius:2px;display:inline-block;flex-shrink:0;border:1px solid #ffffff30}.ribbon-layer-row select{flex:1;width:135px;border:0;background:transparent;font-size:10px}.ribbon-layer-actions{display:flex;gap:5px;align-items:center}.ribbon-layer-actions .ribbon-small{font-size:9px;padding-left:2px;gap:4px}.ribbon-property-control{width:142px;display:flex;flex-direction:column;gap:5px;padding-top:2px}.ribbon-property-control>div{display:flex;align-items:center;gap:6px;font-size:10px}.ribbon-property-control select{width:105px;height:23px;font-size:10px;padding-top:1px;padding-bottom:1px}.ribbon-property-control input[type=color]{width:22px;height:23px}.ribbon-stat{font-size:9px;line-height:16px;color:var(--muted);padding:3px 3px}.ribbon-stat strong{color:var(--accent);font-weight:500}
 #documentbar{height:33px;display:flex;align-items:center;flex-shrink:0;background:var(--title);border-bottom:1px solid var(--line);padding:0 10px;user-select:none}#document-tabs{display:flex;align-items:stretch;overflow-x:auto;scrollbar-width:none;height:100%;max-width:72%}.document-tab{display:flex;gap:8px;align-items:center;border-right:1px solid var(--line-soft);border-radius:0;padding:0 13px;height:100%;min-width:90px;font-size:10px;color:var(--muted);position:relative;white-space:nowrap}.document-tab.active{background:var(--panel);color:var(--text)}.document-tab.active:after{content:"";height:2px;position:absolute;top:0;left:0;right:0;background:var(--accent)}.document-tab svg{width:13px;height:13px;color:var(--accent)}.document-tab .tab-close{font-size:14px;color:var(--faint);margin-left:8px;line-height:18px;width:17px;border-radius:3px}.document-tab .tab-close:hover{color:var(--text);background:var(--hover)}.document-tab .dirty-dot{color:var(--accent);font-size:14px;margin-left:-4px}.document-add{font-size:21px;line-height:20px;width:29px;height:25px;margin-left:6px;color:var(--muted)}.documentbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:9px;color:var(--muted);letter-spacing:.35px}
 #workbench{min-height:140px;display:grid;grid-template-columns:var(--left-width) minmax(250px,1fr) var(--right-width);flex:1;overflow:hidden}#workbench.hide-explorer{grid-template-columns:0 minmax(250px,1fr) var(--right-width)}#workbench.hide-properties{grid-template-columns:var(--left-width) minmax(250px,1fr) 0}#workbench.hide-explorer.hide-properties{grid-template-columns:0 1fr 0}.side-panel{background:var(--panel);display:flex;flex-direction:column;min-height:0;position:relative;overflow:hidden;z-index:2}#explorer{border-right:1px solid var(--line)}#properties{border-left:1px solid var(--line)}.panel-header{height:36px;flex-shrink:0;display:flex;align-items:center;padding:0 11px 0 14px;border-bottom:1px solid var(--line-soft);font-size:10px;font-weight:600;letter-spacing:.1px;white-space:nowrap}.panel-header-actions{margin-left:auto;display:flex;gap:1px;color:var(--muted)}.panel-tabs{height:35px;display:flex;border-bottom:1px solid var(--line-soft);padding:0 11px;gap:15px;flex-shrink:0}.panel-tabs button{border-radius:0;position:relative;padding:0 1px;color:var(--muted);font-size:10px;display:flex;align-items:center;gap:6px}.panel-tabs button.active{color:var(--text)}.panel-tabs button.active:after{content:"";height:2px;position:absolute;bottom:0;left:0;right:0;background:var(--accent)}.panel-tabs button span{font-size:9px;background:var(--hover);padding:1px 4px;border-radius:3px;color:var(--muted)}.panel-search{height:28px;display:flex;align-items:center;gap:6px;background:var(--input);border:1px solid var(--line-soft);border-radius:4px;margin:11px 11px 7px;padding:0 7px;flex-shrink:0}.panel-search svg{width:13px;height:13px;color:var(--faint)}.panel-search input{width:100%;min-width:0;font-size:10px;background:none;border:0;box-shadow:none;padding:4px 0}.panel-search kbd{font-size:8px;border-color:var(--line-soft);padding:0 3px}#explorer-toolbar{height:26px;padding:0 11px 0 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}#explorer-toolbar>div{display:flex;gap:0}.panel-scroll{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--line) transparent;min-height:0}.layer-row{height:33px;display:flex;align-items:center;gap:7px;padding:0 9px 0 13px;position:relative;border-bottom:1px solid color-mix(in srgb,var(--line-soft) 40%,transparent);cursor:pointer}.layer-row.current{background:color-mix(in srgb,var(--active) 63%,var(--panel));box-shadow:inset 2px 0 0 var(--accent)}.layer-row:hover{background:var(--hover)}.layer-row.off{opacity:.45}.layer-row .layer-name{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.layer-row .layer-count{font:9px Consolas,monospace;color:var(--faint);margin-right:0;min-width:19px;text-align:right}.layer-row .icon-button{width:20px;height:22px;color:var(--muted)}.layer-row .icon-button svg{width:13px;height:13px}.layer-row .icon-button.locked{color:var(--accent)}.layer-current-mark{font-size:10px;color:var(--accent);width:8px;flex-shrink:0}.object-row{min-height:35px;display:flex;align-items:center;padding:4px 11px;gap:8px;cursor:pointer;border-bottom:1px solid var(--line-soft)}.object-row:hover{background:var(--hover)}.object-row.active{background:var(--active)}.object-row>span[data-icon]{color:var(--muted)}.object-row svg{width:16px;height:16px}.object-row strong{display:block;font-size:10px;font-weight:450}.object-row small{display:block;font-size:9px;color:var(--faint);margin-top:2px}.object-row .object-id{margin-left:auto;font:8px Consolas,monospace;color:var(--faint)}.explorer-summary{margin-top:auto;padding:15px 14px 12px;border-top:1px solid var(--line-soft);background:linear-gradient(145deg,var(--panel2),var(--panel));flex-shrink:0}.summary-title{display:flex;align-items:center;gap:7px;margin-bottom:12px;font-size:10px;font-weight:600;overflow:hidden;white-space:nowrap}.summary-title svg{width:15px;height:15px;color:var(--accent)}.explorer-summary dl{margin:0}.explorer-summary dl div{display:flex;justify-content:space-between;font-size:10px;line-height:23px}.explorer-summary dt{color:var(--muted)}.explorer-summary dd{margin:0;font-family:Consolas,"SFMono-Regular",monospace}.local-note{display:flex;align-items:center;gap:6px;font-size:9px;line-height:14px;color:var(--faint);margin-top:11px}.local-note svg{width:12px;height:12px}.panel-resizer{position:absolute;top:0;bottom:0;width:5px;cursor:col-resize;z-index:7}.left-resizer{right:-2px}.right-resizer{left:-2px}.panel-resizer:hover{background:var(--accent)}
-#viewport{position:relative;overflow:hidden;background:var(--canvas);outline:none;touch-action:none;cursor:crosshair;min-width:0}#viewport.panning{cursor:grabbing}#viewport.orbiting{cursor:move}.scene-canvas{position:absolute;left:0;top:0;display:block;pointer-events:none}#overlay{z-index:1}#viewport-controls{position:absolute;top:10px;left:12px;z-index:3;display:flex;align-items:center;gap:3px;color:var(--muted);background:color-mix(in srgb,var(--canvas) 80%,transparent);border-radius:4px;padding:1px}.viewport-button{font:11px Consolas,monospace;height:24px;padding:2px 4px}#viewport-controls select{border:0;background:transparent;height:23px;font-size:10px;color:var(--muted);padding:0 3px 0 4px}#viewport-controls select:hover{background:var(--hover)}#viewcube{position:absolute;right:21px;top:47px;width:85px;z-index:3;user-select:none;display:flex;align-items:center;flex-direction:column}#viewcube svg{width:83px;height:77px;overflow:visible}#viewcube svg g{cursor:pointer}#viewcube polygon{fill:var(--panel2);stroke:var(--faint);stroke-width:.8;transition:fill .15s}#viewcube svg g:hover polygon{fill:var(--active);stroke:var(--accent)}#viewcube text{fill:var(--muted);font-size:8px;letter-spacing:.7px;text-anchor:middle;pointer-events:none;font-weight:600}#viewcube>button{font-size:9px;color:var(--muted);margin-top:3px;border:1px solid var(--line-soft);padding:3px 9px;background:color-mix(in srgb,var(--panel) 60%,transparent);border-radius:3px;letter-spacing:.6px}#viewcube>button span{margin-left:10px}.cube-compass{position:absolute;top:-17px;left:0;right:0;text-align:center;font-size:9px;color:var(--faint);letter-spacing:.6px}.cube-compass i{display:block;width:55px;height:15px;border-top:1px solid var(--line);border-radius:50%;margin:4px auto -6px}.floating-toolbar{position:absolute;z-index:3;display:flex;flex-direction:column;padding:4px;background:color-mix(in srgb,var(--panel) 86%,transparent);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow-sm);backdrop-filter:blur(9px);gap:var(--space-1)}.floating-toolbar .icon-button{width:26px;height:27px;color:var(--muted)}.floating-toolbar .icon-button svg{width:17px;height:17px}.floating-toolbar .icon-button:hover{color:var(--text)}.floating-toolbar .icon-button.active{color:var(--accent)}.toolbar-divider{height:1px;background:var(--line);margin:3px 2px}#viewport-tools{left:13px;top:54px}#navigation-tools{right:15px;top:184px}#navigation-tools .icon-button{width:24px;height:26px}#viewport-footer{position:absolute;left:84px;right:13px;bottom:12px;z-index:3;display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:10px}#view-hint{font-size:9px;color:var(--faint);white-space:nowrap}#engine-badge{pointer-events:auto;display:flex;gap:6px;align-items:center;font-size:9px;color:var(--muted);background:color-mix(in srgb,var(--panel) 70%,transparent);padding:5px 8px;border:1px solid var(--line-soft);border-radius:4px;white-space:nowrap}#engine-badge i{width:5px;height:5px;border-radius:50%;background:var(--success)}#engine-badge.fallback i{background:#d8ad70}#tool-banner{position:absolute;z-index:4;bottom:42px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);padding:9px 12px;border-radius:5px;white-space:nowrap;pointer-events:none;font-size:10px}#tool-banner-name{color:var(--accent);font-weight:650;letter-spacing:.7px;font-size:9px}#tool-banner-text{color:var(--text)}#tool-banner kbd{font-size:8px;padding:2px 4px}#dynamic-input{position:absolute;z-index:4;pointer-events:none;display:flex;gap:10px;align-items:center;font-size:10px;background:var(--panel);border:1px solid var(--accent-dim);border-radius:3px;box-shadow:0 4px 12px #0003;padding:5px 8px}#dynamic-label{color:var(--muted);font-size:9px}#dynamic-value{color:var(--accent);font:10px Consolas,monospace;font-weight:500}#selection-window{position:absolute;z-index:2;border:1px solid #63acde;background:#4c94d721;pointer-events:none}#selection-window.crossing{border:1px dashed #65c5a4;background:#56c39c20}#drop-zone{position:absolute;inset:15px;border:2px dashed var(--accent);background:color-mix(in srgb,var(--panel) 92%,transparent);z-index:10;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;pointer-events:none}#drop-zone svg{width:44px;height:44px;color:var(--accent)}#drop-zone strong{font-size:18px;font-weight:550}#drop-zone>span:last-child{color:var(--muted)}#sheet-label{position:absolute;left:15px;top:42px;font-size:9px;letter-spacing:1px;color:var(--muted);z-index:3;pointer-events:none}
+#viewport{position:relative;overflow:hidden;background:var(--canvas);outline:none;touch-action:none;cursor:crosshair;min-width:0}#viewport.panning{cursor:grabbing}#viewport.orbiting{cursor:move}.scene-canvas{position:absolute;left:0;top:0;display:block;pointer-events:none}#overlay{z-index:1}#viewport-controls{position:absolute;top:10px;left:12px;z-index:3;display:flex;align-items:center;gap:3px;color:var(--muted);background:color-mix(in srgb,var(--canvas) 80%,transparent);border-radius:4px;padding:1px}.viewport-button{font:11px Consolas,monospace;height:24px;padding:2px 4px}#viewport-controls select{border:0;background:transparent;height:23px;font-size:10px;color:var(--muted);padding:0 3px 0 4px}#viewport-controls select:hover{background:var(--hover)}#viewcube{position:absolute;right:21px;top:47px;width:85px;z-index:3;user-select:none;display:flex;align-items:center;flex-direction:column}#viewcube svg{width:83px;height:77px;overflow:visible}#viewcube svg g{cursor:pointer}#viewcube polygon{fill:var(--panel2);stroke:var(--faint);stroke-width:.8;transition:fill .15s}#viewcube svg g:hover polygon{fill:var(--active);stroke:var(--accent)}#viewcube text{fill:var(--muted);font-size:8px;letter-spacing:.7px;text-anchor:middle;pointer-events:none;font-weight:600}#viewcube>button{font-size:9px;color:var(--muted);margin-top:3px;border:1px solid var(--line-soft);padding:3px 9px;background:color-mix(in srgb,var(--panel) 60%,transparent);border-radius:3px;letter-spacing:.6px}#viewcube>button span{margin-left:10px}.cube-compass{position:absolute;top:-17px;left:0;right:0;text-align:center;font-size:9px;color:var(--faint);letter-spacing:.6px}.cube-compass i{display:block;width:55px;height:15px;border-top:1px solid var(--line);border-radius:50%;margin:4px auto -6px}.floating-toolbar{position:absolute;z-index:3;display:flex;flex-direction:column;padding:4px;background:color-mix(in srgb,var(--panel) 86%,transparent);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow-sm);backdrop-filter:blur(9px);gap:var(--space-1)}.floating-toolbar .icon-button{width:26px;height:27px;color:var(--muted)}.floating-toolbar .icon-button svg{width:17px;height:17px}.floating-toolbar .icon-button:hover{color:var(--text)}.floating-toolbar .icon-button.active{color:var(--accent)}.toolbar-divider{height:1px;background:var(--line);margin:3px 2px}#viewport-tools{left:13px;top:54px}#navigation-tools{right:15px;top:224px}#navigation-tools .icon-button{width:24px;height:26px}#viewport-footer{position:absolute;left:84px;right:13px;bottom:12px;z-index:3;display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:10px}#view-hint{font-size:9px;color:var(--faint);white-space:nowrap}#engine-badge{pointer-events:auto;display:flex;gap:6px;align-items:center;font-size:9px;color:var(--muted);background:color-mix(in srgb,var(--panel) 70%,transparent);padding:5px 8px;border:1px solid var(--line-soft);border-radius:4px;white-space:nowrap}#engine-badge i{width:5px;height:5px;border-radius:50%;background:var(--success)}#engine-badge.fallback i{background:#d8ad70}#tool-banner{position:absolute;z-index:4;bottom:42px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);padding:9px 12px;border-radius:5px;white-space:nowrap;pointer-events:none;font-size:10px}#tool-banner-name{color:var(--accent);font-weight:650;letter-spacing:.7px;font-size:9px}#tool-banner-text{color:var(--text)}#tool-banner kbd{font-size:8px;padding:2px 4px}#dynamic-input{position:absolute;z-index:4;pointer-events:none;display:flex;gap:10px;align-items:center;font-size:10px;background:var(--panel);border:1px solid var(--accent-dim);border-radius:3px;box-shadow:0 4px 12px #0003;padding:5px 8px}#dynamic-label{color:var(--muted);font-size:9px}#dynamic-value{color:var(--accent);font:10px Consolas,monospace;font-weight:500}#selection-window{position:absolute;z-index:2;border:1px solid #63acde;background:#4c94d721;pointer-events:none}#selection-window.crossing{border:1px dashed #65c5a4;background:#56c39c20}#drop-zone{position:absolute;inset:15px;border:2px dashed var(--accent);background:color-mix(in srgb,var(--panel) 92%,transparent);z-index:10;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;pointer-events:none}#drop-zone svg{width:44px;height:44px;color:var(--accent)}#drop-zone strong{font-size:18px;font-weight:550}#drop-zone>span:last-child{color:var(--muted)}#sheet-label{position:absolute;left:15px;top:42px;font-size:9px;letter-spacing:1px;color:var(--muted);z-index:3;pointer-events:none}
 #inspector{padding-bottom:15px}.inspector-type{margin:12px 12px 0;border:1px solid var(--line);border-radius:4px;background:var(--input);height:32px;display:flex;align-items:center;gap:8px;padding:0 9px;font-size:10px}.inspector-type svg{width:15px;height:15px;color:var(--accent)}.inspector-type span:last-child{margin-left:auto;color:var(--faint);font-size:9px}.property-section{margin-top:15px}.property-section-title{display:flex;align-items:center;gap:7px;font-size:9px;letter-spacing:.6px;font-weight:600;color:var(--muted);padding:0 14px 8px;border-bottom:1px solid var(--line-soft);margin-bottom:5px}.property-section-title:before{content:"⌄";font-size:12px;color:var(--faint)}.property-row{display:flex;align-items:center;min-height:31px;padding:3px 13px;gap:8px}.property-row label{font-size:10px;color:var(--muted);min-width:82px;max-width:45%;flex:1}.property-row input:not([type=checkbox]),.property-row select{min-width:0;width:107px;height:24px;font-size:10px;padding:3px 6px}.property-row input[type=color]{width:28px;padding:1px}.property-row input:disabled{border-color:transparent;background:transparent;opacity:.8}.property-row>span{font:10px Consolas,"SFMono-Regular",monospace;margin-left:auto;color:var(--text);text-align:right;max-width:125px;overflow:hidden;text-overflow:ellipsis}.property-row .value-with-unit{display:flex;align-items:center;gap:5px;min-width:0}.value-with-unit small{font-size:9px;color:var(--faint)}.property-row .color-value{display:flex;gap:6px;align-items:center;margin-left:auto}.color-value button{font-size:9px;color:var(--muted);border:1px solid var(--line);padding:4px 6px}.property-hint{margin:14px 13px 0;padding:12px 11px;background:var(--panel2);border:1px solid var(--line-soft);border-radius:4px;font-size:10px;line-height:17px;color:var(--muted)}.property-hint strong{display:block;color:var(--text);font-weight:500;margin-bottom:4px}.property-hint kbd{font-size:8px}.property-hint .hint-icon{color:var(--accent);margin-bottom:6px}.property-actions{display:flex;flex-wrap:wrap;gap:5px;padding:11px 12px 0}.property-actions button{font-size:9px;padding:5px 8px;border:1px solid var(--line)}.empty-explorer{padding:20px 14px;color:var(--muted);font-size:10px;line-height:17px}.selection-swatches{display:flex;gap:5px;margin:10px 13px}.selection-swatches button{width:17px;height:17px;border:1px solid #ffffff30;border-radius:3px}
 #command-dock{height:var(--command-height);min-height:60px;max-height:45vh;flex-shrink:0;position:relative;border-top:1px solid var(--line);background:var(--title);z-index:6;display:flex;flex-direction:column}#command-resizer{position:absolute;top:-3px;left:0;right:0;height:6px;cursor:row-resize;z-index:10}#command-resizer:hover{background:var(--accent)}#command-history{flex:1;overflow-y:auto;padding:9px 17px 4px;font:10px/19px Consolas,"SFMono-Regular","Liberation Mono",monospace;scrollbar-width:thin;scrollbar-color:var(--line) transparent;user-select:text}#command-history>div{display:flex;gap:13px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}.history-label{color:var(--accent);flex-shrink:0;font-size:9px;min-width:63px}.history-error{color:var(--danger)!important}.history-success{color:var(--success)!important}.history-input{color:var(--text)!important}#command-row{height:34px;display:flex;align-items:center;gap:10px;flex-shrink:0;border-top:1px solid var(--line-soft);background:var(--panel);padding:0 10px 0 17px}.command-symbol{color:var(--accent);font:17px Consolas,monospace}#command-prefix{font:11px Consolas,"SFMono-Regular",monospace;color:var(--text);max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#command-input{flex:1;width:0;height:30px;background:none;border:0;box-shadow:none;font:11px Consolas,"SFMono-Regular",monospace;padding:2px 0;color:var(--text)}#command-input::placeholder{color:var(--faint)}#command-shortcut{color:var(--faint);font:9px Consolas,monospace;margin-right:7px}#command-suggestions{position:absolute;bottom:34px;left:75px;width:355px;max-height:210px;overflow:auto;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:5px;padding:5px;z-index:20}.suggestion{display:flex;align-items:center;justify-content:space-between;padding:7px 9px;cursor:pointer;font-size:10px;border-radius:3px}.suggestion:hover,.suggestion.active{background:var(--active)}.suggestion strong{font:10px Consolas,monospace;color:var(--accent)}.suggestion span{color:var(--muted);font-size:10px}
 #statusbar{height:29px;flex-shrink:0;display:flex;align-items:center;background:var(--panel);border-top:1px solid var(--line);font-size:9px;user-select:none;gap:0}#layout-tabs{height:100%;display:flex;align-items:stretch;border-right:1px solid var(--line);margin-right:10px}#layout-tabs button{border-radius:0;font-size:9px;padding:0 16px;color:var(--muted)}#layout-tabs button.active{color:var(--accent);background:var(--active);box-shadow:inset 0 -2px 0 var(--accent)}.status-coordinates{font:9px Consolas,"SFMono-Regular",monospace;color:var(--muted);min-width:198px;padding-left:5px}#status-toggles{display:flex;height:100%;align-items:center;gap:1px;margin-left:auto}#status-toggles button{font-size:8px;letter-spacing:.25px;padding:0 8px;height:22px;display:flex;align-items:center;gap:4px;color:var(--faint);border:1px solid transparent}#status-toggles button svg{width:13px;height:13px}#status-toggles button.active{color:var(--accent);background:var(--active);border-color:var(--accent-dim)}.status-right{display:flex;align-items:center;gap:9px;padding:0 6px 0 12px;margin-left:7px;color:var(--muted);height:100%;white-space:nowrap}.status-right button{font-size:9px;padding:3px}.status-divider{width:1px;height:13px;background:var(--line)}#frame-status{font-family:Consolas,monospace;font-size:9px;min-width:52px}.status-panel-button{display:flex;align-items:center;margin-left:2px}.status-panel-button svg{width:15px;height:15px}
@@ -22,7 +22,7 @@ dialog{color:var(--text);background:var(--panel);border:1px solid var(--line);bo
 #command-palette{width:600px;margin-top:15vh}.palette-input{display:flex;align-items:center;padding:17px 20px;gap:12px;border-bottom:1px solid var(--line)}.palette-input>span{color:var(--accent)}.palette-input input{border:0;background:none;flex:1;min-width:0;font-size:14px;box-shadow:none;padding:5px}.palette-input kbd{font-size:9px}#palette-results{padding:7px;max-height:390px;overflow-y:auto;scrollbar-width:thin}.palette-result{width:100%;display:flex;align-items:center;text-align:left;gap:13px;border-radius:5px;padding:10px 13px}.palette-result.active{background:var(--active)}.palette-result>span[data-icon]{color:var(--muted)}.palette-result.active>span[data-icon]{color:var(--accent)}.palette-result strong{display:block;font-weight:500;font-size:11px}.palette-result small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.palette-result .palette-alias{margin-left:auto;font:9px Consolas,monospace;color:var(--faint);padding:3px 6px;border:1px solid var(--line);border-radius:3px}.palette-footer{display:flex;justify-content:space-between;padding:10px 18px;border-top:1px solid var(--line);font-size:9px;color:var(--faint);gap:20px}.palette-footer span:last-child{margin-left:auto;letter-spacing:1px}.noscript{position:fixed;inset:0;z-index:999;background:var(--panel);padding:80px;text-align:center;font-size:20px}
 @media(max-width:1250px){:root{--left-width:195px;--right-width:224px}.title-search{display:none}.ribbon-group{padding:0 7px}.status-coordinates{min-width:161px;font-size:8px}#status-toggles button{padding:0 5px;font-size:7px}.status-right{gap:5px;padding-left:7px}#selection-status{display:none}.property-row{padding-left:11px;padding-right:11px}.property-row label{min-width:70px}.property-row input:not([type=checkbox]),.property-row select{width:94px}.local-indicator{font-size:9px}.ribbon-large{padding-left:5px;padding-right:5px}.title-document .muted,.title-separator{display:none}}
 @media(max-width:1000px){:root{--left-width:175px;--right-width:0px}#properties{display:none}#workbench{grid-template-columns:var(--left-width) minmax(250px,1fr) 0}.local-indicator{display:none}.title-document{justify-content:flex-start}.workspace-control{max-width:200px}.ribbon-group{padding:0 7px}#ribbon-tab-list button{padding:0 12px}.documentbar-right{font-size:8px}.status-coordinates{min-width:145px}.status-right{margin-left:2px}#status-toggles button span.toggle-label{display:none}.status-right #frame-status{min-width:45px}.explorer-summary{padding:12px 11px}.layer-row{padding-left:8px;gap:5px}.layer-row .layer-name{font-size:9px}#toast-stack{right:16px}}
-@media(max-height:700px){#ribbon{height:95px;padding-top:3px}.ribbon-group-tools{height:70px}.ribbon-group-name{height:18px}.explorer-summary{display:none}#command-dock{height:80px}.property-hint{padding:8px}#viewcube{top:45px}#navigation-tools{top:166px}}
+@media(max-height:700px){#ribbon{height:95px;padding-top:3px}.ribbon-group-tools{height:70px}.ribbon-group-name{height:18px}.explorer-summary{display:none}#command-dock{height:80px}.property-hint{padding:8px}#viewcube{top:45px}#navigation-tools{top:206px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{body{overflow:visible;background:white}#shell,.popover,dialog,#toast-stack{display:none!important}.print-output{display:block!important}}
 
@@ -71,19 +71,22 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 .browser-layer small{margin-left:auto;color:var(--faint);font:9px Consolas,monospace}
 .browser-view{height:22px}
  
-/* ViewCube: face, edge and corner navigation plus rotation controls. */
+/* ViewCube: camera-driven cube with face, edge and corner navigation. */
 #viewcube{width:104px;right:16px;top:44px}
-#viewcube svg{width:98px;height:92px}
-#viewcube .cube-face polygon{fill:var(--panel2);stroke:var(--line);stroke-width:1}
-#viewcube .cube-face:hover polygon,#viewcube .cube-face:focus-visible polygon{fill:var(--active);stroke:var(--accent)}
-#viewcube .cube-hit{fill:transparent;stroke:transparent;cursor:pointer}
-#viewcube .cube-hit:hover{fill:color-mix(in srgb,var(--accent) 22%,transparent)}
-#viewcube .cube-corner{fill:transparent;stroke:var(--faint);stroke-width:1;cursor:pointer}
-#viewcube .cube-corner:hover{fill:var(--accent)}
-.cube-rotators{display:flex;gap:34px;position:absolute;top:22px;width:100%;justify-content:center;z-index:4}
+#viewcube svg{width:98px;height:92px;overflow:visible;touch-action:none;cursor:pointer}
+#viewcube .cube-face polygon{fill:color-mix(in srgb,var(--panel2) 88%,transparent);stroke:var(--line);stroke-width:1;transition:fill .12s,stroke .12s}
+#viewcube .cube-face:hover polygon,#viewcube .cube-face:focus-visible polygon{fill:var(--active);stroke:var(--accent);stroke-width:1.6}
+#viewcube .cube-face text{fill:var(--muted);font-size:8.5px;letter-spacing:.5px;text-anchor:middle;dominant-baseline:middle;pointer-events:none;font-weight:600}
+#viewcube .cube-edge-line{stroke:var(--line);stroke-width:1;pointer-events:none}
+#viewcube .cube-edge-hit{stroke:transparent;stroke-width:11;pointer-events:stroke;cursor:pointer}
+#viewcube .cube-edge:hover .cube-edge-line{stroke:var(--accent);stroke-width:1.8}
+#viewcube .cube-corner-dot{fill:color-mix(in srgb,var(--panel2) 88%,transparent);stroke:var(--line);stroke-width:1;pointer-events:none}
+#viewcube .cube-corner-hit{fill:transparent;pointer-events:fill;cursor:pointer}
+#viewcube .cube-corner:hover .cube-corner-dot{fill:var(--accent);stroke:var(--accent)}
+.cube-rotators{display:flex;gap:34px;position:absolute;top:97px;width:100%;justify-content:center;z-index:4}
 .cube-rotators button{width:20px;height:20px;line-height:16px;font-size:16px;color:var(--muted);border:1px solid var(--line-soft);background:var(--panel);border-radius:var(--radius-sm)}
 .cube-rotators button:hover{color:var(--accent);background:var(--hover)}
-.cube-actions{display:flex;flex-direction:column;align-items:center;gap:3px}
+.cube-actions{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:22px}
 #viewcube>button,#viewcube .cube-actions button{font-size:9px;color:var(--muted);border:1px solid var(--line-soft);background:color-mix(in srgb,var(--panel) 75%,transparent);border-radius:var(--radius);padding:3px 9px;letter-spacing:.6px}
 #viewcube .cube-actions button:hover{color:var(--accent);border-color:var(--accent-dim)}
  
@@ -177,7 +180,7 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
   <section id="viewport" aria-label="CAD drawing viewport" tabindex="0">
    <canvas id="scene" class="scene-canvas" aria-label="Rendered CAD geometry"></canvas><canvas id="overlay" class="scene-canvas" aria-hidden="true"></canvas>
    <div id="viewport-controls"><button class="viewport-button" data-action="toggle-explorer" title="Show / hide explorer">[−]</button><select id="view-select" aria-label="View direction"><option value="top">Top</option><option value="iso">SE isometric</option><option value="front">Front</option><option value="right">Right</option><option value="left">Left</option><option value="back">Back</option><option value="bottom">Bottom</option></select><select id="style-select" aria-label="Visual style"><option value="wireframe">2D wireframe</option><option value="shaded-edges">Shaded with edges</option><option value="shaded">Shaded</option><option value="xray">X-ray</option></select></div>
-   <div id="viewcube" aria-label="View navigation"><div class="cube-compass"><span>WCS</span><i></i></div><div class="cube-rotators"><button data-rotate="-1" title="Rotate view left" aria-label="Rotate view left">‹</button><button data-rotate="1" title="Rotate view right" aria-label="Rotate view right">›</button></div><svg viewBox="0 0 120 112" role="group" aria-label="View cube"><polygon class="cube-hit" points="14,34 60,58 60,66 14,42" data-view="iso"/><polygon class="cube-hit" points="60,58 106,34 106,42 60,66" data-view="iso"/><polygon class="cube-hit" points="14,70 60,94 60,102 14,78" data-view="iso"/><g class="cube-face" tabindex="0" role="button" data-view="top" aria-label="Top view"><polygon points="60,8 106,32 60,56 14,32"/><text x="60" y="35">TOP</text></g><g class="cube-face" tabindex="0" role="button" data-view="front" aria-label="Front view"><polygon points="14,32 60,56 60,100 14,76"/><text x="35" y="68" transform="rotate(29 35 68)">FRONT</text></g><g class="cube-face" tabindex="0" role="button" data-view="right" aria-label="Right view"><polygon points="60,56 106,32 106,76 60,100"/><text x="83" y="68" transform="rotate(-29 83 68)">RIGHT</text></g><circle class="cube-corner" cx="60" cy="8" r="7" data-view="iso"/><circle class="cube-corner" cx="14" cy="76" r="7" data-view="iso"/><circle class="cube-corner" cx="106" cy="76" r="7" data-view="iso"/></svg><div class="cube-actions"><button class="cube-home" data-action="view-home" title="Home view — isometric and fit">HOME</button><button class="cube-wcs" data-action="view-iso" title="Isometric view">WCS <span>⌄</span></button></div></div>
+   <div id="viewcube" aria-label="View navigation"><div class="cube-compass"><span>WCS</span><i></i></div><div class="cube-rotators"><button data-rotate="-1" title="Rotate view left" aria-label="Rotate view left">‹</button><button data-rotate="1" title="Rotate view right" aria-label="Rotate view right">›</button></div><svg viewBox="0 0 120 112" role="group" aria-label="View cube — double-click to toggle orthographic / perspective"><g class="cube-faces"></g><g class="cube-edges"></g><g class="cube-corners"></g></svg><div class="cube-actions"><button class="cube-home" data-action="view-home" title="Home view — isometric and fit">HOME</button><button class="cube-wcs" data-action="view-iso" title="Isometric view">WCS <span>⌄</span></button></div></div>
    <div id="viewport-tools" class="floating-toolbar"></div><div id="navigation-tools" class="floating-toolbar"></div>
    <div id="tool-banner" hidden><span id="tool-banner-name">LINE</span><span id="tool-banner-text">Specify first point</span><kbd>ESC to cancel</kbd></div>
     <div id="dynamic-input" hidden></div>
@@ -9562,6 +9565,425 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
 
 </script>
 <script>
+/* Kestrel CAD — camera-driven ViewCube. Plain JavaScript, no dependencies. */
+(function (root) {
+    'use strict';
+    const K = root.Kestrel;
+    if (!K || !K.Math || !K.Camera)
+        return;
+    const V = K.Math.V;
+    const NS = 'http://www.w3.org/2000/svg';
+    const CX = 60, CY = 56, SCALE = 22, DEG = Math.PI / 180;
+    const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    const $ = id => document.getElementById(id);
+
+    /* Mirrors K.Camera.setView() so cube clicks land on exactly the same presets. */
+    const PRESETS = { top: [-90, 90], bottom: [-90, -90], front: [-90, 0], back: [90, 0], right: [0, 0], left: [180, 0], iso: [-48, 32] };
+    const FACES = [
+        { name: 'top', label: 'TOP', normal: [0, 0, 1] },
+        { name: 'bottom', label: 'BOTTOM', normal: [0, 0, -1] },
+        { name: 'front', label: 'FRONT', normal: [0, -1, 0] },
+        { name: 'back', label: 'BACK', normal: [0, 1, 0] },
+        { name: 'right', label: 'RIGHT', normal: [1, 0, 0] },
+        { name: 'left', label: 'LEFT', normal: [-1, 0, 0] }
+    ];
+    const VERTICES = [];
+    /* Z-major order keeps an upper corner first in the hit-test list. */
+    for (const z of [1, -1])
+        for (const y of [-1, 1])
+            for (const x of [-1, 1])
+                VERTICES.push([x, y, z]);
+    const nameOf = dir => FACES.filter(f => V.dot(f.normal, dir) > .45).map(f => f.name).join('-');
+    const EDGES = [];
+    for (let i = 0; i < VERTICES.length; i++)
+        for (let j = i + 1; j < VERTICES.length; j++) {
+            const a = VERTICES[i], b = VERTICES[j];
+            if ([0, 1, 2].filter(k => a[k] !== b[k]).length !== 1)
+                continue;
+            const dir = V.norm(V.add(a, b));
+            EDGES.push({ a, b, mid: V.mul(V.add(a, b), .5), dir, name: nameOf(dir) });
+        }
+    const CORNERS = VERTICES.map(v => ({ v, dir: V.norm(v), name: nameOf(V.norm(v)) }));
+
+    function svgEl(tag, cls, attrs) {
+        const node = document.createElementNS(NS, tag);
+        if (cls)
+            node.setAttribute('class', cls);
+        for (const key in attrs)
+            node.setAttribute(key, attrs[key]);
+        return node;
+    }
+    function dirFromAngles(yaw, pitch) {
+        const c = Math.cos(pitch);
+        return [Math.cos(yaw) * c, Math.sin(yaw) * c, Math.sin(pitch)];
+    }
+    /* Camera convention in math.js: right is horizontal, up = n x right. */
+    function basisFromDirection(dir, yaw) {
+        const n = V.norm(dir);
+        const horizontal = Math.hypot(n[0], n[1]);
+        let right;
+        if (horizontal < 1e-8) {
+            const a = yaw === undefined ? -Math.PI / 2 : yaw;
+            right = [-Math.sin(a), Math.cos(a), 0];
+        }
+        else
+            right = V.norm([-n[1], n[0], 0]);
+        return { right, up: V.cross(n, right), n };
+    }
+    function quatFromBasis(b) {
+        const m00 = b.right[0], m01 = b.up[0], m02 = b.n[0];
+        const m10 = b.right[1], m11 = b.up[1], m12 = b.n[1];
+        const m20 = b.right[2], m21 = b.up[2], m22 = b.n[2];
+        const trace = m00 + m11 + m22;
+        let s, q;
+        let w, x, y, z;
+        if (trace > 0) {
+            s = .5 / Math.sqrt(trace + 1);
+            w = .25 / s; x = (m21 - m12) * s; y = (m02 - m20) * s; z = (m10 - m01) * s;
+        }
+        else if (m00 > m11 && m00 > m22) {
+            s = 2 * Math.sqrt(1 + m00 - m11 - m22);
+            w = (m21 - m12) / s; x = .25 * s; y = (m01 + m10) / s; z = (m02 + m20) / s;
+        }
+        else if (m11 > m22) {
+            s = 2 * Math.sqrt(1 + m11 - m00 - m22);
+            w = (m02 - m20) / s; x = (m01 + m10) / s; y = .25 * s; z = (m12 + m21) / s;
+        }
+        else {
+            s = 2 * Math.sqrt(1 + m22 - m00 - m11);
+            w = (m10 - m01) / s; x = (m02 + m20) / s; y = (m12 + m21) / s; z = .25 * s;
+        }
+        q = [x, y, z, w];
+        return V.norm(q);
+    }
+    function quatSlerp(a, b, t) {
+        let dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+        let target = b;
+        if (dot < 0) {
+            target = b.map(v => -v);
+            dot = -dot;
+        }
+        if (dot > .9995)
+            return V.norm(V.lerp(a, target, t));
+        const theta = Math.acos(clamp(dot, -1, 1)), sin = Math.sin(theta);
+        const wa = Math.sin((1 - t) * theta) / sin, wb = Math.sin(t * theta) / sin;
+        return V.norm([a[0] * wa + target[0] * wb, a[1] * wa + target[1] * wb, a[2] * wa + target[2] * wb, a[3] * wa + target[3] * wb]);
+    }
+    function quatRotate(q, v) {
+        const x = q[0], y = q[1], z = q[2], w = q[3];
+        const tx = 2 * (y * v[2] - z * v[1]);
+        const ty = 2 * (z * v[0] - x * v[2]);
+        const tz = 2 * (x * v[1] - y * v[0]);
+        return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
+    }
+    function faceCorners(normal) {
+        const axis = normal.findIndex(v => Math.abs(v) > .5);
+        const other = [0, 1, 2].filter(k => k !== axis);
+        const a = [0, 0, 0], b = [0, 0, 0];
+        a[other[0]] = b[other[1]] = 1;
+        return [V.sub(V.sub(normal, a), b), V.sub(V.add(normal, a), b), V.add(V.add(normal, a), b), V.sub(V.add(normal, b), a)];
+    }
+    const pointsAttr = pts => pts.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ');
+
+    class ViewCube {
+        constructor(app, root) {
+            this.app = app;
+            this.root = root;
+            this.svg = root.querySelector('svg');
+            this.facesG = this.svg.querySelector('.cube-faces');
+            this.edgesG = this.svg.querySelector('.cube-edges');
+            this.cornersG = this.svg.querySelector('.cube-corners');
+            this.lastRevision = -1;
+            this.lastHidden = null;
+            this.anim = null;
+            this.drag = null;
+            this.suppressClick = false;
+            this.faces = FACES.map(face => {
+                const g = svgEl('g', 'cube-face', { tabindex: '0', role: 'button', 'data-view': face.name, 'data-preset': face.name, 'aria-label': face.label + ' view' });
+                const poly = svgEl('polygon');
+                const text = svgEl('text');
+                text.textContent = face.label;
+                g.append(poly, text);
+                this.facesG.append(g);
+                return { def: face, g, poly, text };
+            });
+            this.edges = EDGES.map(edge => {
+                const g = svgEl('g', 'cube-edge', { 'data-view': edge.name, 'data-dir': edge.dir.join(','), 'aria-label': edge.name.replaceAll('-', ' ') + ' edge view' });
+                const line = svgEl('line', 'cube-edge-line');
+                const hit = svgEl('line', 'cube-edge-hit');
+                g.append(line, hit);
+                this.edgesG.append(g);
+                return { def: edge, g, line, hit };
+            });
+            this.corners = CORNERS.map(corner => {
+                const g = svgEl('g', 'cube-corner', { 'data-view': corner.name, 'data-dir': corner.dir.join(','), 'aria-label': corner.name.replaceAll('-', ' ') + ' corner view' });
+                const dot = svgEl('circle', 'cube-corner-dot', { r: 4 });
+                const hit = svgEl('circle', 'cube-corner-hit', { r: 10 });
+                g.append(dot, hit);
+                this.cornersG.append(g);
+                return { def: corner, g, dot, hit };
+            });
+            this.onClick = this.onClick.bind(this);
+            this.onDblClick = this.onDblClick.bind(this);
+            this.onKeyDown = this.onKeyDown.bind(this);
+            this.onPointerDown = this.onPointerDown.bind(this);
+            this.onPointerMove = this.onPointerMove.bind(this);
+            this.onPointerUp = this.onPointerUp.bind(this);
+            this.onPointerCancel = this.onPointerCancel.bind(this);
+            root.addEventListener('click', this.onClick);
+            root.addEventListener('dblclick', this.onDblClick);
+            root.addEventListener('keydown', this.onKeyDown);
+            root.addEventListener('pointerdown', this.onPointerDown);
+            root.addEventListener('pointermove', this.onPointerMove);
+            root.addEventListener('pointerup', this.onPointerUp);
+            root.addEventListener('pointercancel', this.onPointerCancel);
+            this.sync();
+        }
+        destroy() {
+            this.cancelAnimation();
+            const root = this.root;
+            root.removeEventListener('click', this.onClick);
+            root.removeEventListener('dblclick', this.onDblClick);
+            root.removeEventListener('keydown', this.onKeyDown);
+            root.removeEventListener('pointerdown', this.onPointerDown);
+            root.removeEventListener('pointermove', this.onPointerMove);
+            root.removeEventListener('pointerup', this.onPointerUp);
+            root.removeEventListener('pointercancel', this.onPointerCancel);
+            this.facesG.replaceChildren();
+            this.edgesG.replaceChildren();
+            this.cornersG.replaceChildren();
+        }
+        /* Single event-driven update: no loop runs while the camera is idle. */
+        sync() {
+            const cam = this.app.camera, hidden = !this.app.doc || !!this.app.sheet;
+            if (this.root.hidden !== hidden)
+                this.root.hidden = hidden;
+            this.lastHidden = hidden;
+            if (hidden || this.lastRevision === cam.revision)
+                return;
+            this.lastRevision = cam.revision;
+            const right = cam.right, up = cam.up, n = cam.direction;
+            const project = p => [CX + V.dot(right, p) * SCALE, CY - V.dot(up, p) * SCALE];
+            const visibleFaces = this.faces.filter(f => V.dot(f.def.normal, n) > .02).sort((a, b) => V.dot(a.def.normal, n) - V.dot(b.def.normal, n));
+            for (const entry of this.faces) {
+                const face = entry.def, facing = V.dot(face.normal, n);
+                if (facing <= .02) {
+                    entry.g.style.display = 'none';
+                    continue;
+                }
+                entry.g.style.display = '';
+                this.facesG.append(entry.g);
+                entry.poly.setAttribute('points', pointsAttr(faceCorners(face.normal).map(project)));
+                const reference = Math.abs(face.normal[2]) > .9 ? [0, 1, 0] : [0, 0, 1];
+                const v = V.norm(V.sub(reference, V.mul(face.normal, V.dot(reference, face.normal))));
+                const u = V.cross(v, face.normal);
+                const axis = Math.abs(V.dot(u, up)) >= Math.abs(V.dot(v, up)) ? u : v;
+                const signed = V.dot(axis, up) < 0 ? V.mul(axis, -1) : axis;
+                const center = project(face.normal), tip = project(V.add(face.normal, signed));
+                const angle = Math.atan2(tip[0] - center[0], center[1] - tip[1]) / DEG;
+                entry.text.setAttribute('x', center[0].toFixed(2));
+                entry.text.setAttribute('y', center[1].toFixed(2));
+                entry.text.setAttribute('transform', `rotate(${angle.toFixed(2)} ${center[0].toFixed(2)} ${center[1].toFixed(2)})`);
+            }
+            for (const entry of this.edges) {
+                const edge = entry.def, shown = V.dot(edge.mid, n) > -.05;
+                entry.g.style.display = shown ? '' : 'none';
+                if (!shown)
+                    continue;
+                const a = project(edge.a), b = project(edge.b);
+                for (const line of [entry.line, entry.hit]) {
+                    line.setAttribute('x1', a[0].toFixed(2));
+                    line.setAttribute('y1', a[1].toFixed(2));
+                    line.setAttribute('x2', b[0].toFixed(2));
+                    line.setAttribute('y2', b[1].toFixed(2));
+                }
+            }
+            for (const entry of this.corners) {
+                const shown = V.dot(entry.def.v, n) > .05;
+                entry.g.style.display = shown ? '' : 'none';
+                if (!shown)
+                    continue;
+                const p = project(entry.def.v);
+                for (const circle of [entry.dot, entry.hit]) {
+                    circle.setAttribute('cx', p[0].toFixed(2));
+                    circle.setAttribute('cy', p[1].toFixed(2));
+                }
+            }
+        }
+        cancelAnimation() {
+            if (this.anim) {
+                cancelAnimationFrame(this.anim.frame);
+                this.anim = null;
+            }
+        }
+        setOrientation(yaw, pitch) {
+            const cam = this.app.camera;
+            cam.yaw = yaw;
+            cam.pitch = clamp(pitch, -Math.PI / 2, Math.PI / 2);
+            cam.update();
+            this.sync();
+            this.app.invalidate();
+        }
+        /* Shortest-path quaternion slerp; yaw/pitch are extracted from the
+           interpolated camera frame because K.Camera stores spherical angles. */
+        animateToBasis(target, done) {
+            this.cancelAnimation();
+            const cam = this.app.camera;
+            const from = quatFromBasis({ right: cam.right.slice(), up: cam.up.slice(), n: cam.direction.slice() });
+            let to = quatFromBasis(target);
+            if (from.reduce((sum, v, i) => sum + v * to[i], 0) < 0)
+                to = to.map(v => -v);
+            const start = performance.now(), duration = 320;
+            const step = now => {
+                const t = clamp((now - start) / duration, 0, 1);
+                const eased = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+                const q = quatSlerp(from, to, eased);
+                const right = quatRotate(q, [1, 0, 0]), n = quatRotate(q, [0, 0, 1]);
+                this.setOrientation(Math.atan2(-right[0], right[1]), Math.asin(clamp(n[2], -1, 1)));
+                if (t < 1)
+                    this.anim.frame = requestAnimationFrame(step);
+                else {
+                    this.anim = null;
+                    if (done)
+                        done();
+                }
+            };
+            this.anim = { frame: requestAnimationFrame(step) };
+        }
+        animateToPreset(name) {
+            const preset = PRESETS[name] || PRESETS.iso;
+            const yaw = preset[0] * DEG, pitch = preset[1] * DEG;
+            this.animateToBasis(basisFromDirection(dirFromAngles(yaw, pitch), yaw), () => {
+                this.setOrientation(yaw, pitch);
+                this.app.workspace = name === 'top' || name === 'bottom' ? '2d' : '3d';
+                const select = $('view-select');
+                if (select)
+                    select.value = name;
+                this.app.refresh();
+                this.app.log('View', name[0].toUpperCase() + name.slice(1) + ' view.');
+            });
+        }
+        animateToDir(value, label) {
+            const dir = value.split(',').map(Number);
+            const basis = basisFromDirection(dir);
+            this.animateToBasis(basis, () => {
+                const n = basis.n;
+                this.setOrientation(Math.atan2(n[1], n[0]), Math.asin(clamp(n[2], -1, 1)));
+                this.app.workspace = '3d';
+                if ($('view-select'))
+                    $('view-select').value = 'iso';
+                this.app.refresh();
+                this.app.log('View', label.replaceAll('-', ' ') + ' view.');
+            });
+        }
+        rotateView(direction) {
+            const cam = this.app.camera;
+            const yaw = cam.yaw + direction * Math.PI / 2, pitch = cam.pitch;
+            this.animateToBasis(basisFromDirection(dirFromAngles(yaw, pitch)), () => {
+                this.setOrientation(yaw, pitch);
+                this.app.workspace = '3d';
+                this.app.refresh();
+                this.app.log('View', 'Rotated 90° ' + (direction > 0 ? 'right' : 'left') + '.');
+            });
+        }
+        activate(node) {
+            if (!node)
+                return;
+            if (node.dataset.preset)
+                this.animateToPreset(node.dataset.preset);
+            else
+                this.animateToDir(node.dataset.dir, node.getAttribute('aria-label') || 'Custom');
+        }
+        onClick(e) {
+            if (this.suppressClick) {
+                this.suppressClick = false;
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                return;
+            }
+            const node = e.target.closest('[data-view]');
+            if (!node || !this.root.contains(node))
+                return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            this.activate(node);
+        }
+        onKeyDown(e) {
+            if (e.key !== 'Enter' && e.key !== ' ')
+                return;
+            const node = e.target.closest('[data-view]');
+            if (!node || !this.root.contains(node))
+                return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            this.activate(node);
+        }
+        onDblClick(e) {
+            if (e.target.closest('button'))
+                return;
+            e.preventDefault();
+            e.stopPropagation();
+            const cam = this.app.camera;
+            cam.perspective = !cam.perspective;
+            cam.update();
+            this.app.refreshStatus();
+            this.app.log('View', cam.perspective ? 'Perspective projection.' : 'Orthographic projection.');
+            this.app.invalidate();
+        }
+        onPointerDown(e) {
+            if (e.button !== 0 || e.target.closest('button'))
+                return;
+            this.cancelAnimation();
+            this.drag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: false, captured: false };
+            e.preventDefault();
+        }
+        onPointerMove(e) {
+            const drag = this.drag;
+            if (!drag || drag.id !== e.pointerId)
+                return;
+            const dx = e.clientX - drag.lastX, dy = e.clientY - drag.lastY;
+            if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 4) {
+                drag.moved = true;
+                /* Capture only after a real drag so ordinary clicks keep their
+                   original SVG target (capture retargets the click to the div). */
+                if (!drag.captured) {
+                    drag.captured = true;
+                    try { this.root.setPointerCapture(e.pointerId); }
+                    catch { }
+                }
+            }
+            if (drag.moved) {
+                const cam = this.app.camera;
+                cam.yaw -= dx * .007;
+                cam.pitch = clamp(cam.pitch + dy * .007, -Math.PI / 2 + .002, Math.PI / 2 - .002);
+                cam.update();
+                this.app.workspace = '3d';
+                this.sync();
+                this.app.invalidate();
+            }
+            drag.lastX = e.clientX;
+            drag.lastY = e.clientY;
+        }
+        onPointerUp(e) {
+            if (!this.drag || this.drag.id !== e.pointerId)
+                return;
+            const moved = this.drag.moved;
+            if (this.drag.captured)
+                try { this.root.releasePointerCapture(e.pointerId); }
+                catch { }
+            this.drag = null;
+            if (moved)
+                this.suppressClick = true;
+        }
+        onPointerCancel(e) {
+            if (this.drag && this.drag.id === e.pointerId)
+                this.drag = null;
+        }
+    }
+    K.ViewCube = ViewCube;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script><script>
 /* Kestrel CAD — command-driven editing application. Plain JavaScript, no framework. */
 (function (root) {
     'use strict';
@@ -9605,6 +10027,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             this.activeId = null;
             this.camera = new K.Camera();
             this.renderer = new K.Renderer($('scene'), $('overlay'), this.camera);
+            this.viewcube = new K.ViewCube(this, $('viewcube'));
             this.index = new K.SpatialIndex();
             this.settings = { grid: true, snap: false, osnap: true, ortho: false, polar: false, lineweights: false, snapSpacing: 100, polarAngle: 15, saveDialog: true };
             this.defaults = { color: 'bylayer', customColor: '#5ac6d2', lineweight: 0, textHeight: 160, dimensionHeight: 10, precision: 2 };
@@ -9970,7 +10393,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         else
             close(); }
         refresh() { if (!this.doc)
-            return; this.refreshTabs(); this.refreshExplorer(); this.refreshInspector(); this.refreshRibbon(); this.refreshStatus(); this.refreshTimeline(); $('workspace-select').value = this.workspace; $('style-select').value = this.renderer.style; $('view-select').value = Math.abs(this.camera.pitch - Math.PI / 2) < .001 ? 'top' : Math.abs(this.camera.pitch) < .001 ? (Math.abs(this.camera.yaw + Math.PI / 2) < .001 ? 'front' : Math.abs(this.camera.yaw) < .001 ? 'right' : Math.abs(this.camera.yaw - Math.PI / 2) < .001 ? 'back' : 'left') : 'iso'; $('title-name').textContent = this.doc.name; $('document-units').textContent = UNIT_LABELS[this.doc.units]; $('drawing-kind').textContent = this.workspace === '3d' ? '3D MODEL SPACE' : 'MODEL SPACE'; this.updateToolPrompt(); }
+            return; this.viewcube?.sync(); this.refreshTabs(); this.refreshExplorer(); this.refreshInspector(); this.refreshRibbon(); this.refreshStatus(); this.refreshTimeline(); $('workspace-select').value = this.workspace; $('style-select').value = this.renderer.style; $('view-select').value = Math.abs(this.camera.pitch - Math.PI / 2) < .001 ? 'top' : Math.abs(this.camera.pitch) < .001 ? (Math.abs(this.camera.yaw + Math.PI / 2) < .001 ? 'front' : Math.abs(this.camera.yaw) < .001 ? 'right' : Math.abs(this.camera.yaw - Math.PI / 2) < .001 ? 'back' : 'left') : 'iso'; $('title-name').textContent = this.doc.name; $('document-units').textContent = UNIT_LABELS[this.doc.units]; $('drawing-kind').textContent = this.workspace === '3d' ? '3D MODEL SPACE' : 'MODEL SPACE'; this.updateToolPrompt(); }
         refreshTabs() { $('document-tabs').innerHTML = this.docs.map(d => `<button class="document-tab ${d.id === this.activeId ? 'active' : ''}" data-doc="${d.id}" role="tab" aria-selected="${d.id === this.activeId}">${U.icon('drawing')}<span>${esc(d.name)}</span>${d.dirty ? '<span class="dirty-dot">·</span>' : ''}<span class="tab-close" role="button" aria-label="Close ${esc(d.name)}" title="Close drawing">×</span></button>`).join(''); }
         refreshExplorer() {
             if (!this.doc)
@@ -10187,7 +10610,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             this.renderer.style = 'wireframe';
             this.setRibbon('SKETCH');
         } this.fit(false); this.refresh(); this.invalidate(); }
-        rotateView(direction) { this.camera.yaw += direction * Math.PI / 2; this.camera.update(); this.workspace = '3d'; this.refresh(); this.invalidate(); this.log('View', 'Rotated 90° ' + (direction > 0 ? 'right' : 'left') + '.'); }
+        rotateView(direction) { if (this.viewcube) { this.viewcube.rotateView(direction); return; } this.camera.yaw += direction * Math.PI / 2; this.camera.update(); this.workspace = '3d'; this.refresh(); this.invalidate(); this.log('View', 'Rotated 90° ' + (direction > 0 ? 'right' : 'left') + '.'); }
         setView(name) { this.camera.setView(name); $('view-select').value = name; if (name !== 'top' && name !== 'bottom') {
             this.workspace = '3d';
             if (this.renderer.style === 'wireframe' && this.doc && this.doc.entities.some(e => e.type === 'MESH'))
@@ -10218,7 +10641,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             } this.camera.fit(points, padding); if (log)
             this.log('Zoom', 'Visible drawing extents.'); this.invalidate(); }
         invalidate() { if (this.queued)
-            return; this.queued = true; requestAnimationFrame(() => { this.queued = false; if (!this.doc || !this.backendReady)
+            return; this.queued = true; requestAnimationFrame(() => { this.queued = false; this.viewcube?.sync(); if (!this.doc || !this.backendReady)
             return; try {
             this.renderer.theme = this.sheet ? 'light' : this.theme;
             this.renderer.grid = this.settings.grid && !this.sheet;

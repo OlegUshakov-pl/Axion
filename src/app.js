@@ -41,6 +41,7 @@
             this.activeId = null;
             this.camera = new K.Camera();
             this.renderer = new K.Renderer($('scene'), $('overlay'), this.camera);
+            this.viewcube = new K.ViewCube(this, $('viewcube'));
             this.index = new K.SpatialIndex();
             this.settings = { grid: true, snap: false, osnap: true, ortho: false, polar: false, lineweights: false, snapSpacing: 100, polarAngle: 15, saveDialog: true };
             this.defaults = { color: 'bylayer', customColor: '#5ac6d2', lineweight: 0, textHeight: 160, dimensionHeight: 10, precision: 2 };
@@ -406,7 +407,7 @@
         else
             close(); }
         refresh() { if (!this.doc)
-            return; this.refreshTabs(); this.refreshExplorer(); this.refreshInspector(); this.refreshRibbon(); this.refreshStatus(); this.refreshTimeline(); $('workspace-select').value = this.workspace; $('style-select').value = this.renderer.style; $('view-select').value = Math.abs(this.camera.pitch - Math.PI / 2) < .001 ? 'top' : Math.abs(this.camera.pitch) < .001 ? (Math.abs(this.camera.yaw + Math.PI / 2) < .001 ? 'front' : Math.abs(this.camera.yaw) < .001 ? 'right' : Math.abs(this.camera.yaw - Math.PI / 2) < .001 ? 'back' : 'left') : 'iso'; $('title-name').textContent = this.doc.name; $('document-units').textContent = UNIT_LABELS[this.doc.units]; $('drawing-kind').textContent = this.workspace === '3d' ? '3D MODEL SPACE' : 'MODEL SPACE'; this.updateToolPrompt(); }
+            return; this.viewcube?.sync(); this.refreshTabs(); this.refreshExplorer(); this.refreshInspector(); this.refreshRibbon(); this.refreshStatus(); this.refreshTimeline(); $('workspace-select').value = this.workspace; $('style-select').value = this.renderer.style; $('view-select').value = Math.abs(this.camera.pitch - Math.PI / 2) < .001 ? 'top' : Math.abs(this.camera.pitch) < .001 ? (Math.abs(this.camera.yaw + Math.PI / 2) < .001 ? 'front' : Math.abs(this.camera.yaw) < .001 ? 'right' : Math.abs(this.camera.yaw - Math.PI / 2) < .001 ? 'back' : 'left') : 'iso'; $('title-name').textContent = this.doc.name; $('document-units').textContent = UNIT_LABELS[this.doc.units]; $('drawing-kind').textContent = this.workspace === '3d' ? '3D MODEL SPACE' : 'MODEL SPACE'; this.updateToolPrompt(); }
         refreshTabs() { $('document-tabs').innerHTML = this.docs.map(d => `<button class="document-tab ${d.id === this.activeId ? 'active' : ''}" data-doc="${d.id}" role="tab" aria-selected="${d.id === this.activeId}">${U.icon('drawing')}<span>${esc(d.name)}</span>${d.dirty ? '<span class="dirty-dot">·</span>' : ''}<span class="tab-close" role="button" aria-label="Close ${esc(d.name)}" title="Close drawing">×</span></button>`).join(''); }
         refreshExplorer() {
             if (!this.doc)
@@ -623,7 +624,7 @@
             this.renderer.style = 'wireframe';
             this.setRibbon('SKETCH');
         } this.fit(false); this.refresh(); this.invalidate(); }
-        rotateView(direction) { this.camera.yaw += direction * Math.PI / 2; this.camera.update(); this.workspace = '3d'; this.refresh(); this.invalidate(); this.log('View', 'Rotated 90° ' + (direction > 0 ? 'right' : 'left') + '.'); }
+        rotateView(direction) { if (this.viewcube) { this.viewcube.rotateView(direction); return; } this.camera.yaw += direction * Math.PI / 2; this.camera.update(); this.workspace = '3d'; this.refresh(); this.invalidate(); this.log('View', 'Rotated 90° ' + (direction > 0 ? 'right' : 'left') + '.'); }
         setView(name) { this.camera.setView(name); $('view-select').value = name; if (name !== 'top' && name !== 'bottom') {
             this.workspace = '3d';
             if (this.renderer.style === 'wireframe' && this.doc && this.doc.entities.some(e => e.type === 'MESH'))
@@ -654,7 +655,7 @@
             } this.camera.fit(points, padding); if (log)
             this.log('Zoom', 'Visible drawing extents.'); this.invalidate(); }
         invalidate() { if (this.queued)
-            return; this.queued = true; requestAnimationFrame(() => { this.queued = false; if (!this.doc || !this.backendReady)
+            return; this.queued = true; requestAnimationFrame(() => { this.queued = false; this.viewcube?.sync(); if (!this.doc || !this.backendReady)
             return; try {
             this.renderer.theme = this.sheet ? 'light' : this.theme;
             this.renderer.grid = this.settings.grid && !this.sheet;

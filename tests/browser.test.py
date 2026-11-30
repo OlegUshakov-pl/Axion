@@ -5,7 +5,7 @@ otherwise this loads the standalone document via set_content (Canvas fallback).
 No browser security settings or administrator policies are changed.
 """
 from pathlib import Path
-import json, os, sys, time, traceback
+import json, math, os, sys, time, traceback
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -129,16 +129,69 @@ with sync_playwright() as p:
         eq(state('kestrel.doc.entities[0].hidden'),False)
     test('browser context menu hides and isolates real objects',browser_context_menu)
     def viewcube_navigation():
+        action('view-iso');page.wait_for_timeout(90)
         page.locator('#viewcube [data-view="front"]').click()
-        assert abs(state('kestrel.camera.pitch'))<0.01
-        page.locator('#viewcube .cube-corner').first.click()
+        page.wait_for_timeout(420)
+        assert abs(state('kestrel.camera.pitch'))<0.02
+        direction=state('kestrel.camera.direction')
+        assert abs(direction[0])<.02 and abs(direction[1]+1)<.02 and abs(direction[2])<.02
+        page.locator('#viewcube .cube-corner:visible').first.click()
+        page.wait_for_timeout(420)
         assert state('kestrel.camera.pitch')>0.4
         yaw=state('kestrel.camera.yaw')
         page.locator('#viewcube [data-rotate="1"]').click()
+        page.wait_for_timeout(420)
         assert abs(state('kestrel.camera.yaw')-yaw)>1
         page.locator('#viewcube [data-action="view-home"]').click()
         assert state('kestrel.camera.pitch')>0.4
     test('view cube faces, corners, rotation and Home change the camera',viewcube_navigation)
+    def viewcube_follows_camera():
+        front='#viewcube .cube-face[data-view="front"] polygon'
+        action('view-iso');page.wait_for_timeout(90)
+        before=page.locator(front).get_attribute('points')
+        page.locator('#view-select').select_option('front');page.wait_for_timeout(90)
+        assert page.locator(front).get_attribute('points')!=before
+        action('view-iso');page.wait_for_timeout(90)
+        before=page.locator(front).get_attribute('points')
+        box=page.locator('#viewport').bounding_box()
+        x,y=box['x']+box['width']*.45,box['y']+box['height']*.55
+        page.mouse.move(x,y);page.mouse.down(button='right');page.mouse.move(x+70,y+35,steps=6);page.mouse.up(button='right')
+        page.wait_for_timeout(90)
+        assert page.locator(front).get_attribute('points')!=before
+    test('view cube geometry follows presets and mouse orbit in real time',viewcube_follows_camera)
+    def viewcube_edges_corners_and_drag():
+        action('view-iso');page.wait_for_timeout(90)
+        for selector in ('.cube-edge','.cube-corner'):
+            visible=state(f"(()=>{{const l=[...document.querySelectorAll('#viewcube {selector}')];return l.findIndex(e=>getComputedStyle(e).display!=='none');}})()")
+            assert visible>=0,selector
+            expected=state(f"document.querySelectorAll('#viewcube {selector}')[{visible}].dataset.dir.split(',').map(Number)")
+            page.locator('#viewcube '+selector).nth(visible).click()
+            page.wait_for_timeout(420)
+            direction=state('kestrel.camera.direction')
+            length=math.sqrt(sum(v*v for v in expected))
+            assert sum(direction[i]*expected[i] for i in range(3))/length>.999,(selector,expected,direction)
+        yaw=state('kestrel.camera.yaw')
+        box=page.locator('#viewcube svg').bounding_box()
+        cx,cy=box['x']+box['width']/2,box['y']+box['height']/2
+        page.mouse.move(cx,cy);page.mouse.down();page.mouse.move(cx+35,cy+12,steps=6);page.mouse.up()
+        page.wait_for_timeout(90)
+        assert abs(state('kestrel.camera.yaw')-yaw)>.1
+        assert abs(state('kestrel.camera.pitch'))<math.pi/2
+    test('view cube edges, corners and drag orbit without snapping',viewcube_edges_corners_and_drag)
+    def viewcube_projection_and_sheet():
+        action('view-iso');page.wait_for_timeout(90)
+        eq(state('kestrel.camera.perspective'),False)
+        page.locator('#viewcube svg').dblclick(position={'x':5,'y':5})
+        page.wait_for_timeout(90)
+        eq(state('kestrel.camera.perspective'),True)
+        page.locator('#viewcube svg').dblclick(position={'x':5,'y':5})
+        page.wait_for_timeout(90)
+        eq(state('kestrel.camera.perspective'),False)
+        page.locator('[data-layout="sheet"]').click();page.wait_for_timeout(90)
+        eq(page.locator('#viewcube').is_visible(),False)
+        page.locator('[data-layout="model"]').click();page.wait_for_timeout(90)
+        eq(page.locator('#viewcube').is_visible(),True)
+    test('view cube toggles projection and hides on the drawing sheet',viewcube_projection_and_sheet)
     def navigation_panel():
         for action in ['fit','zoomin','zoomout','pan','orbit','look-at','view-home','display-settings','grid-snaps']:
             assert page.locator(f'#navigation-tools [data-action="{action}"]').count()==1,action
