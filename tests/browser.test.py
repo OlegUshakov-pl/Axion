@@ -158,6 +158,17 @@ with sync_playwright() as p:
         items.nth(1).dblclick();assert page.locator('#modal').evaluate('(e)=>e.open');close_modal()
         action('undo');assert page.locator('#timeline .timeline-item.undone').count()>=1
     test('timeline reflects real undo history and opens operation details',timeline_history)
+    def marking_menu():
+        fresh();command('L 0,0 50,0 ENTER')
+        box=page.locator('#viewport').bounding_box()
+        page.mouse.click(box['x']+box['width']*0.5,box['y']+box['height']*0.45,button='right')
+        page.wait_for_timeout(120)
+        assert page.locator('#marking-menu').is_visible(),page.evaluate("({hidden:document.getElementById('marking-menu').hidden,items:document.querySelectorAll('#marking-menu .mark-command').length,tool:kestrel.tool?.id,ctx:!document.getElementById('context-menu').hidden})")
+        assert page.locator('#marking-menu .mark-command').count()>=6
+        assert page.locator('#context-menu button[data-action]').count()>=3
+        page.locator('#marking-menu [data-run="fit"]').click()
+        assert not page.locator('#marking-menu').is_visible()
+    test('right click opens radial marking menu beside the classic list',marking_menu)
     def light_dark():
         eq(state('kestrel.theme'),'light');eq(state('document.documentElement.dataset.theme'),'light')
         action('theme');eq(state('kestrel.theme'),'dark');eq(state('document.documentElement.dataset.theme'),'dark')

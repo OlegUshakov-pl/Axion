@@ -197,6 +197,8 @@
                     $('file-menu').hidden = true;
                 if (!e.target.closest('#context-menu'))
                     $('context-menu').hidden = true;
+                if (!e.target.closest('#marking-menu'))
+                    $('marking-menu').hidden = true;
             });
             document.addEventListener('click', e => {
                 const rotate = e.target.closest('[data-rotate]');
@@ -937,6 +939,7 @@
         async run(id, ...args) {
             $('file-menu').hidden = true;
             $('context-menu').hidden = true;
+            $('marking-menu').hidden = true;
             $('command-suggestions').hidden = true;
             if (!this.doc)
                 return;
@@ -2082,6 +2085,7 @@
                 return;
             e.preventDefault();
             $('context-menu').hidden = true;
+            $('marking-menu').hidden = true;
             $('viewport').focus({ preventScroll: true });
             this.ctrl = e.ctrlKey || e.metaKey;
             const p = this.eventPoint(e);
@@ -3941,6 +3945,7 @@
             this.doc.selection.clear();
             this.selectionChanged();
             $('context-menu').hidden = true;
+            $('marking-menu').hidden = true;
             return;
         } const invoke = id => { event.preventDefault(); this.run(id).catch(e => this.fail(e)); }; if (this.ctrl) {
             const key = event.key.toLowerCase();
@@ -4103,8 +4108,18 @@
                 return `<button class="menu-item" data-action="${id}"${repeat && !this.lastCommand ? ' disabled' : ''}>${U.icon(icons[id] || U.get(id).icon)}${esc(label)}</button>`;
             }).join('');
             menu.hidden = false;
-            menu.style.left = clamp(x, 5, innerWidth - menu.offsetWidth - 5) + 'px';
-            menu.style.top = clamp(y, 5, innerHeight - menu.offsetHeight - 5) + 'px';
+            menu.style.left = clamp(x + 88, 5, innerWidth - menu.offsetWidth - 5) + 'px';
+            menu.style.top = clamp(y - 12, 5, innerHeight - menu.offsetHeight - 5) + 'px';
+            const wheel = $('marking-menu');
+            const radial = idle ? ['repeat-last', 'undo', 'redo', 'move', 'erase', 'display-settings', 'fit', 'palette'] : ['finish-tool', 'cancel-tool', 'undo', 'repeat-last', 'fit', 'palette'];
+            wheel.innerHTML = '<div class="mark-wheel">' + radial.map((id, i) => {
+                const c = U.get(id), angle = -Math.PI / 2 + i * Math.PI * 2 / radial.length, r = 58;
+                const label = id === 'repeat-last' && this.lastCommand ? 'Repeat: ' + this.lastCommand.label : (labels[id] || c.label);
+                return `<button class="mark-command" data-run="${id}" title="${esc(c.label + ' — ' + c.description)}" style="left:calc(50% + ${Math.cos(angle) * r}px);top:calc(50% + ${Math.sin(angle) * r}px)">${U.icon(icons[id] || c.icon)}<span>${esc(label)}</span></button>`;
+            }).join('') + '</div>';
+            wheel.style.left = clamp(x, 92, innerWidth - 92) + 'px';
+            wheel.style.top = clamp(y, 92, innerHeight - 92) + 'px';
+            wheel.hidden = false;
         }
         copyClipboard(cut = false) { const selected = this.doc.selected(cut); if (!selected.length) {
             this.toast('Select objects to copy.', true);

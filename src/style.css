@@ -97,3 +97,12 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 .timeline-item.start svg{color:var(--accent)}
 .timeline-connector{width:9px;height:1px;background:var(--line);flex-shrink:0}
 #timeline-hint{font-size:9px;color:var(--faint);white-space:nowrap}
+ 
+/* Right-click marking menu: radial wheel next to the classic list. */
+#marking-menu{position:fixed;z-index:41;width:164px;height:164px;pointer-events:none;transform:translate(-50%,-50%)}
+#marking-menu .mark-wheel{position:absolute;left:0;top:0;width:164px;height:164px;border:1px solid var(--line);border-radius:50%;background:color-mix(in srgb,var(--panel) 72%,transparent);box-shadow:var(--shadow);pointer-events:auto;backdrop-filter:blur(4px)}
+#marking-menu .mark-wheel:after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;transform:translate(-50%,-50%);background:var(--panel2)}
+#marking-menu .mark-command{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;width:52px;height:52px;transform:translate(-50%,-50%);border:1px solid transparent;border-radius:50%;color:var(--muted);font-size:8px;line-height:10px;text-align:center;pointer-events:auto}
+#marking-menu .mark-command svg{width:18px;height:18px;color:var(--accent)}
+#marking-menu .mark-command:hover{background:var(--active);border-color:var(--accent-dim);color:var(--text)}
+#marking-menu .mark-command:disabled{opacity:.35;cursor:not-allowed}
