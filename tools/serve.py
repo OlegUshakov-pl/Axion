@@ -41,6 +41,7 @@ def capabilities() -> dict:
         'application': 'Kestrel CAD bridge', 'version': '1.0.0',
         'dwgRead': bool(read), 'dwgWrite': bool(write),
         'brep': bool(importlib.util.find_spec('cadquery')),
+        'partRebuild': bool(importlib.util.find_spec('cadquery')),
         'brepProvider': 'OpenCascade via CadQuery (not ACIS)',
         'acisPlanar': bool(importlib.util.find_spec('cadquery') and importlib.util.find_spec('ezdxf')),
         'acisScope': 'SAT 700 / SAB 21800 planar faces and straight edges only; geometry translation, not lossless ACIS editing',
@@ -123,8 +124,12 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if not self.local_request(post=True):
             return
-        if urlsplit(self.path).path == '/api/kernel':
+        path = urlsplit(self.path).path
+        if path == '/api/kernel':
             self.native_worker('kernel.py')
+            return
+        if path == '/api/part/rebuild':
+            self.native_worker('part_worker.py')
             return
         routes = {
             '/api/convert/dwg-to-dxf': ('dwg2dxf', '.dwg', '.dxf', 'application/dxf'),
@@ -207,7 +212,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def native_worker(self, script):
         """Execute one allowlisted native task in a disposable, bounded subprocess."""
-        if script not in ('kernel.py', 'font_engine.py'):
+        if script not in ('kernel.py', 'font_engine.py', 'part_worker.py'):
             self.json_response(404, {'error': 'Unknown worker.'})
             return
         if self.headers.get('Transfer-Encoding') or self.headers.get('Content-Type', '').split(';')[0] != 'application/json':

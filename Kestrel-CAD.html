@@ -3316,6 +3316,135 @@ K.Expressions={evaluate:expression,parameters,identifier};K.Constraints={TYPES,s
 })(globalThis);
 
 </script><script>
+/* Kestrel CAD — editable parametric part feature list and local rebuild client.
+   All geometry is rebuilt by tools/part_worker.py; this file only edits JSON. */
+(function(root){
+'use strict';
+const K=root.Kestrel||(root.Kestrel={});
+const MAX_FEATURES=256, MAX_PARAMETERS=128;
+const TYPES=new Set(['box','extrude','cut','revolve','fillet','chamfer','shell','sketch','workplane']);
+const METADATA=new Set(['id','type','name','operation','fingerprint','body','target']);
+const clone=value=>value==null?value:JSON.parse(JSON.stringify(value));
+const finite=value=>{if(typeof value!=='number'||!Number.isFinite(value)||Math.abs(value)>1e12)throw Error('Invalid parameter value.');return value;};
+
+class PartDocument{
+  constructor(data={}){
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid part document.');
+    if(data.version!==undefined&&data.version!==1)throw Error('Unsupported part version.');
+    this.version=1;
+    this.name=typeof data.name==='string'?data.name:'Part';
+    this.parameters=clone(Array.isArray(data.parameters)?data.parameters:[]);
+    if(!Array.isArray(this.parameters)||this.parameters.length>MAX_PARAMETERS)throw Error('Parameter limit is 128.');
+    this.sketches=clone(Array.isArray(data.sketches)?data.sketches:[]);
+    this.features=clone(Array.isArray(data.features)?data.features:[]);
+    this.rollbackIndex=data.rollbackIndex==null?null:data.rollbackIndex;
+    this.result=null;
+    this.validate();
+  }
+  validate(){
+    if(!Array.isArray(this.features)||this.features.length>MAX_FEATURES)throw Error('Feature limit is 256.');
+    const seen=new Set();
+    for(const feature of this.features){
+      if(!feature||typeof feature.id!=='string'||!feature.id||seen.has(feature.id))throw Error('Invalid or duplicate feature id.');
+      seen.add(feature.id);
+      if(typeof feature.type!=='string'||!TYPES.has(feature.type))throw Error('Unsupported feature type: '+feature.type);
+      if(feature.params!=null&&(typeof feature.params!=='object'||Array.isArray(feature.params)))throw Error('Feature params must be an object.');
+      if(feature.suppressed!==undefined&&typeof feature.suppressed!=='boolean')throw Error('Invalid suppression flag.');
+    }
+    if(this.rollbackIndex!==null&&(!Number.isInteger(this.rollbackIndex)||this.rollbackIndex<0||this.rollbackIndex>this.features.length))throw Error('Invalid rollbackIndex.');
+    return this;
+  }
+  scope(){
+    const resolved=K.Expressions.parameters(this.parameters);
+    return resolved instanceof Map?Object.fromEntries(resolved.entries()):resolved;
+  }
+  resolve(value,key){
+    if(key&&METADATA.has(key))return value;
+    if(typeof value==='number')return finite(value);
+    if(typeof value==='string'){
+      const scope=this.scope();
+      if(/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(value)&&Object.prototype.hasOwnProperty.call(scope,value))return scope[value];
+      if(/[+\-*/^(),]/.test(value)||Object.keys(scope).some(name=>value.includes(name)))return K.Expressions.evaluate(value,name=>{
+        if(!Object.prototype.hasOwnProperty.call(scope,name))throw Error('Unknown parameter: '+name);
+        return scope[name];
+      });
+      return value;
+    }
+    if(Array.isArray(value))return value.map(item=>this.resolve(item));
+    if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([name,item])=>[name,this.resolve(item,name)]));
+    return value;
+  }
+  feature(id){return this.features.find(item=>item.id===id)||null;}
+  add(type,params={},name='',id=''){
+    if(!TYPES.has(type))throw Error('Unsupported feature type: '+type);
+    let chosen=id;
+    if(!chosen){let number=1;while(this.feature('f'+number))number++;chosen='f'+number;}
+    if(this.feature(chosen))throw Error('Duplicate feature id: '+chosen);
+    const atMarker=this.rollbackIndex===this.features.length;
+    this.features.push({id:chosen,type,name:name||type,suppressed:false,params:clone(params)});
+    if(atMarker)this.rollbackIndex++;
+    return this.validate(),chosen;
+  }
+  remove(id){
+    const index=this.features.findIndex(item=>item.id===id);
+    if(index<0)throw Error('Feature not found: '+id);
+    this.features.splice(index,1);
+    if(this.rollbackIndex!==null&&this.rollbackIndex>index)this.rollbackIndex--;
+    return this.validate(),this;
+  }
+  update(id,patch){
+    const feature=this.feature(id);
+    if(!feature)throw Error('Feature not found: '+id);
+    for(const [key,value] of Object.entries(patch)){
+      if(key==='id')throw Error('Feature id cannot be changed.');
+      feature[key]=clone(value);
+    }
+    return this.validate(),this;
+  }
+  move(id,index){
+    const from=this.features.findIndex(item=>item.id===id);
+    if(from<0||!Number.isInteger(index)||index<0||index>=this.features.length)throw Error('Invalid feature move.');
+    const [feature]=this.features.splice(from,1);
+    this.features.splice(index,0,feature);
+    if(this.rollbackIndex!==null){
+      const limit=this.rollbackIndex;
+      this.rollbackIndex=from<limit&&index>=limit?limit-1:from>=limit&&index<limit?limit+1:limit;
+    }
+    return this.validate(),this;
+  }
+  setSuppressed(id,value){return this.update(id,{suppressed:!!value});}
+  setRollback(index){if(index!==null&&(!Number.isInteger(index)||index<0||index>this.features.length))throw Error('Invalid rollbackIndex.');this.rollbackIndex=index;return this;}
+  setParameter(name,expression){
+    if(!/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(name))throw Error('Invalid parameter name.');
+    const row=this.parameters.find(item=>item.name===name);
+    if(row)row.expression=expression;
+    else this.parameters.push({name,expression});
+    if(this.parameters.length>MAX_PARAMETERS)throw Error('Parameter limit is 128.');
+    this.scope();
+    return this;
+  }
+  serialize(){return {version:1,name:this.name,parameters:clone(this.parameters),sketches:clone(this.sketches),features:clone(this.features),rollbackIndex:this.rollbackIndex};}
+  failedFeatures(){return (this.result&&this.result.features||[]).filter(item=>item.status==='error');}
+  bodies(){return (this.result&&this.result.bodies)||[];}
+  request(options={}){
+    const body=JSON.stringify({part:this.serialize(),tolerance:options.tolerance==null?0.1:options.tolerance});
+    const send=options.fetch||root.fetch;
+    if(typeof send!=='function')return Promise.reject(Error('Local rebuild server is not available.'));
+    return send('/api/part/rebuild',{method:'POST',headers:{'Content-Type':'application/json','X-Kestrel-Client':'1'},body}).then(response=>{
+      if(!response.ok)throw Error('Local part rebuild failed ('+response.status+').');
+      return response.json();
+    }).then(data=>{
+      if(data.error||!data.result)throw Error(data.error||'Invalid rebuild response.');
+      this.result=data.result;
+      return data.result;
+    });
+  }
+}
+K.PartDocument=PartDocument;
+if(typeof module!=='undefined'&&module.exports)module.exports=PartDocument;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script><script>
 /* Kestrel CAD — free-space point/line and rigid-body constraints, original MIT implementation.
  * Solver residuals are true 3D, never projections into the active UCS. */
 (function(root){
