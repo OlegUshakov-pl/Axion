@@ -9,7 +9,7 @@ Local-first 2D drafting and 3D modeling in plain HTML, CSS and JavaScript. A cus
 
 Branch builds are not the live site: changes merge into `main` before GitHub Pages publishes them. This is an original Kestrel application, not an Autodesk product or a feature-complete AutoCAD replacement — the honest boundaries are stated in each section below.
 
-**Current highlights:** parametric and assembly constraints, configurable blocks, native B-rep modeling, rich MTEXT/fields/search, source-faithful DXF exchange, and a manufacturing annotation toolset — dimension text symbols, ISO 286 tolerance classes with numeric limit deviations, GOST-style roughness symbols, numbered position callouts, rotate-by-reference points and right-click command repeat. Each addition keeps native `.kcad` persistence, atomic undo/redo, clipboard support and static DXF export.
+**Current highlights:** parametric part modeling with an editable feature timeline, parametric and assembly constraints, configurable blocks, native B-rep modeling, rich MTEXT/fields/search, source-faithful DXF exchange, and a manufacturing annotation toolset — dimension text symbols, ISO 286 tolerance classes with numeric limit deviations, GOST-style roughness symbols, numbered position callouts, rotate-by-reference points and right-click command repeat. Each addition keeps native `.kcad` persistence, atomic undo/redo, clipboard support and static DXF export.
 
 ## Quick start
 
@@ -56,9 +56,13 @@ These screenshots are captured from the real offline standalone app with the Can
 
 ## Parametric part modeling
 
-The `PART` ribbon tab adds an Inventor/Fusion-style workflow on top of the existing editor: draw closed profiles, select them and extrude into a feature, then edit dimensions or any earlier feature and watch the exact OCCT solid rebuild. Sketches can live on XY/XZ/YZ, a work plane or a planar face; features include extrude, revolve, hole, fillet, chamfer, shell, pattern and mirror. The bottom timeline is driven by the feature list for part documents (drag to reorder, suppress, delete, double-click to edit), parameters are named and editable, and `PART UNDO/REDO` covers feature edits. Parts are saved in `.kcad` version 3; older projects still load.
+The `PART` ribbon tab adds an Inventor/Fusion-style workflow on top of the existing editor. `PART NEW` starts a part; `PART SKETCH` opens a dedicated sketch editor (rectangle/circle/line/point entities, constraints, named `dN` dimensions, Solve with the existing planar solver); `PART EDIT SKETCH` reopens it. Select closed profiles in the drawing and `PART EXTRUDE` turns them into a feature, or extrude a saved sketch directly. Sketches can live on XY/XZ/YZ, a work plane or a planar face — right-click a face for New Sketch / Work Plane from Face.
 
-This needs the optional local kernel (`tools/serve.py` plus `requirements-kernel.txt`) to rebuild; without it a saved part opens read-only with its cached display mesh. Face-level highlight and body/face/edge/vertex filters work on rebuilt native part bodies. `PART SKETCH` opens a dedicated editor for entities, constraints and dimensions, and `PART EDIT SKETCH` reopens it. See [docs/PART-MODELING.md](docs/PART-MODELING.md) for the workflow, naming strategy and honest limits. STEP/STL export uses the existing native-solid commands on rebuilt bodies.
+Features: extrude, revolve, hole (simple/counterbored/countersunk), fillet, chamfer, shell, rectangular and circular pattern, mirror, work plane and work axis. Later solids choose `new/join/cut/intersect`; the first solid has no boolean choice, and a cut lands in the body the tool actually meets. Rebuilds run in the local Python worker on exact OCCT B-rep topology: an early dimension edit or a feature inserted earlier in the tree rebinds fillets and sketch-on-face references via geometric fingerprints with owner and role, rather than raw indices; a failed feature is reported and skipped without destroying the model. A chained feature-list hash caches built states and rebuilds only from the first changed feature.
+
+The existing bottom timeline becomes a feature list for part documents (drag to reorder, suppress, delete, double-click to edit, error badges, rollback marker) while other documents keep their undo-history timeline. `PART PARAMETERS` edits named expressions; `PART UNDO/REDO` covers feature-list edits. Face-level highlight and body/face/edge/vertex filters work on rebuilt native part bodies. Parts are saved in `.kcad` version 3 and older projects still load.
+
+This needs the optional local kernel (`tools/serve.py` plus `requirements-kernel.txt`) to rebuild; without it a saved part opens read-only with its cached display mesh. STEP/IGES/BREP/STL export uses the existing native-solid commands on rebuilt bodies. The sketch editor does not yet add ARC entities (the rebuild engine supports them), and there is no sheet-metal, threads, CAM or FEA. See [docs/PART-MODELING.md](docs/PART-MODELING.md) for the workflow, naming strategy and honest limits.
 
 ## Everyday drafting (2D)
 
@@ -156,6 +160,7 @@ python3 tools/verify.py --previews
 | `src/iso286.js` | ISO 286 standard tolerance and limit-deviation tables used by dimension tolerances |
 | `src/kernel.js`, `native-*.js` (optional) | Local B-rep kernel bridge and ACIS adapters |
 | `src/constraints.js`, `spatial-constraints.js`, `dynamic-blocks.js` | Solver and block engines |
+| `src/part-document.js`, `part-sketches.js`, `part-sketch-ui.js`, `part-ui.js`; `tools/part_model.py`, `part_sketch.py`, `part_worker.py` | Parametric part documents, sketch editor, rebuild engine and local worker |
 | `src/fonts.js`, `mtext.js`, `fields.js`, `source-document.js`, `text-search.js` | Fonts, rich text, fields, source fidelity |
 | `src/ui.js`, `app.js` | UI and editing workflows |
 | `tools/serve.py` | Local server and optional DWG codec bridge |
@@ -164,10 +169,10 @@ python3 tools/verify.py --previews
 
 ## Documentation index
 
-Core workflows: [V2 review](docs/V2-REVIEW.md) · [Manufacturing](docs/MANUFACTURING.md) · [Parametric](docs/PARAMETRIC.md) · [Dynamic blocks](docs/DYNAMIC-BLOCKS.md) · [Polar blocks](docs/POLAR-BLOCKS.md) · [Polar stretch](docs/POLAR-STRETCH.md) · [Native solids](docs/NATIVE-SOLIDS.md) · [Native curves](docs/NATIVE-CURVES.md) · [Native analysis](docs/NATIVE-ANALYSIS.md) · [Native editing](docs/NATIVE-EDITING.md) · [Spatial constraints](docs/SPATIAL-CONSTRAINTS.md) · [Joint limits](docs/JOINT-LIMITS.md)
+Core workflows: [V2 review](docs/V2-REVIEW.md) · [Manufacturing](docs/MANUFACTURING.md) · [Parametric](docs/PARAMETRIC.md) · [Parametric part modeling](docs/PART-MODELING.md) · [Part modeling plan](docs/PART-MODELING-PLAN.md) · [Dynamic blocks](docs/DYNAMIC-BLOCKS.md) · [Polar blocks](docs/POLAR-BLOCKS.md) · [Polar stretch](docs/POLAR-STRETCH.md) · [Native solids](docs/NATIVE-SOLIDS.md) · [Native curves](docs/NATIVE-CURVES.md) · [Native analysis](docs/NATIVE-ANALYSIS.md) · [Native editing](docs/NATIVE-EDITING.md) · [Spatial constraints](docs/SPATIAL-CONSTRAINTS.md) · [Joint limits](docs/JOINT-LIMITS.md)
 
 Data and fidelity: [Source documents](docs/SOURCE-DOCUMENTS.md) · [Exchange fidelity](docs/EXCHANGE-FIDELITY.md) · [ACIS exchange](docs/ACIS-EXCHANGE.md) · [MTEXT](docs/MTEXT.md) · [Fields](docs/FIELDS.md) · [Insert fields](docs/INSERT-FIELDS.md) · [Text search](docs/TEXT-SEARCH.md) · [Fonts](docs/FONTS.md) · [Feature matrix](docs/FEATURE-MATRIX.md) · [Productivity](docs/PRODUCTIVITY.md) · [Productivity integration](docs/PRODUCTIVITY-INTEGRATION.md)
 
 ## License
 
-The application source is MIT licensed. Optional third-party tools (CadQuery/OpenCascade, GNU LibreDWG) keep their own licenses and are never downloaded or bundled by the application. The ISO 286 tolerance tables in `src/iso286.js` are ported from [weiniuyun/fit-calculator](https://github.com/weiniuyun/fit-calculator).
+The application source is MIT licensed. Optional third-party tools (CadQuery/OpenCascade, GNU LibreDWG) keep their own licenses and are never downloaded or bundled by the application. The ISO 286 tolerance tables in `src/iso286.js` are ported from [weiniuyun/fit-calculator](https://github.com/weiniuyun/fit-calculator). The persistent-naming, prefix-cache and failure-containment ideas in the parametric part engine are adapted from [Artis-98/inventcraft](https://github.com/Artis-98/inventcraft) (MIT, Copyright (c) 2026 SIA IITEG) — see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
