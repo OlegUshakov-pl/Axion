@@ -149,6 +149,15 @@ with sync_playwright() as p:
         page.mouse.click(box['x']+box['width']*0.65,box['y']+box['height']*0.4)
         assert state('kestrel.camera.target')!=before
     test('bottom navigation exposes look-at, display and grid controls',navigation_panel)
+    def timeline_history():
+        fresh();command('L 0,0 100,0 ENTER');command('C 200,0 20')
+        items=page.locator('#timeline .timeline-item')
+        assert items.count()>=3,items.count()
+        assert page.locator('#timeline .timeline-item.start').count()==1
+        items.nth(1).click();assert state('kestrel.doc.selection.size')>=1
+        items.nth(1).dblclick();assert page.locator('#modal').evaluate('(e)=>e.open');close_modal()
+        action('undo');assert page.locator('#timeline .timeline-item.undone').count()>=1
+    test('timeline reflects real undo history and opens operation details',timeline_history)
     def light_dark():
         eq(state('kestrel.theme'),'light');eq(state('document.documentElement.dataset.theme'),'light')
         action('theme');eq(state('kestrel.theme'),'dark');eq(state('document.documentElement.dataset.theme'),'dark')

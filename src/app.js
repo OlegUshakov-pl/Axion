@@ -237,6 +237,8 @@
             $('explorer-list').addEventListener('click', e => this.explorerClick(e));
             $('explorer-list').addEventListener('click', e => this.browserClick(e));
             $('explorer-list').addEventListener('contextmenu', e => this.browserContextMenu(e));
+            $('timeline-items').addEventListener('click', e => this.timelineClick(e));
+            $('timeline-items').addEventListener('dblclick', e => this.timelineDoubleClick(e));
             document.addEventListener('click', e => { const item = e.target.closest('#context-menu [data-browser-action]'); if (item) { e.preventDefault(); this.runBrowserAction(item.dataset.browserAction, item.dataset.id); $('context-menu').hidden = true; } });
             $('ribbon').addEventListener('change', e => { const target = e.target; if (target.id === 'ribbon-layer') {
                 const selected = this.doc.selected(true);
@@ -402,7 +404,7 @@
         else
             close(); }
         refresh() { if (!this.doc)
-            return; this.refreshTabs(); this.refreshExplorer(); this.refreshInspector(); this.refreshRibbon(); this.refreshStatus(); $('workspace-select').value = this.workspace; $('style-select').value = this.renderer.style; $('view-select').value = Math.abs(this.camera.pitch - Math.PI / 2) < .001 ? 'top' : Math.abs(this.camera.pitch) < .001 ? (Math.abs(this.camera.yaw + Math.PI / 2) < .001 ? 'front' : Math.abs(this.camera.yaw) < .001 ? 'right' : Math.abs(this.camera.yaw - Math.PI / 2) < .001 ? 'back' : 'left') : 'iso'; $('title-name').textContent = this.doc.name; $('document-units').textContent = UNIT_LABELS[this.doc.units]; $('drawing-kind').textContent = this.workspace === '3d' ? '3D MODEL SPACE' : 'MODEL SPACE'; this.updateToolPrompt(); }
+            return; this.refreshTabs(); this.refreshExplorer(); this.refreshInspector(); this.refreshRibbon(); this.refreshStatus(); this.refreshTimeline(); $('workspace-select').value = this.workspace; $('style-select').value = this.renderer.style; $('view-select').value = Math.abs(this.camera.pitch - Math.PI / 2) < .001 ? 'top' : Math.abs(this.camera.pitch) < .001 ? (Math.abs(this.camera.yaw + Math.PI / 2) < .001 ? 'front' : Math.abs(this.camera.yaw) < .001 ? 'right' : Math.abs(this.camera.yaw - Math.PI / 2) < .001 ? 'back' : 'left') : 'iso'; $('title-name').textContent = this.doc.name; $('document-units').textContent = UNIT_LABELS[this.doc.units]; $('drawing-kind').textContent = this.workspace === '3d' ? '3D MODEL SPACE' : 'MODEL SPACE'; this.updateToolPrompt(); }
         refreshTabs() { $('document-tabs').innerHTML = this.docs.map(d => `<button class="document-tab ${d.id === this.activeId ? 'active' : ''}" data-doc="${d.id}" role="tab" aria-selected="${d.id === this.activeId}">${U.icon('drawing')}<span>${esc(d.name)}</span>${d.dirty ? '<span class="dirty-dot">·</span>' : ''}<span class="tab-close" role="button" aria-label="Close ${esc(d.name)}" title="Close drawing">×</span></button>`).join(''); }
         refreshExplorer() {
             if (!this.doc)
@@ -431,6 +433,47 @@
             $('summary-entities').textContent = doc.entities.length.toLocaleString();
             $('summary-selected').textContent = doc.selection.size;
             $('summary-units').textContent = doc.units;
+        }
+        timelineIcon(label) { const l = label.toLowerCase(); if (l.includes('native') || l.includes('solid')) return 'solid'; if (l.includes('extrude')) return 'extrude'; if (l.includes('fillet')) return 'fillet'; if (l.includes('chamfer')) return 'chamfer'; if (l.includes('erase') || l.includes('delete')) return 'erase'; if (l.includes('copy') || l.includes('array')) return 'copy'; if (l.includes('move')) return 'move'; if (l.includes('rotate')) return 'rotate'; if (l.includes('dimension')) return 'dimension'; if (l.includes('text')) return 'text'; if (l.includes('layer')) return 'layers'; if (l.includes('hatch')) return 'hatch'; if (l.includes('sketch') || l.includes('line')) return 'sketch'; return 'history'; }
+        refreshTimeline() {
+            if (!this.doc || !$('timeline-items')) return;
+            const doc = this.doc, entries = [{ label: 'Document', kind: 'start', i: -1 }, ...doc.undoStack.map((item, i) => ({ label: item.label, kind: 'done', i })), ...doc.redoStack.slice().reverse().map((item, j) => ({ label: item.label, kind: 'undone', i: doc.undoStack.length + j }))];
+            $('timeline-items').innerHTML = entries.map((entry, index) => `${index ? '<span class="timeline-connector"></span>' : ''}<button class="timeline-item ${entry.kind} ${this.timelineIndex === index ? 'selected' : ''}" data-timeline="${index}" data-label="${esc(entry.label)}" title="${esc(entry.label)}">${U.icon(this.timelineIcon(entry.label))}<span>${esc(entry.label)}</span></button>`).join('');
+            $('timeline-hint').textContent = this.timelineIndex != null ? 'Operation selected — double-click for details' : 'Click an operation · double-click for details';
+        }
+        timelineDiff(before, after) {
+            const previous = new Map(before.entities.map(e => [e.id, JSON.stringify(e)]));
+            return after.entities.filter(e => previous.get(e.id) !== JSON.stringify(e)).map(e => e.id);
+        }
+        timelineEntities(index) {
+            if (!this.doc || index < 0) return [];
+            const doc = this.doc, stack = doc.undoStack;
+            try {
+                if (index >= stack.length) {
+                    const item = doc.redoStack[doc.redoStack.length - 1 - (index - stack.length)];
+                    return item ? this.timelineDiff(doc.serialize(), JSON.parse(item.state)) : [];
+                }
+                const before = JSON.parse(stack[index].state), after = index + 1 < stack.length ? JSON.parse(stack[index + 1].state) : doc.serialize();
+                return this.timelineDiff(before, after);
+            }
+            catch { return []; }
+        }
+        timelineClick(event) {
+            const item = event.target.closest('[data-timeline]');
+            if (!item) return;
+            this.timelineIndex = Number(item.dataset.timeline);
+            const ids = this.timelineEntities(this.timelineIndex);
+            this.doc.selection = new Set(ids);
+            this.selectionChanged();
+            document.querySelectorAll('#timeline .timeline-item').forEach((b, index) => b.classList.toggle('selected', index === this.timelineIndex));
+            $('timeline-hint').textContent = 'Operation selected — double-click for details';
+        }
+        timelineDoubleClick(event) {
+            const item = event.target.closest('[data-timeline]');
+            if (!item) return;
+            this.timelineClick(event);
+            const ids = this.timelineEntities(this.timelineIndex), label = item.dataset.label;
+            this.dialog({ title: 'Operation: ' + label, closeOnly: true, submit: 'Close', html: `<p><strong>${esc(label)}</strong> is recorded in the local undo history. Kestrel keeps undo snapshots rather than a parametric feature tree, so the operation itself has no editable parameters.</p><p>The affected objects (${ids.length}) are selected and can be edited directly in the viewport or Properties panel.</p><div class="dialog-note">Undo / redo remain the authoritative history: Ctrl+Z and Ctrl+Y.</div>` });
         }
         renderBrowserTree(query = '') {
             const doc = this.doc, escHtml = esc, icon = U.icon;
