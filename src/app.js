@@ -697,12 +697,16 @@
             }
         } this.savePreferences(); }
         makeFileMenu() { const items = ['new', 'open', 'save', 'insert', '-', 'export-dxf', 'export-dwg', 'export-svg', 'export-png', 'print', '-', 'demo-2d', 'demo-3d', '-', 'settings', 'help']; $('file-menu').innerHTML = '<div class="popover-title">DRAWING & EXCHANGE</div>' + items.map(id => id === '-' ? '<div class="menu-separator"></div>' : `<button class="menu-item" data-action="${id}">${U.icon(U.get(id).icon)}<span>${esc(U.get(id).label)}</span><span class="menu-shortcut">${id === 'new' ? 'Ctrl+N' : id === 'open' ? 'Ctrl+O' : id === 'save' ? 'Ctrl+S' : ''}</span></button>`).join(''); }
-        dialog({ title, html, submit = 'Apply', wide = false, onSubmit = () => { }, onOpen, closeOnly = false }) { this.closeDialog(); $('modal-title').textContent = title; $('modal-body').innerHTML = html; $('modal-submit').textContent = submit; $('modal-cancel').hidden = closeOnly; $('modal-error').hidden = true; $('modal-submit').disabled = false; $('modal').classList.toggle('wide', wide); $('modal-form').onsubmit = async (event) => { event.preventDefault(); $('modal-submit').disabled = true; $('modal-error').hidden = true; try {
+        dialog({ title, html, submit = 'Apply', wide = false, onSubmit = () => { }, onOpen, closeOnly = false, nonModal = false }) { this.closeDialog(); $('modal-title').textContent = title; $('modal-body').innerHTML = html; $('modal-submit').textContent = submit; $('modal-cancel').hidden = closeOnly; $('modal-error').hidden = true; $('modal-submit').disabled = false; $('modal').classList.toggle('wide', wide); $('modal-form').onsubmit = async (event) => { event.preventDefault(); $('modal-submit').disabled = true; $('modal-error').hidden = true; try {
             const result = await onSubmit(Object.fromEntries(new FormData($('modal-form'))));
             if (result !== false) {
                 this.dialogResolve?.(true);
                 this.dialogResolve = null;
                 $('modal').close();
+                this.commandPreview = null;
+                $('command-panel').hidden = true;
+                $('modal').classList.remove('docked');
+                this.invalidate();
             }
         }
         catch (error) {
@@ -711,9 +715,9 @@
         }
         finally {
             $('modal-submit').disabled = false;
-        } }; U.installIcons($('modal')); $('modal').showModal(); onOpen?.(); return new Promise(resolve => { this.dialogResolve = resolve; }); }
+        } }; U.installIcons($('modal')); if (nonModal) $('modal').show(); else $('modal').showModal(); onOpen?.(); return new Promise(resolve => { this.dialogResolve = resolve; }); }
         closeDialog() { if ($('modal').open)
-            $('modal').close(); this.dialogResolve?.(false); this.dialogResolve = null; }
+            $('modal').close(); this.dialogResolve?.(false); this.dialogResolve = null; this.commandPreview = null; $('command-panel').hidden = true; $('modal').classList.remove('docked'); this.invalidate(); }
         field(name, label, value = '', type = 'number', extra = '') { return `<div class="form-field"><label for="field-${name}">${esc(label)}</label><input id="field-${name}" name="${name}" type="${type}" value="${esc(value)}" ${type === 'number' ? 'step="any"' : ''} ${extra}></div>`; }
         refreshInspector() {
             if (!this.doc)
@@ -1456,12 +1460,38 @@
                 this.workspace = '3d';
                 this.camera.setView('iso');
             } this.renderer.style = 'shaded-edges'; this.refresh(); this.fit(false); this.setRibbon('Model'); } }); }
-        extrudeDialog(selected) { this.cancel(false); this.dialog({ title: 'Extrude closed profiles', html: `<p>${selected.length} closed profile(s) selected. Extrusion produces mesh solids with triangulated caps.</p><div class="form-grid">${this.field('height', 'Extrusion height (' + this.doc.units + ')', Math.max(this.settings.snapSpacing, 1))}<div class="form-field"><label>&nbsp;</label><label class="form-check"><input type="checkbox" name="keep" checked>Keep source profiles</label></div></div>`, submit: 'Extrude', onSubmit: f => { const height = finite(f.height); if (Math.abs(height) < EPS)
-                throw Error('Extrusion height cannot be zero.'); const meshes = selected.map(e => { const p = G.path(e, .25), normal = faceNormal(p); if (V.len(normal) < EPS)
-                throw Error('A profile is degenerate.'); const extent = Math.max(...centerOf([e]).size, 1); if (p.some(q => Math.abs(V.dot(V.sub(q, p[0]), normal)) > extent * 1e-6))
-                throw Error('Extrusion profiles must be planar.'); const n = Math.abs(normal[2]) > .999 ? [0, 0, 1] : normal; return { ...G.extrude(p, height, n), layer: e.layer, color: e.color }; }); this.doc.transaction('Extrude profiles', () => { const ids = []; for (const e of meshes)
+        extrudeMeshes(selected, height) { return selected.map(e => { const p = G.path(e, .25), normal = faceNormal(p); if (V.len(normal) < EPS)
+            throw Error('A profile is degenerate.'); const extent = Math.max(...centerOf([e]).size, 1); if (p.some(q => Math.abs(V.dot(V.sub(q, p[0]), normal)) > extent * 1e-6))
+            throw Error('Extrusion profiles must be planar.'); const n = Math.abs(normal[2]) > .999 ? [0, 0, 1] : normal; return { ...G.extrude(p, height, n), layer: e.layer, color: e.color }; }); }
+        attachCommandPanel(kind, context) {
+            const panel = $('command-panel');
+            if (!panel || kind !== 'extrude') return;
+            $('modal').classList.add('docked');
+            const source = context || [], initial = Math.max(this.settings.snapSpacing, 1);
+            panel.hidden = false;
+            panel.innerHTML = `<div class="command-panel-head">${U.icon('extrude')}<strong>Extrude</strong><button data-command-panel-close title="Hide parameters" aria-label="Hide parameters">×</button></div><div class="cp-row"><label>Profile</label><span>${source.length} selected</span></div><div class="cp-row"><label>Direction</label><select name="cp-direction"><option value="1">Normal (+)</option><option value="-1">Reversed (−)</option></select></div><div class="cp-row"><label>Distance</label><input name="cp-distance" type="number" step="any" value="${initial}"></div><div class="cp-row"><label>Operation</label><select name="cp-operation"><option value="keep">New body (keep source)</option><option value="cut">Cut source profiles</option></select></div><label class="cp-check"><input type="checkbox" name="cp-live" checked>Live preview in viewport</label><button class="button primary" data-command-panel-apply>Apply extrusion</button>`;
+            const distance = panel.querySelector('[name="cp-distance"]'), direction = panel.querySelector('[name="cp-direction"]'), operation = panel.querySelector('[name="cp-operation"]'), live = panel.querySelector('[name="cp-live"]');
+            const update = () => {
+                const signed = Number(distance.value) * Number(direction.value), modal = document.querySelector('#modal [name="height"]');
+                if (modal) modal.value = String(signed);
+                const keep = document.querySelector('#modal [name="keep"]');
+                if (keep) keep.checked = operation.value === 'keep';
+                try { this.commandPreview = live.checked && source.length && Math.abs(signed) > EPS ? this.extrudeMeshes(source, signed) : null; }
+                catch { this.commandPreview = null; }
+                this.invalidate();
+            };
+            distance.addEventListener('input', update);
+            direction.addEventListener('change', update);
+            operation.addEventListener('change', update);
+            live.addEventListener('change', update);
+            panel.querySelector('[data-command-panel-close]').onclick = () => { panel.hidden = true; this.commandPreview = null; this.invalidate(); };
+            panel.querySelector('[data-command-panel-apply]').onclick = () => { update(); $('modal-form').requestSubmit(); };
+            update();
+        }
+        extrudeDialog(selected) { this.cancel(false); this.dialog({ title: 'Extrude closed profiles', html: `<p>${selected.length} closed profile(s) selected. Extrusion produces mesh solids with triangulated caps.</p><div class="form-grid">${this.field('height', 'Extrusion height (' + this.doc.units + ')', Math.max(this.settings.snapSpacing, 1))}<div class="form-field"><label>&nbsp;</label><label class="form-check"><input type="checkbox" name="keep" checked>Keep source profiles</label></div></div>`, submit: 'Extrude', nonModal: true, onOpen: () => this.attachCommandPanel('extrude', selected), onSubmit: f => { const height = finite(f.height); if (Math.abs(height) < EPS)
+                throw Error('Extrusion height cannot be zero.'); const meshes = this.extrudeMeshes(selected, height); this.doc.transaction('Extrude profiles', () => { const ids = []; for (const e of meshes)
                 ids.push(this.addGeometry(e).id); if (!f.keep)
-                this.doc.remove(selected.map(e => e.id)); this.doc.selection = new Set(ids); }); this.workspace = '3d'; this.camera.setView('iso'); this.renderer.style = 'shaded-edges'; this.setRibbon('Model'); this.fit(false); this.refresh(); } }); }
+                this.doc.remove(selected.map(e => e.id)); this.doc.selection = new Set(ids); }); this.workspace = '3d'; this.camera.setView('iso'); this.renderer.style = 'shaded-edges'; this.setRibbon('MESH'); this.fit(false); this.refresh(); } }); }
         revolveDialog() { const selected = this.ensureSelection().filter(G.closed); if (!selected.length)
             throw Error('Select a closed profile that does not cross the revolution axis.'); const b = centerOf(selected); this.dialog({ title: 'Revolve closed profiles', html: `<p>The profile revolves around a world axis through the specified origin. Profiles must not cross the axis.</p><div class="form-grid"><div class="form-field"><label>Axis</label><select name="axis"><option value="y">World Y</option><option value="x">World X</option><option value="z">World Z</option></select></div>${this.field('angle', 'Sweep (degrees)', 360, 'number', 'min="1" max="360"')}${this.field('x', 'Axis origin X', 0)}${this.field('y', 'Axis origin Y', 0)}${this.field('z', 'Axis origin Z', 0)}${this.field('segments', 'Angular segments', 64, 'number', 'min="8" max="128" step="1"')}<label class="form-check"><input type="checkbox" name="keep" checked>Keep source profiles</label></div>`, submit: 'Revolve', onSubmit: f => { const axis = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }[f.axis], origin = [finite(f.x), finite(f.y), finite(f.z)], degrees = finite(f.angle, 'Sweep', 1, 360), segments = Math.round(finite(f.segments, 'Segments', 8, 128)); const meshes = selected.map(e => ({ ...G.revolve(G.path(e, 1), origin, axis, degrees, segments), layer: e.layer, color: e.color })); this.doc.transaction('Revolve profiles', () => { const ids = meshes.map(e => this.addGeometry(e).id); if (!f.keep)
                 this.doc.remove(selected.map(e => e.id)); this.doc.selection = new Set(ids); }); this.workspace = '3d'; this.camera.setView('iso'); this.renderer.style = 'shaded-edges'; this.setRibbon('Model'); this.fit(false); this.refresh(); } }); }
@@ -3383,6 +3413,7 @@
             e.textPosition = p.slice();
         } return e; }
         previewGeometry() {
+            if (this.commandPreview?.length) return this.commandPreview;
             const t = this.tool, p = this.pointer.world;
             if (this.drag?.preview)
                 return [this.drag.preview];

@@ -169,6 +169,17 @@ with sync_playwright() as p:
         page.locator('#marking-menu [data-run="fit"]').click()
         assert not page.locator('#marking-menu').is_visible()
     test('right click opens radial marking menu beside the classic list',marking_menu)
+    def command_panel():
+        fresh();command('REC 0,0 40,30');select([0]);action('extrude')
+        assert page.locator('#command-panel').is_visible()
+        for field in ['cp-direction','cp-distance','cp-operation']:
+            assert page.locator(f'#command-panel [name="{field}"]').count()==1
+        page.locator('#command-panel [name="cp-distance"]').evaluate("(e)=>{e.value='15';e.dispatchEvent(new Event('input',{bubbles:true}))}")
+        eq(page.locator('#modal [name="height"]').input_value(),'15')
+        page.locator('#command-panel [data-command-panel-apply]').click();page.wait_for_timeout(120)
+        eq(count(),2)
+        assert not page.locator('#command-panel').is_visible()
+    test('extrude parameters dock on the right and apply live values',command_panel)
     def light_dark():
         eq(state('kestrel.theme'),'light');eq(state('document.documentElement.dataset.theme'),'light')
         action('theme');eq(state('kestrel.theme'),'dark');eq(state('document.documentElement.dataset.theme'),'dark')

@@ -106,3 +106,26 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 #marking-menu .mark-command svg{width:18px;height:18px;color:var(--accent)}
 #marking-menu .mark-command:hover{background:var(--active);border-color:var(--accent-dim);color:var(--text)}
 #marking-menu .mark-command:disabled{opacity:.35;cursor:not-allowed}
+ 
+/* Docked command parameters on the right, Fusion style. */
+#command-panel{flex-shrink:0;background:var(--panel2);border-bottom:1px solid var(--line);padding:9px 12px 11px}
+.command-panel-head{display:flex;align-items:center;gap:7px;margin-bottom:8px;color:var(--text)}
+.command-panel-head svg{width:16px;height:16px;color:var(--accent)}
+.command-panel-head strong{font-size:10px;letter-spacing:.5px;text-transform:uppercase}
+.command-panel-head button{margin-left:auto;color:var(--muted);font-size:13px;line-height:14px;padding:0 3px}
+.cp-row{display:flex;align-items:center;gap:7px;min-height:25px;font-size:10px}
+.cp-row label{color:var(--muted);min-width:62px}
+.cp-row input,.cp-row select{flex:1;min-width:0;height:23px;font-size:10px;padding:2px 5px}
+.cp-row>span{font:10px Consolas,monospace;color:var(--text)}
+.cp-check{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);margin:6px 0 8px}
+#command-panel .button{width:100%;padding:6px;font-size:10px}
+ 
+/* Docked command dialog on the right keeps modal semantics but frees the panel. */
+#modal.docked{position:fixed;left:auto;right:14px;top:74px;margin:0;width:352px;max-width:calc(100vw - 28px);max-height:calc(100dvh - 96px)}
+#modal.docked::backdrop{background:transparent;backdrop-filter:none;pointer-events:none}
+#modal.docked .modal-header{padding:14px 16px 11px}
+#modal.docked .modal-header h2{font-size:14px}
+#modal.docked #modal-body{padding:14px 16px}
+#modal.docked #modal-footer{padding:10px 16px}
+ 
+#modal.docked{z-index:70}
