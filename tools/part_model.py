@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kernel as N
+import part_sketch as S
 
 PART_VERSION = 1
 CACHE_VERSION = 1
@@ -187,7 +188,8 @@ def parameters(rows):
     return values
 
 
-METADATA_KEYS = frozenset(('id', 'type', 'name', 'operation', 'fingerprint', 'body', 'target'))
+METADATA_KEYS = frozenset(('id', 'type', 'name', 'operation', 'fingerprint', 'body', 'target',
+                          'units', 'kind', 'plane', 'source'))
 
 
 def resolve(value, scope, key=None):
@@ -483,7 +485,7 @@ def modify(state, kind, params, name):
     return state
 
 
-def apply_feature(state, feature, scope):
+def apply_feature(state, feature, scope, sketches=()):
     kind = feature.get('type')
     params = feature.get('params', {})
     if not isinstance(params, dict):
@@ -491,6 +493,17 @@ def apply_feature(state, feature, scope):
     params = resolve(params, scope)
     name = str(feature.get('name') or feature.get('id'))
     if kind in ('box', 'extrude', 'cut', 'revolve'):
+        if 'sketch' in params:
+            profiles = S.profiles_for(params['sketch'], sketches, scope, state,
+                                      lambda value: resolve(value, scope))
+            index = params.get('profile', 0)
+            if isinstance(index, float) and index.is_integer():
+                index = int(index)
+            if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < len(profiles):
+                raise ValueError('Sketch profile index is out of range.')
+            params = dict(params)
+            params['profile'] = profiles[index]['outer']
+            params['holes'] = profiles[index]['holes'] + (params.get('holes') or [])
         operation = params.get('operation', 'cut' if kind == 'cut' else 'new')
         return combine(state, build_tool(kind, params), operation, params, name)
     if kind in ('fillet', 'chamfer', 'shell'):
@@ -615,7 +628,9 @@ def rebuild(part, tolerance=0.1, use_cache=True):
     """Rebuild all bodies from the feature list, reusing the longest cached prefix."""
     features, rollback = validate_part(part)
     tolerance = N.num(tolerance, 'display tolerance', 0.001, 1000)
-    scope = parameters(part.get('parameters', []))
+    normalized = S.hoist_dimensions(part)
+    sketches = normalized['sketches']
+    scope = parameters(normalized['parameters'])
     limit = len(features) if rollback is None else rollback
     hashes = [hashlib.sha256(('part-v' + str(PART_VERSION)).encode('utf-8')).hexdigest()]
     for feature in features:
@@ -623,6 +638,15 @@ def rebuild(part, tolerance=0.1, use_cache=True):
         # the first feature that depends on it, not the whole part.
         try:
             signature = resolve(feature, scope)
+            if isinstance(signature, dict) and isinstance(signature.get('params'), dict) and 'sketch' in signature['params']:
+                identifier = signature['params']['sketch']
+                try:
+                    related = resolve(S.find_sketch(sketches, identifier), scope)
+                except Exception:
+                    related = identifier
+                signature = dict(signature)
+                signature['params'] = dict(signature['params'])
+                signature['params']['_sketch'] = related
         except Exception:
             signature = feature
         hashes.append(chained(hashes[-1], signature))
@@ -631,16 +655,20 @@ def rebuild(part, tolerance=0.1, use_cache=True):
     if state is None:
         state = {'bodies': []}
     reports = []
+    sketch_states = {}
     for index in range(start, limit):
         feature = features[index]
         item = {'id': feature['id'], 'type': feature['type'],
                 'name': feature.get('name') or feature['id'], 'status': 'built'}
+        raw_params = feature.get('params') or {}
+        if isinstance(raw_params, dict) and isinstance(raw_params.get('sketch'), str):
+            sketch_states.setdefault(raw_params['sketch'], {'bodies': list(state['bodies'])})
         if feature.get('suppressed'):
             item['status'] = 'skipped'
             item['error'] = 'Feature is suppressed.'
         else:
             try:
-                state = apply_feature(state, feature, scope)
+                state = apply_feature(state, feature, scope, sketches)
             except Exception as exc:
                 item['status'] = 'error'
                 item['error'] = (str(exc) or type(exc).__name__)[:MAX_REF_LENGTH]
@@ -653,8 +681,24 @@ def rebuild(part, tolerance=0.1, use_cache=True):
         reports.append({'id': feature['id'], 'type': feature['type'],
                         'name': feature.get('name') or feature['id'], 'status': 'rollback',
                         'error': 'After the end-of-part marker.'})
+    sketch_report = []
+    for sketch in sketches:
+        item = {'id': sketch['id'], 'name': sketch.get('name') or sketch['id'],
+                'plane': sketch.get('plane', {'type': 'xy'}), 'status': 'ok'}
+        try:
+            evaluate = lambda value: resolve(value, scope)
+            context = sketch_states.get(sketch['id'], state)
+            profiles = S.profiles_for(sketch['id'], sketches, scope, context, evaluate)
+            frame = S.plane_frame(evaluate(sketch.get('plane', {'type': 'xy'})), context)
+            item['profiles'] = [{'outer': profile['outer'], 'holes': profile['holes'],
+                                 'area': profile['area'], 'entities': profile['entities']}
+                                for profile in profiles]
+            item['projected'] = S.projected_geometry(evaluate(sketch), frame, context, evaluate)
+        except Exception as exc:
+            item['status'] = 'error'
+            item['error'] = (str(exc) or type(exc).__name__)[:MAX_REF_LENGTH]
+        sketch_report.append(item)
     return {'version': PART_VERSION, 'hash': hashes[limit], 'cachedFrom': start,
             'bodies': [pack_body(body, tolerance) for body in state['bodies']],
             'features': reports, 'parameters': dict(sorted(scope.items())),
-            'sketches': part.get('sketches', []) if isinstance(part.get('sketches', []), list) else [],
-            'rollbackIndex': rollback}
+            'sketches': sketch_report, 'rollbackIndex': rollback}
