@@ -1,8 +1,9 @@
 @echo off
 rem ============================================================
 rem  Kestrel CAD - one-time setup for a new computer.
-rem  Creates a local Python venv, installs dev dependencies
-rem  and (optionally) the GNU LibreDWG DWG codec.
+rem  Creates a local Python venv on a version supported by OpenCascade,
+rem  installs dev dependencies and (optionally) the local OCCT kernel
+rem  and the GNU LibreDWG DWG codec.
 rem  The application itself needs no packages to run; the venv
 rem  is for tests and tooling. Run start.bat afterwards.
 rem ============================================================
@@ -11,17 +12,15 @@ cd /d "%~dp0"
 echo.
 echo === Kestrel CAD setup ===
 
-rem --- 1. Locate a Python 3 interpreter (py launcher or python) ---
+rem --- 1. Locate a Python supported by the optional OpenCascade kernel ---
+rem    cadquery-ocp (OpenCascade) ships CPython wheels for 3.11-3.14 only.
+rem    Prefer the newest supported interpreter; fall back to any Python 3.9+
+rem    for tooling only, with a warning that the kernel stays unavailable.
 set "PY="
-py -3 -c "import sys;sys.exit(0 if sys.version_info>=(3,9) else 1)" >nul 2>nul
-if not errorlevel 1 (
-    set "PY=py -3"
-) else (
-    python -c "import sys;sys.exit(0 if sys.version_info>=(3,9) else 1)" >nul 2>nul
-    if not errorlevel 1 (
-        set "PY=python"
-    )
-)
+set "PYVER="
+for %%V in (14 13 12 11) do if not defined PY call :try_py -3.%%V
+if not defined PY call :try_py -3
+if not defined PY call :try_py ""
 if not defined PY (
     echo [X] Python 3.9+ was not found.
     echo     Install Python from https://www.python.org/downloads/ ^(tick "Add to PATH"^)
@@ -29,14 +28,44 @@ if not defined PY (
     pause
     exit /b 1
 )
-echo [1/5] Using Python: %PY%
+for /f "delims=" %%V in ('%PY% -c "import sys;print(str(sys.version_info[0])+chr(46)+str(sys.version_info[1]))"') do set "PYVER=%%V"
+echo [1/6] Using Python %PYVER%: %PY%
 %PY% -c "import sys;print('       '+sys.executable)"
+%PY% -c "import sys;sys.exit(0 if (3,11)<=sys.version_info<(3,15) else 1)" >nul 2>nul
+if errorlevel 1 echo       [WARN] This Python cannot install OpenCascade ^(requires 3.11-3.14^).
 
 rem --- 2. Create the local venv ---
+set "VPYVER="
 if exist ".venv\Scripts\python.exe" (
-    echo [2/5] .venv already exists - reusing it.
+    for /f "delims=" %%V in ('.venv\Scripts\python.exe -c "import sys;print(str(sys.version_info[0])+chr(46)+str(sys.version_info[1]))"') do set "VPYVER=%%V"
+    ".venv\Scripts\python.exe" -c "import sys;sys.exit(0 if (3,11)<=sys.version_info<(3,15) else 1)" >nul 2>nul
+    if not errorlevel 1 (
+        echo [2/6] .venv already exists - reusing it ^(Python !VPYVER!^).
+    ) else (
+        echo [WARN] Existing .venv uses Python !VPYVER!, which cannot install OpenCascade.
+        set /p "RECREATE=       Recreate it with Python %PYVER%? The old one is kept [Y/n] "
+        if /i not "!RECREATE:~0,1!"=="n" (
+            set "BACKUP=.venv-backup-!VPYVER:.=-!-%RANDOM%"
+            ren .venv "!BACKUP!"
+            if errorlevel 1 (
+                echo [X] Could not rename the old .venv; stopping to avoid mixing environments.
+                pause
+                exit /b 1
+            )
+            echo       Old environment kept as !BACKUP!
+            echo [2/6] Creating virtual environment in .venv ...
+            %PY% -m venv .venv
+            if errorlevel 1 (
+                echo [X] Could not create the venv.
+                pause
+                exit /b 1
+            )
+        ) else (
+            echo       Keeping the old .venv; the optional B-rep kernel will not work.
+        )
+    )
 ) else (
-    echo [2/5] Creating virtual environment in .venv ...
+    echo [2/6] Creating virtual environment in .venv ...
     %PY% -m venv .venv
     if errorlevel 1 (
         echo [X] Could not create the venv.
@@ -47,7 +76,7 @@ if exist ".venv\Scripts\python.exe" (
 set "VPY=.venv\Scripts\python.exe"
 
 rem --- 3. Install dev/test dependencies inside the venv ---
-echo [3/5] Installing dev dependencies (playwright, ezdxf, fonttools) ...
+echo [3/6] Installing dev dependencies (playwright, ezdxf, fonttools) ...
 "%VPY%" -m pip install --upgrade pip -q
 "%VPY%" -m pip install -r requirements-dev.txt -q
 if errorlevel 1 (
@@ -57,20 +86,41 @@ if errorlevel 1 (
 )
 echo       Dev dependencies installed.
 
-rem --- 4. Optional DWG codec: GNU LibreDWG converters ---
+rem --- 4. Optional local OpenCascade B-rep kernel (large download) ---
+set "VPYVER="
+for /f "delims=" %%V in ('%VPY% -c "import sys;print(str(sys.version_info[0])+chr(46)+str(sys.version_info[1]))"') do set "VPYVER=%%V"
+"%VPY%" -c "import sys;sys.exit(0 if (3,11)<=sys.version_info<(3,15) else 1)" >nul 2>nul
+if errorlevel 1 (
+    echo [4/6] Skipping OpenCascade kernel: venv Python !VPYVER! is not supported.
+) else (
+    set /p "INSTALL_OCCT=Install the optional OpenCascade B-rep kernel ~400 MB? [Y/n] "
+    if /i not "!INSTALL_OCCT:~0,1!"=="n" (
+        echo [4/6] Installing OpenCascade kernel ^(cadquery + OCP^) ...
+        "%VPY%" -m pip install -r requirements-kernel.txt -q
+        if errorlevel 1 (
+            echo [WARN] Kernel install failed; the app still works without it.
+        ) else (
+            echo       OpenCascade kernel installed.
+        )
+    ) else (
+        echo [4/6] Skipped OpenCascade kernel; install later with requirements-kernel.txt.
+    )
+)
+
+rem --- 5. Optional DWG codec: GNU LibreDWG converters ---
 set /p INSTALL_DWG="Install the GNU LibreDWG DWG codec (dwg2dxf / dxf2dwg, ~12 MB)? [Y/n] "
-if /i "%INSTALL_DWG%"=="n" (
-    echo [4/5] Skipped DWG codec. DWG files will open without conversion for now.
+if /i "%INSTALL_DWG:~0,1%"=="n" (
+    echo [5/6] Skipped DWG codec. DWG files will open without conversion for now.
     goto :node_check
 )
 set "DWG_DIR=%LOCALAPPDATA%\Programs\LibreDWG"
 if exist "%DWG_DIR%\dwg2dxf.exe" (
-    echo [4/5] LibreDWG is already installed at %DWG_DIR%
+    echo [5/6] LibreDWG is already installed at %DWG_DIR%
 ) else (
-    echo [4/5] Downloading LibreDWG Windows build ...
+    echo [5/6] Downloading LibreDWG Windows build ...
     powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $r=Invoke-RestMethod 'https://api.github.com/repos/LibreDWG/libredwg/releases/latest'; $a=$r.assets | Where-Object { $_.name -like '*win64.zip' } | Select-Object -First 1; New-Item -ItemType Directory -Force -Path \"$env:LOCALAPPDATA\Programs\LibreDWG\" | Out-Null; Invoke-WebRequest $a.browser_download_url -OutFile \"$env:TEMP\libredwg.zip\"; Expand-Archive \"$env:TEMP\libredwg.zip\" -DestinationPath \"$env:LOCALAPPDATA\Programs\LibreDWG\" -Force; Remove-Item \"$env:TEMP\libredwg.zip\"" 
     if errorlevel 1 (
-        echo [!] Download failed. DWG conversion stays unavailable;
+        echo [WARN] Download failed. DWG conversion stays unavailable;
         echo     install dwg2dxf manually from https://github.com/LibreDWG/libredwg/releases
     ) else (
         echo       Downloaded and extracted to %DWG_DIR%
@@ -83,8 +133,8 @@ if exist "%DWG_DIR%\dwg2dxf.exe" (
 )
 :node_check
 
-rem --- 5. Report auxiliary tools ---
-echo [5/5] Component check:
+rem --- 6. Report auxiliary tools ---
+echo [6/6] Component check:
 where node >nul 2>nul && (echo       node: found ^(needed only for the node test suites^)) || (echo       node: not found ^(optional; needed only to run node test suites^))
 where git >nul 2>nul && (echo       git: found) || (echo       git: not found ^(optional^))
 if exist ".venv\Scripts\python.exe" (echo       venv: .venv ready)
@@ -94,6 +144,19 @@ echo === Setup finished ===
 echo Start the application with:  start.bat  ^(serves http://localhost:8000^)
 echo Run the browser test suites: see tools\serve.py + tests\ folder docs.
 pause
+exit /b 0
+
+rem --- helper: accept "py -3.X" (or plain python for an empty argument) ---
+rem     Only CPython 3.11-3.14 is offered for the venv that may host OpenCascade.
+:try_py
+set "TRY_PY_ARGS=%~1"
+if not defined TRY_PY_ARGS (
+    python -c "import sys;sys.exit(0 if sys.version_info>=(3,9) else 1)" >nul 2>nul
+    if not errorlevel 1 set "PY=python"
+    exit /b 0
+)
+py %TRY_PY_ARGS% -c "import sys;sys.exit(0 if (3,11)<=sys.version_info<(3,15) else 1)" >nul 2>nul
+if not errorlevel 1 set "PY=py %TRY_PY_ARGS%"
 exit /b 0
 
 rem --- helper: add a directory to the user PATH if missing ---
