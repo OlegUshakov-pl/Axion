@@ -6635,7 +6635,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         }
     } return hex; }
     class Renderer {
-        constructor(canvas, overlay, camera) { this.canvas = canvas; this.overlay = overlay; this.camera = camera; this.ctx = overlay.getContext('2d'); this.backend = 'Starting'; this.device = null; this.sceneKey = ''; this.gridKey = ''; this.origin = [0, 0, 0]; this.theme = 'dark'; this.style = 'wireframe'; this.grid = true; this.lineweights = false; this.stats = { segments: 0, triangles: 0, cpuMs: 0, drawCalls: 0 }; this.buffers = {}; this.onBackend = () => { }; this.onError = () => { }; this.drawOverlay = () => { }; this.width = 0; this.height = 0; this.gpuErrors = []; this.fallbackReason = ''; this.texts = []; this.fallbackLines = []; this.fallbackTriangles = []; this.selectionKey = ''; this.sceneLineCount = 0; this.sceneTriangleCount = 0; this.selectionLineCount = 0; this.selectionTriangleCount = 0; this.fallbackSelectionLines = []; this.fallbackSelectionTriangles = []; this.textsDirty = false; this.measureCtx = null; this.renderListKey = ''; this.renderEntries = []; this.lastFont = ''; }
+        constructor(canvas, overlay, camera) { this.canvas = canvas; this.overlay = overlay; this.camera = camera; this.ctx = overlay.getContext('2d'); this.backend = 'Starting'; this.device = null; this.sceneKey = ''; this.gridKey = ''; this.origin = [0, 0, 0]; this.theme = 'dark'; this.style = 'wireframe'; this.grid = true; this.lineweights = false; this.stats = { segments: 0, triangles: 0, cpuMs: 0, drawCalls: 0, gpuMs: 0 }; this.buffers = {}; this.onBackend = () => { }; this.onError = () => { }; this.drawOverlay = () => { }; this.width = 0; this.height = 0; this.gpuErrors = []; this.fallbackReason = ''; this.texts = []; this.fallbackLines = []; this.fallbackTriangles = []; this.selectionKey = ''; this.sceneLineCount = 0; this.sceneTriangleCount = 0; this.selectionLineCount = 0; this.selectionTriangleCount = 0; this.fallbackSelectionLines = []; this.fallbackSelectionTriangles = []; this.textsDirty = false; this.measureCtx = null; this.renderListKey = ''; this.renderEntries = []; this.lastFont = ''; }
         async init(forceFallback = false) {
             if (!forceFallback && navigator.gpu) {
                 try {
@@ -6964,8 +6964,13 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
             lines('scene-lines');
             lines('selection-lines');
             pass.end();
+            const gpuStart = performance.now();
             d.queue.submit([encoder.finish()]);
             this.stats.drawCalls = calls;
+            // Real GPU time for this frame (asynchronous; `cpuMs` is CPU-only).
+            // Non-blocking and never throws into render; does not affect scheduling.
+            d.queue.onSubmittedWorkDone().then(() => { this.stats.gpuMs = performance.now() - gpuStart; }, () => { });
+            this.stats.gpuTimeDescription = 'GPU completion time for this frame via queue.onSubmittedWorkDone; not CPU submission.';
         }
         drawCanvas() {
             const c = this.fallbackContext;
