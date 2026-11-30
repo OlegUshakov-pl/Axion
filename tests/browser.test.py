@@ -128,6 +128,27 @@ with sync_playwright() as p:
         page.locator('#context-menu [data-browser-action="isolate"]').click()
         eq(state('kestrel.doc.entities[0].hidden'),False)
     test('browser context menu hides and isolates real objects',browser_context_menu)
+    def viewcube_navigation():
+        page.locator('#viewcube [data-view="front"]').click()
+        assert abs(state('kestrel.camera.pitch'))<0.01
+        page.locator('#viewcube .cube-corner').first.click()
+        assert state('kestrel.camera.pitch')>0.4
+        yaw=state('kestrel.camera.yaw')
+        page.locator('#viewcube [data-rotate="1"]').click()
+        assert abs(state('kestrel.camera.yaw')-yaw)>1
+        page.locator('#viewcube [data-action="view-home"]').click()
+        assert state('kestrel.camera.pitch')>0.4
+    test('view cube faces, corners, rotation and Home change the camera',viewcube_navigation)
+    def navigation_panel():
+        for action in ['fit','zoomin','zoomout','pan','orbit','look-at','view-home','display-settings','grid-snaps']:
+            assert page.locator(f'#navigation-tools [data-action="{action}"]').count()==1,action
+        before=state('kestrel.camera.target')
+        page.locator('#navigation-tools [data-action="look-at"]').click()
+        eq(state('kestrel.tool.id'),'look-at')
+        box=page.locator('#viewport').bounding_box()
+        page.mouse.click(box['x']+box['width']*0.65,box['y']+box['height']*0.4)
+        assert state('kestrel.camera.target')!=before
+    test('bottom navigation exposes look-at, display and grid controls',navigation_panel)
     def light_dark():
         eq(state('kestrel.theme'),'light');eq(state('document.documentElement.dataset.theme'),'light')
         action('theme');eq(state('kestrel.theme'),'dark');eq(state('document.documentElement.dataset.theme'),'dark')

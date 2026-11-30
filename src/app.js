@@ -90,7 +90,7 @@
             $('quick-access').innerHTML = ['new', 'open', 'save', 'undo', 'redo'].map(U.toolButton).join('');
             $('ribbon-tab-list').innerHTML = U.tabOrder.map((t, i) => `<button data-ribbon="${t}" role="tab" aria-selected="${i === 0}" class="${i === 0 ? 'active' : ''}">${t}</button>`).join('') + '<button data-ribbon="FINISH SKETCH" id="finish-sketch-tab" class="contextual" role="tab" aria-selected="false" hidden>FINISH SKETCH</button>';
             $('viewport-tools').innerHTML = ['clear-selection', 'line', 'polyline', 'circle', 'rectangle', 'dimension'].map(U.toolButton).join('') + '<div class="toolbar-divider"></div>' + ['move', 'hatch', 'extrude'].map(U.toolButton).join('');
-            $('navigation-tools').innerHTML = ['fit', 'zoomin', 'zoomout'].map(U.toolButton).join('') + '<div class="toolbar-divider"></div>' + ['pan', 'orbit'].map(U.toolButton).join('');
+            $('navigation-tools').innerHTML = ['fit', 'zoomin', 'zoomout'].map(U.toolButton).join('') + '<div class="toolbar-divider"></div>' + ['pan', 'orbit', 'look-at'].map(U.toolButton).join('') + '<div class="toolbar-divider"></div>' + ['view-home', 'display-settings', 'grid-snaps'].map(U.toolButton).join('');
             $('status-toggles').innerHTML = [['grid', 'GRID'], ['snap', 'SNAP'], ['ortho', 'ORTHO'], ['polar', 'POLAR'], ['osnap', 'OSNAP'], ['lineweights', 'LWT']].map(([id, label]) => `<button data-action="${id}" title="${esc(U.get(id).description + ' (' + U.get(id).alias + ')')}">${U.icon(U.get(id).icon)}<span class="toggle-label">${label}</span></button>`).join('');
             this.makeFileMenu();
             this.bind();
@@ -199,6 +199,8 @@
                     $('context-menu').hidden = true;
             });
             document.addEventListener('click', e => {
+                const rotate = e.target.closest('[data-rotate]');
+                if (rotate) { e.preventDefault(); this.rotateView(Number(rotate.dataset.rotate)); return; }
                 const dropdown = e.target.closest('[data-run]');
                 if (dropdown) {
                     e.preventDefault();
@@ -576,6 +578,7 @@
             this.renderer.style = 'wireframe';
             this.setRibbon('SKETCH');
         } this.fit(false); this.refresh(); this.invalidate(); }
+        rotateView(direction) { this.camera.yaw += direction * Math.PI / 2; this.camera.update(); this.workspace = '3d'; this.refresh(); this.invalidate(); this.log('View', 'Rotated 90° ' + (direction > 0 ? 'right' : 'left') + '.'); }
         setView(name) { this.camera.setView(name); $('view-select').value = name; if (name !== 'top' && name !== 'bottom') {
             this.workspace = '3d';
             if (this.renderer.style === 'wireframe' && this.doc && this.doc.entities.some(e => e.type === 'MESH'))
@@ -1010,6 +1013,24 @@
                     this.camera.update();
                     this.refreshStatus();
                     this.invalidate();
+                    break;
+                case 'view-home':
+                    this.camera.setView('iso');
+                    $('view-select').value = 'iso';
+                    this.workspace = '3d';
+                    this.fit(false);
+                    this.refresh();
+                    this.invalidate();
+                    this.log('View', 'Home view: isometric, fitted to extents.');
+                    break;
+                case 'look-at':
+                    this.startTool('look-at');
+                    break;
+                case 'display-settings':
+                    this.settingsDialog();
+                    break;
+                case 'grid-snaps':
+                    this.unitsDialog();
                     break;
                 case 'settings':
                     this.settingsDialog();
@@ -1512,6 +1533,7 @@
             case 'match': return t.source ? 'Select target object (Escape to finish)' : 'Select source object';
             case 'paste': return 'Specify clipboard insertion point';
             case 'erase': return 'Select objects, then Enter to erase';
+            case 'look-at': return 'Pick a point to look at';
             default: return 'Specify point';
         } }
         updateContextTab() { const tab = $('finish-sketch-tab'); if (!tab) return; tab.hidden = !(this.tool && U.sketchTools.has(this.tool.id)); }
@@ -2155,6 +2177,14 @@
             if (!t)
                 return;
             const n = t.points.length, id = t.id;
+            if (id === 'look-at') {
+                this.camera.target = p.slice();
+                this.camera.update();
+                this.log('Look At', 'Camera target moved to ' + p.map(v => v.toFixed(2)).join(', ') + '.');
+                this.cancel(false);
+                this.invalidate();
+                return;
+            }
             if (t.stage === 'pick') {
                 const hit = screen ? this.hit(screen, e => this.doc.editable(e) && (!['fillet', 'chamfer'].includes(id) || e.type === 'LINE') && (!t.source || !['fillet', 'chamfer'].includes(id) || e.id !== t.source.id)) : null;
                 if (id === 'offset' && t.source) {

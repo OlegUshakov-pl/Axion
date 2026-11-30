@@ -64,3 +64,22 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 .browser-layer{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 14px;color:var(--text);font-weight:600}
 .browser-layer small{margin-left:auto;color:var(--faint);font:9px Consolas,monospace}
 .browser-view{height:22px}
+ 
+/* ViewCube: face, edge and corner navigation plus rotation controls. */
+#viewcube{width:104px;right:16px;top:44px}
+#viewcube svg{width:98px;height:92px}
+#viewcube .cube-face polygon{fill:var(--panel2);stroke:var(--line);stroke-width:1}
+#viewcube .cube-face:hover polygon,#viewcube .cube-face:focus-visible polygon{fill:var(--active);stroke:var(--accent)}
+#viewcube .cube-hit{fill:transparent;stroke:transparent;cursor:pointer}
+#viewcube .cube-hit:hover{fill:color-mix(in srgb,var(--accent) 22%,transparent)}
+#viewcube .cube-corner{fill:transparent;stroke:var(--faint);stroke-width:1;cursor:pointer}
+#viewcube .cube-corner:hover{fill:var(--accent)}
+.cube-rotators{display:flex;gap:34px;position:absolute;top:22px;width:100%;justify-content:center;z-index:4}
+.cube-rotators button{width:20px;height:20px;line-height:16px;font-size:16px;color:var(--muted);border:1px solid var(--line-soft);background:var(--panel);border-radius:var(--radius-sm)}
+.cube-rotators button:hover{color:var(--accent);background:var(--hover)}
+.cube-actions{display:flex;flex-direction:column;align-items:center;gap:3px}
+#viewcube>button,#viewcube .cube-actions button{font-size:9px;color:var(--muted);border:1px solid var(--line-soft);background:color-mix(in srgb,var(--panel) 75%,transparent);border-radius:var(--radius);padding:3px 9px;letter-spacing:.6px}
+#viewcube .cube-actions button:hover{color:var(--accent);border-color:var(--accent-dim)}
+ 
+.cube-compass,.cube-rotators,.cube-actions{pointer-events:none}
+.cube-rotators button,.cube-actions button{pointer-events:auto}
