@@ -7040,7 +7040,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
             const key = doc.id + ':' + doc.revision;
             if (this.renderListKey !== key) {
                 this.renderListKey = key;
-                this.renderEntries = K.Production?.renderEntities ? K.Production.renderEntities(doc) : doc.entities.map(e=>({e,owner:e.id}));
+                this.renderEntries = K.Production?.renderEntities ? [...K.Production.renderEntities(doc)] : doc.entities.map(e=>({e,owner:e.id}));
             }
             return this.renderEntries;
         }
@@ -11883,7 +11883,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         }
         else if (name === 'top')
             this.workspace = '2d'; this.refresh(); this.invalidate(); }
-        setStyle(style) { this.renderer.style = style; this.refreshStatus(); $('style-select').value = style; this.invalidate(); }
+        setStyle(style) { this.renderer.style = style; this.refreshStatus(); this.refreshInspector(); $('style-select').value = style; this.invalidate(); }
         setLayout(layout) { const sheet = layout === 'sheet'; if (sheet === this.sheet)
             return; if (sheet) {
             this.modelCamera = this.camera.serialize();

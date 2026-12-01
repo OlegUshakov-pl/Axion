@@ -398,8 +398,11 @@ with sync_playwright() as p:
         fresh();action('box');submit({'x':0,'y':0,'z':0,'width':10,'depth':20,'height':30});eq(count(),1);near(state('Kestrel.Geo.volume(kestrel.doc.entities[0])'),6000);eq(state('kestrel.workspace'),'3d');eq(state('kestrel.renderer.style'),'shaded-edges')
     test('box dialog creates a measurable 3D mesh',solid)
     def styles_views():
+        fresh();action('box');submit({'x':0,'y':0,'z':0,'width':10,'depth':20,'height':30})
         for style in ['wireframe','shaded','shaded-edges','xray']:
-            page.locator('#style-select').select_option(style);eq(state('kestrel.renderer.style'),style)
+            page.locator('#style-select').select_option(style);page.wait_for_timeout(80)
+            eq(state('kestrel.renderer.style'),style)
+            assert state('kestrel.renderer.stats.entities')>0,style+' rendered no geometry'
         for view in ['top','front','right','iso']:
             page.locator('#view-select').select_option(view)
             assert state('kestrel.camera.matrix.every(Number.isFinite)')

@@ -719,7 +719,7 @@
         }
         else if (name === 'top')
             this.workspace = '2d'; this.refresh(); this.invalidate(); }
-        setStyle(style) { this.renderer.style = style; this.refreshStatus(); $('style-select').value = style; this.invalidate(); }
+        setStyle(style) { this.renderer.style = style; this.refreshStatus(); this.refreshInspector(); $('style-select').value = style; this.invalidate(); }
         setLayout(layout) { const sheet = layout === 'sheet'; if (sheet === this.sheet)
             return; if (sheet) {
             this.modelCamera = this.camera.serialize();

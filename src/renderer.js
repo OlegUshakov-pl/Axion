@@ -138,7 +138,7 @@
             const key = doc.id + ':' + doc.revision;
             if (this.renderListKey !== key) {
                 this.renderListKey = key;
-                this.renderEntries = K.Production?.renderEntities ? K.Production.renderEntities(doc) : doc.entities.map(e=>({e,owner:e.id}));
+                this.renderEntries = K.Production?.renderEntities ? [...K.Production.renderEntities(doc)] : doc.entities.map(e=>({e,owner:e.id}));
             }
             return this.renderEntries;
         }
