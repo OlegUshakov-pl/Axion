@@ -11,7 +11,7 @@ results=[]
 modules=['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts','unicode-bidi','mtext','source-document']
 def node(body):
     source='const fs=require("fs");for(const m of '+json.dumps(modules)+')require("./src/"+m+".js");const K=Kestrel;'+body
-    return json.loads(subprocess.check_output(['node','-e',source],cwd=ROOT,text=True))
+    return json.loads(subprocess.check_output(['node','-e',source],cwd=ROOT,text=True,encoding='utf-8'))
 def test(name,fn):
     try:fn();results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
     except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)})
@@ -43,7 +43,7 @@ def long_content():
     out=OUT/'mtext-long.dxf';text=('Ą'+'🚀'+r'\C1;word ')*90
     node('const d=new K.Drawing();d.add("MTEXT",{position:[0,0,0],height:2,width:100,text:'+json.dumps(text)+'});fs.writeFileSync('+json.dumps(str(out))+',K.Exchange.writeDXF(d));console.log("true");')
     v=list(read_audit(out).modelspace().query('MTEXT'))[0];assert unescape(v.text)==text
-    tags=out.read_text().splitlines();chunks=[tags[i+1] for i in range(0,len(tags)-1,2) if tags[i]=='3' and tags[i+1].startswith('\\U+')];assert chunks and all(len(t)==250 for t in chunks)
+    tags=out.read_text(encoding='utf-8').splitlines();chunks=[tags[i+1] for i in range(0,len(tags)-1,2) if tags[i]=='3' and tags[i+1].startswith('\\U+')];assert chunks and all(len(t)==250 for t in chunks)
 test('250-character groups preserve long Unicode and formatting strings across chunk boundaries',long_content)
 def tilted():
     out=OUT/'mtext-tilted.dxf'
