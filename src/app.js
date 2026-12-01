@@ -550,6 +550,14 @@
             const planarCount = doc.production?.parametric?.constraints?.length || 0, spatialCount = doc.production?.spatial?.constraints?.length || 0;
             const constraints = (planarCount ? `<button class="browser-row browser-view" data-action="constraint-manage">${icon('snap')}<span>Sketch constraints</span><small>${planarCount}</small></button>` : '') + (spatialCount ? `<button class="browser-row browser-view" data-action="spatial-manage">${icon('assembly')}<span>3D constraints</span><small>${spatialCount}</small></button>` : '');
             html += section('constraints', 'Constraints', planarCount + spatialCount, constraints || '<div class="empty-explorer">No relationships recorded.</div>');
+            // Joints section
+            const joints = doc.joints || [];
+            const jointHtml = joints.length > 0 ? joints.map(j => {
+                const typeLabels = { rigid: 'Rigid', revolute: 'Revolute', planar: 'Planar' };
+                const typeLabel = typeLabels[j.type] || j.type;
+                return `<div class="browser-row" title="${j.type} joint: ${j.bodyA} ↔ ${j.bodyB}"><span class="color-dot" style="background:#ffa0a0"></span>${typeLabel} joint${j.id?.endsWith('A') ? '' : ''}</div>`;
+            }).join('') : '<div class="empty-explorer">No joints defined.</div>';
+            html += section('joints', `Joints (${joints.length})`, joints.length, () => jointHtml);
             return html + '</div>';
         }
         browserClick(event) {
