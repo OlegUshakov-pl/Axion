@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as folder:
         (root/'Kestrel-CAD.html').write_text('bundle')
     test('changed standalone output invalidates publication', stale_bundle)
     def mutated_report():
-        data=json.loads(report_path.read_text());data['note']='unverified mutation'
+        data=json.loads(report_path.read_text(encoding='utf-8'));data['note']='unverified mutation'
         report_path.write_text(json.dumps(data))
         rejects(lambda: quality.require_verified(root));evidence()
     test('report checksum mutation rejects publication', mutated_report)
@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory() as folder:
         rejects(lambda: quality.reports(root));evidence()
     test('booleans are not accepted as pass counts', invalid_count)
     def status():
-        info=json.loads((root/'build-info.json').read_text());info['status']='failed'
+        info=json.loads((root/'build-info.json').read_text(encoding='utf-8'));info['status']='failed'
         (root/'build-info.json').write_text(json.dumps(info))
         rejects(lambda: quality.require_verified(root));evidence()
     test('failed or interrupted verification cannot pass from partial reports', status)
@@ -86,7 +86,7 @@ with tempfile.TemporaryDirectory() as folder:
         rejects(lambda: quality.require_verified(root));extra.unlink();evidence()
     test('added unrecorded suites require a new complete run', more_suite)
     def bad_total():
-        info=json.loads((root/'build-info.json').read_text());info['total_passed']=2
+        info=json.loads((root/'build-info.json').read_text(encoding='utf-8'));info['total_passed']=2
         (root/'build-info.json').write_text(json.dumps(info))
         rejects(lambda: quality.require_verified(root));evidence()
     test('aggregate total must match suite totals', bad_total)

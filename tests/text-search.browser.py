@@ -9,7 +9,7 @@ with sync_playwright() as p:
     page=b.new_page(viewport={'width':1600,'height':1100},accept_downloads=True);page.set_default_timeout(20000);page.on('pageerror',lambda e:errors.append(str(e)))
     url=os.environ.get('KESTREL_TEST_URL');mode=os.environ.get('KESTREL_TEST_MODE','file')
     if url:page.goto(url,wait_until='domcontentloaded');loading='served URL'
-    elif mode=='dom':page.set_content((ROOT/'Kestrel-CAD.html').read_text(),wait_until='domcontentloaded');loading='standalone DOM diagnostic; no file or HTTP navigation'
+    elif mode=='dom':page.set_content((ROOT/'Kestrel-CAD.html').read_text(encoding='utf-8'),wait_until='domcontentloaded');loading='standalone DOM diagnostic; no file or HTTP navigation'
     elif mode=='file':page.goto((ROOT/'Kestrel-CAD.html').as_uri(),wait_until='domcontentloaded');loading='standalone file navigation'
     else:raise ValueError('Unknown KESTREL_TEST_MODE')
     page.wait_for_function('document.documentElement.dataset.ready==="true" && Kestrel.TextSearch')
@@ -70,7 +70,7 @@ with sync_playwright() as p:
     def persist():
         action('FIND');search();page.locator('#replace-all').click();page.evaluate('kestrel.closeDialog()')
         with page.expect_download() as dl:action('save')
-        raw=json.loads(Path(dl.value.path()).read_text());page.evaluate('(d)=>kestrel.addDocument(Kestrel.Drawing.from(d))',raw);assert page.evaluate('kestrel.doc.byId.get("a").text')=='Gate Gate'
+        raw=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));page.evaluate('(d)=>kestrel.addDocument(Kestrel.Drawing.from(d))',raw);assert page.evaluate('kestrel.doc.byId.get("a").text')=='Gate Gate'
     test('saved and reopened project retains replaced native text',persist)
     def shortcut():
         page.locator('body').click(position={'x':850,'y':500});page.keyboard.press('Control+f');assert page.locator('#text-search').is_visible()

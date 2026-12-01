@@ -23,7 +23,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':1600,'height':1000},accept_downloads=True);page.on('pageerror',lambda e:errors.append(str(e)));page.set_default_timeout(15000)
     if os.environ.get('KESTREL_TEST_URL'):page.goto(os.environ['KESTREL_TEST_URL'],wait_until='domcontentloaded')
-    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(),wait_until='domcontentloaded')
+    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(encoding='utf-8'),wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready==="true"')
     def test(name,fn):
         before=len(errors)
@@ -73,11 +73,11 @@ with sync_playwright() as p:
     def svg():
         action('export-svg')
         with page.expect_download() as dl:page.locator('#modal-submit').click()
-        text=Path(dl.value.path()).read_text();assert '<path' in text and '>AAA<' not in text
+        text=Path(dl.value.path()).read_text(encoding='utf-8');assert '<path' in text and '>AAA<' not in text
     test('actual SVG download contains self-contained stroke geometry',svg)
     def native():
         with page.expect_download() as dl:action('save')
-        data=json.loads(Path(dl.value.path()).read_text());assert data['production']['textstyles'][1]['font']=='synthetic.shx';assert 'glyphs' not in json.dumps(data)
+        data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['production']['textstyles'][1]['font']=='synthetic.shx';assert 'glyphs' not in json.dumps(data)
     test('native download preserves style references without embedding font bytes',native)
     def copy():
         select();ev('kestrel.copyClipboard()');ev("kestrel.addDocument(new Kestrel.Drawing('Copy destination'));kestrel.pasteClipboard();kestrel.acceptPoint([100,0,0]);")

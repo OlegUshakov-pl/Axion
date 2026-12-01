@@ -99,3 +99,8 @@ function eq(a, b) {
     near(a, b);
   }
 }
+
+fs.mkdirSync(path.join(__dirname, 'results'), { recursive: true });
+fs.writeFileSync(path.join(__dirname, 'results', 'assembly-results.json'), JSON.stringify({ suite: 'assembly tests', passed: results.length - failures, failed: failures, tests: results }, null, 2));
+console.log(`\n${results.length - failures}/${results.length} tests passed.`);
+process.exitCode = failures ? 1 : 0;

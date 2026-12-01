@@ -10,7 +10,7 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':1600,'height':1000},accept_downloads=True);page.set_default_timeout(12000)
     page.on('pageerror',lambda e:errors.append(str(e)))
     if os.environ.get('KESTREL_TEST_URL'):page.goto(os.environ['KESTREL_TEST_URL'],wait_until='domcontentloaded')
-    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(),wait_until='domcontentloaded')
+    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(encoding='utf-8'),wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready==="true"')
     def ev(js):return page.evaluate(js)
     def action(id):page.evaluate('(id)=>kestrel.run(id)',id)
@@ -61,7 +61,7 @@ with sync_playwright() as p:
         select();action('mtext-edit');submit({'columnCount':2,'width':55,'columnGutter':8,'text':'Column one\\NColumn two','reverse':True})
         c=ev('kestrel.doc.geometry(kestrel.doc.entities[0]).texts[0].composition');assert len(c['quads'])==2;assert c['allLines'][1]['column']==1
         with page.expect_download() as dl:action('save')
-        data=json.loads(Path(dl.value.path()).read_text());assert data['entities'][0]['columns']['reverse'];assert data['entities'][0]['type']=='MTEXT'
+        data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['entities'][0]['columns']['reverse'];assert data['entities'][0]['type']=='MTEXT'
         page.evaluate('(data)=>{kestrel.addDocument(Kestrel.Drawing.from(data));kestrel.run("fit")}',data)
         assert ev('kestrel.doc.entities[0].columns.count')==2
     test('balanced reversed columns and explicit column breaks survive actual project downloads',columns)
@@ -71,12 +71,12 @@ with sync_playwright() as p:
     def svg():
         select();action('export-svg')
         with page.expect_download() as dl:submit()
-        text=Path(dl.value.path()).read_text();assert '<text' in text and 'Column one' in text and '<polygon' in text
+        text=Path(dl.value.path()).read_text(encoding='utf-8');assert '<text' in text and 'Column one' in text and '<polygon' in text
     test('SVG download contains composed text and a vector background mask',svg)
     def single():
         select();action('mtext-edit');submit({'columnCount':1,'text':raw,'width':100});select()
         with page.expect_download() as dl:action('export-dxf')
-        text=Path(dl.value.path()).read_text();assert '\nMTEXT\n' in text and '\\S3/8;' in text
+        text=Path(dl.value.path()).read_text(encoding='utf-8');assert '\nMTEXT\n' in text and '\\S3/8;' in text
         # Exercise the real worker and document integration, not a monkey-patched converter.
         ev('kestrel.doc.selection.clear()')
         page.locator('#file-input').set_input_files({'name':'rich-roundtrip.dxf','mimeType':'application/dxf','buffer':text.encode()})

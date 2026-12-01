@@ -21,7 +21,7 @@ with sync_playwright() as p:
     if url:
         page.goto(url, wait_until='domcontentloaded')
     else:
-        page.set_content((ROOT / 'Kestrel-CAD.html').read_text(), wait_until='domcontentloaded')
+        page.set_content((ROOT / 'Kestrel-CAD.html').read_text(encoding='utf-8'), wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready === "true"', timeout=30000)
 
     def command(text):

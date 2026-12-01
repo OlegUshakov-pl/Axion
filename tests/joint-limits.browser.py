@@ -9,7 +9,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
     page=b.new_page(viewport={'width':1640,'height':1040},accept_downloads=True);page.set_default_timeout(12000)
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.set_content((ROOT/'Kestrel-CAD.html').read_text(),wait_until='domcontentloaded');page.wait_for_function('document.documentElement.dataset.ready==="true"')
+    page.set_content((ROOT/'Kestrel-CAD.html').read_text(encoding='utf-8'),wait_until='domcontentloaded');page.wait_for_function('document.documentElement.dataset.ready==="true"')
     def action(s):page.evaluate('(s)=>kestrel.run(s)',s)
     def submit(values=None):
         for k,v in (values or {}).items():
@@ -54,7 +54,7 @@ with sync_playwright() as p:
     test('Disabling the driver restores travel while enabled stops still enforce the bound',disabled)
     def native():
         with page.expect_download() as dl:action('save')
-        data=json.loads(Path(dl.value.path()).read_text());assert data['production']['spatial']['constraints'][0]['limits']['max']=='30'
+        data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['production']['spatial']['constraints'][0]['limits']['max']=='30'
         page.evaluate('(d)=>kestrel.addDocument(Kestrel.Drawing.from(d))',data);action('JOINTLIMITS');assert page.locator('[name="max0"]').input_value()=='30';page.evaluate('kestrel.closeDialog()')
     test('Native download and reopen retain editable joint travel settings',native)
     def stale():

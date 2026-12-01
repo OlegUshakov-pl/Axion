@@ -62,7 +62,7 @@ try:
         test('SAB upload uses the actual binary decoder and retains undo',import_sab)
         def persistence():
             with page.expect_download() as dl:action('save')
-            data=json.loads(Path(dl.value.path()).read_text());assert data['entities'][0]['solid']['brep']
+            data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['entities'][0]['solid']['brep']
             page.evaluate('(d)=>kestrel.addDocument(Kestrel.Drawing.from(d))',data);assert page.evaluate('kestrel.doc.entities.length')==2
         test('Native save and reopening retain imported authoritative bodies',persistence)
         def malformed():

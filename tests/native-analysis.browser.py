@@ -43,7 +43,7 @@ try:
         test('Solids ribbon reports actual overlaps and gaps without document edits',report)
         def download():
             with page.expect_download() as dl:page.locator('#analysis-download').click()
-            data=json.loads(Path(dl.value.path()).read_text());assert data['units']=='mm'
+            data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['units']=='mm'
             assert data['counts']['interference']==1 and abs(data['pairs'][0]['volume']-500)<1e-5
             assert 'bodies' not in data and len(data['entities'])==3
         test('JSON download labels the exact source IDs and units',download)
@@ -61,7 +61,7 @@ try:
         test('Retain overlap creates independent native solids with undo redo',retain)
         def native_save():
             with page.expect_download() as dl:action('save')
-            data=json.loads(Path(dl.value.path()).read_text());assert data['entities'][-1]['solid']['brep']
+            data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['entities'][-1]['solid']['brep']
             page.evaluate('(d)=>kestrel.addDocument(Kestrel.Drawing.from(d))',data)
             assert abs(page.evaluate('kestrel.doc.entities.at(-1).solid.volume')-500)<1e-5
         test('Saved project reopens retained BREP region',native_save)

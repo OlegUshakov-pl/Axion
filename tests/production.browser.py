@@ -12,7 +12,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e:errors.append(str(e)));page.set_default_timeout(10000)
     url=os.environ.get('KESTREL_TEST_URL')
     if url:page.goto(url,wait_until='domcontentloaded')
-    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(),wait_until='domcontentloaded')
+    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(encoding='utf-8'),wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready==="true"',timeout=30000)
     def test(name,fn):
         before=len(errors)
@@ -82,7 +82,7 @@ with sync_playwright() as p:
         fresh();command('LINE 0,0 100,0 ENTER');action('layout-manager');submit({'layouts':json.dumps([{'name':'Fabrication','width':420,'height':297,'viewports':[{'x':10,'y':10,'width':400,'height':265,'center':[0,0,0],'scale':2,'locked':True}]}])})
         action('plot-layout')
         with page.expect_download() as dl:submit({})
-        text=Path(dl.value.path()).read_text();assert 'width="420mm"' in text;assert 'M210,142.5L260,142.5' in text
+        text=Path(dl.value.path()).read_text(encoding='utf-8');assert 'width="420mm"' in text;assert 'M210,142.5L260,142.5' in text
         page.screenshot(path=str(OUT/'production-layout.png'))
     test('layout dialog and scaled SVG download',layout)
     def native():

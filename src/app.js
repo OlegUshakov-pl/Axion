@@ -3118,20 +3118,6 @@
             this.log('Assembly', 'Component rotated 90°');
             this.invalidate();
         }
-            const doc = this.doc;
-            if (!doc) return this.log('Assembly', 'No document open');
-            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
-            if (components.length === 0) return this.log('Assembly', 'No components found');
-            // For now, rotate the first component 90° around Z axis around its center
-            const comp = components[0];
-            const center = [0, 0, 0]; // TODO: compute from solid center
-            const mat = M.around(center, M.rotation(Math.PI / 2, [0, 0, 1]));
-            doc.transaction('Rotate component', () => {
-                doc.transform([comp.id], mat);
-            });
-            this.log('Assembly', 'Component rotated 90°');
-            this.invalidate();
-        }
 
         _addRigidJoint() {
             const doc = this.doc;

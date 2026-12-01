@@ -11,7 +11,7 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':1600,'height':1000},accept_downloads=True)
     page.on('pageerror',lambda e:errors.append(str(e)));page.set_default_timeout(15000)
     if os.environ.get('KESTREL_TEST_URL'):page.goto(os.environ['KESTREL_TEST_URL'],wait_until='domcontentloaded')
-    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(),wait_until='domcontentloaded')
+    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(encoding='utf-8'),wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready==="true"')
     def test(name,fn):
         before=len(errors)
@@ -79,7 +79,7 @@ with sync_playwright() as p:
     test('normal clipboard transfers editable definitions and instance parameters',clipboard)
     def native():
         with page.expect_download() as dl:action('save')
-        data=json.loads(Path(dl.value.path()).read_text());assert data['production']['blocks'][0]['dynamic']['version']==1
+        data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['production']['blocks'][0]['dynamic']['version']==1
         assert data['entities'][0]['parameters']['Width']==220
         assert value('Kestrel.Drawing.from(kestrel.doc.serialize()).entities[0].parameters.Width')==220
     test('native download preserves parameters, actions, lookups and geometry',native)

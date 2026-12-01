@@ -9,7 +9,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':1600,'height':1000},accept_downloads=True);page.on('pageerror',lambda e:errors.append(str(e)));page.set_default_timeout(10000)
     if os.environ.get('KESTREL_TEST_URL'):page.goto(os.environ['KESTREL_TEST_URL'],wait_until='domcontentloaded')
-    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(),wait_until='domcontentloaded')
+    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(encoding='utf-8'),wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready==="true"')
     def test(name,fn):
         before=len(errors)
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     test('solver report displays actual local degrees of freedom',report)
     def persist():
         with page.expect_download() as dl:action('save')
-        data=json.loads(Path(dl.value.path()).read_text());assert data['production']['parametric']['parameters'][0]['expression']=='160';assert len(data['production']['parametric']['constraints'])==7
+        data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['production']['parametric']['parameters'][0]['expression']=='160';assert len(data['production']['parametric']['constraints'])==7
     test('project download contains solved geometry, parameters and constraints',persist)
     def units():action('units');submit({'units':'cm','convert':True});near('kestrel.doc.entities[0].points[1][0]',16);assert page.evaluate('kestrel.doc.production.parametric.units')=='mm';action('undo')
     test('unit dialog physically converts a constrained drawing without changing its design',units)

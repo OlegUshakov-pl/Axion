@@ -2,7 +2,7 @@
 
 Source commit: `local`
 
-**1751 checks passed; zero failed.**
+**1754 checks passed; zero failed.**
 
 | Suite | Passed | Failed |
 |---|---:|---:|
@@ -10,6 +10,7 @@ Source commit: `local`
 | acis-interop-results | 7 | 0 |
 | acis-results | 41 | 0 |
 | advanced-browser-results | 8 | 0 |
+| assembly-results | 3 | 0 |
 | browser-results | 73 | 0 |
 | constraints-browser-results | 13 | 0 |
 | constraints-results | 70 | 0 |

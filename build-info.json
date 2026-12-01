@@ -1,10 +1,10 @@
 {
   "application": "Kestrel CAD",
-  "status": "failed",
-  "started_utc": "2026-12-01T11:48:49.352252+00:00",
+  "status": "passed",
+  "started_utc": "2026-12-01T12:44:15.307030+00:00",
   "source_commit": "local",
   "source_head": "local",
-  "source_fingerprint": "db789b14497002b455ee73dede161d96b89685f3797e89112b0b2d88f3310c97",
+  "source_fingerprint": "9707a541435377fc38008becacd85fcd37090f958fca44247a5b1c7604e8a8c8",
   "python": "3.14.8",
   "webgpu_hardware_verified": false,
   "native_dwg_codec_verified": false,
@@ -14,16 +14,1093 @@
         "node",
         "tests\\core.test.js"
       ],
-      "seconds": 0.311
+      "seconds": 0.312
     },
     {
       "command": [
         "node",
         "tests\\production.test.js"
       ],
-      "seconds": 0.069
+      "seconds": 0.081
+    },
+    {
+      "command": [
+        "node",
+        "tests\\assembly.test.js"
+      ],
+      "seconds": 0.047
+    },
+    {
+      "command": [
+        "node",
+        "tests\\constraints.test.js"
+      ],
+      "seconds": 0.117
+    },
+    {
+      "command": [
+        "node",
+        "tests\\dynamic-blocks.test.js"
+      ],
+      "seconds": 0.076
+    },
+    {
+      "command": [
+        "node",
+        "tests\\exchange-fidelity.test.js"
+      ],
+      "seconds": 0.09
+    },
+    {
+      "command": [
+        "node",
+        "tests\\fields.test.js"
+      ],
+      "seconds": 0.101
+    },
+    {
+      "command": [
+        "node",
+        "tests\\fonts.test.js"
+      ],
+      "seconds": 0.066
+    },
+    {
+      "command": [
+        "node",
+        "tests\\hatch-region.test.js"
+      ],
+      "seconds": 0.074
+    },
+    {
+      "command": [
+        "node",
+        "tests\\hatch-screenshot.test.js"
+      ],
+      "seconds": 0.059
+    },
+    {
+      "command": [
+        "node",
+        "tests\\input-validation.test.js"
+      ],
+      "seconds": 0.057
+    },
+    {
+      "command": [
+        "node",
+        "tests\\joint-limits.test.js"
+      ],
+      "seconds": 0.104
+    },
+    {
+      "command": [
+        "node",
+        "tests\\kernel-client.test.js"
+      ],
+      "seconds": 0.058
+    },
+    {
+      "command": [
+        "node",
+        "tests\\manufacturing.test.js"
+      ],
+      "seconds": 0.077
+    },
+    {
+      "command": [
+        "node",
+        "tests\\mtext.test.js"
+      ],
+      "seconds": 0.109
+    },
+    {
+      "command": [
+        "node",
+        "tests\\native-analysis.test.js"
+      ],
+      "seconds": 0.072
+    },
+    {
+      "command": [
+        "node",
+        "tests\\native-curves.test.js"
+      ],
+      "seconds": 0.062
+    },
+    {
+      "command": [
+        "node",
+        "tests\\part-document.test.js"
+      ],
+      "seconds": 0.051
+    },
+    {
+      "command": [
+        "node",
+        "tests\\part-persistence.test.js"
+      ],
+      "seconds": 0.046
+    },
+    {
+      "command": [
+        "node",
+        "tests\\part-sketch-ui.test.js"
+      ],
+      "seconds": 0.045
+    },
+    {
+      "command": [
+        "node",
+        "tests\\part-sketches.test.js"
+      ],
+      "seconds": 0.047
+    },
+    {
+      "command": [
+        "node",
+        "tests\\part-ui.test.js"
+      ],
+      "seconds": 0.044
+    },
+    {
+      "command": [
+        "node",
+        "tests\\polar-block.test.js"
+      ],
+      "seconds": 0.096
+    },
+    {
+      "command": [
+        "node",
+        "tests\\polar-stretch.test.js"
+      ],
+      "seconds": 0.102
+    },
+    {
+      "command": [
+        "node",
+        "tests\\productivity-ui.test.js"
+      ],
+      "seconds": 0.039
+    },
+    {
+      "command": [
+        "node",
+        "tests\\productivity.test.js"
+      ],
+      "seconds": 0.059
+    },
+    {
+      "command": [
+        "node",
+        "tests\\scale-robustness.test.js"
+      ],
+      "seconds": 0.043
+    },
+    {
+      "command": [
+        "node",
+        "tests\\source-document.test.js"
+      ],
+      "seconds": 0.134
+    },
+    {
+      "command": [
+        "node",
+        "tests\\spatial.test.js"
+      ],
+      "seconds": 0.088
+    },
+    {
+      "command": [
+        "node",
+        "tests\\text-search.test.js"
+      ],
+      "seconds": 0.109
+    },
+    {
+      "command": [
+        "node",
+        "tests\\tolerance-height.test.js"
+      ],
+      "seconds": 0.06
+    },
+    {
+      "command": [
+        "node",
+        "tests\\trim-polyline.test.js"
+      ],
+      "seconds": 0.042
+    },
+    {
+      "command": [
+        "node",
+        "tests\\trim-spline.test.js"
+      ],
+      "seconds": 0.066
+    },
+    {
+      "command": [
+        "node",
+        "tests\\unicode.test.js"
+      ],
+      "seconds": 0.066
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tools/build.py"
+      ],
+      "seconds": 0.084
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\acis.test.py"
+      ],
+      "seconds": 2.153
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\field-quantities.test.py"
+      ],
+      "seconds": 1.586
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\joint-limits-native.test.py"
+      ],
+      "seconds": 1.671
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\kernel.test.py"
+      ],
+      "seconds": 3.826
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\native-analysis.test.py"
+      ],
+      "seconds": 1.817
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\native-curves.test.py"
+      ],
+      "seconds": 3.664
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\native-edit.test.py"
+      ],
+      "seconds": 2.192
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\part-features.test.py"
+      ],
+      "seconds": 1.854
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\part-model.test.py"
+      ],
+      "seconds": 3.652
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\part-naming.test.py"
+      ],
+      "seconds": 1.87
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\part-sketch.test.py"
+      ],
+      "seconds": 1.675
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\part-sweep-loft.test.py"
+      ],
+      "seconds": 1.51
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\polar-block-native.test.py"
+      ],
+      "seconds": 1.633
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\polar-stretch-native.test.py"
+      ],
+      "seconds": 1.665
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\quality.test.py"
+      ],
+      "seconds": 0.122
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\server.test.py"
+      ],
+      "seconds": 0.934
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\spatial-native.test.py"
+      ],
+      "seconds": 1.815
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests/browser.test.py"
+      ],
+      "seconds": 32.261
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\acis.browser.py"
+      ],
+      "seconds": 18.661
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\advanced.browser.py"
+      ],
+      "seconds": 15.457
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\constraints.browser.py"
+      ],
+      "seconds": 2.609
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\dynamic-blocks.browser.py"
+      ],
+      "seconds": 2.342
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\field-quantities.browser.py"
+      ],
+      "seconds": 3.029
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\fields-insert.browser.py"
+      ],
+      "seconds": 1.001
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\fields.browser.py"
+      ],
+      "seconds": 5.735
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\fonts.browser.py"
+      ],
+      "seconds": 2.349
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\joint-limits.browser.py"
+      ],
+      "seconds": 2.207
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\manufacturing.browser.py"
+      ],
+      "seconds": 3.745
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\mtext.browser.py"
+      ],
+      "seconds": 3.405
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\native-analysis.browser.py"
+      ],
+      "seconds": 15.785
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\native-curves.browser.py"
+      ],
+      "seconds": 24.659
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\native-edit.browser.py"
+      ],
+      "seconds": 15.654
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\part-face-pick.browser.py"
+      ],
+      "seconds": 4.225
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\part-sketch-editor.browser.py"
+      ],
+      "seconds": 6.476
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\part.browser.py"
+      ],
+      "seconds": 19.058
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\polar-block.browser.py"
+      ],
+      "seconds": 2.334
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\polar-stretch.browser.py"
+      ],
+      "seconds": 2.723
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\production.browser.py"
+      ],
+      "seconds": 4.504
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\productivity.browser.py"
+      ],
+      "seconds": 1.956
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\source-document.browser.py"
+      ],
+      "seconds": 4.839
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\spatial.browser.py"
+      ],
+      "seconds": 2.061
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\text-search.browser.py"
+      ],
+      "seconds": 2.861
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\acis_interop.py"
+      ],
+      "seconds": 1.704
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\dxf_interop.py"
+      ],
+      "seconds": 0.713
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\dynamic_interop.py"
+      ],
+      "seconds": 0.366
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\exchange_fidelity_interop.py"
+      ],
+      "seconds": 0.43
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\field_quantities_interop.py"
+      ],
+      "seconds": 1.505
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\fields_interop.py"
+      ],
+      "seconds": 0.877
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\fonts_interop.py"
+      ],
+      "seconds": 0.499
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\mtext_interop.py"
+      ],
+      "seconds": 0.817
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\native_curves_interop.py"
+      ],
+      "seconds": 1.47
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\polar_blocks_interop.py"
+      ],
+      "seconds": 0.623
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\polar_stretch_interop.py"
+      ],
+      "seconds": 0.558
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\production_interop.py"
+      ],
+      "seconds": 0.383
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\source_interop.py"
+      ],
+      "seconds": 0.759
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\KestrelCAD\\.venv\\Scripts\\python.exe",
+        "tests\\text_search_interop.py"
+      ],
+      "seconds": 0.457
     }
   ],
-  "error": "Test suite did not create a fresh result report: node tests\\assembly.test.js",
-  "finished_utc": "2026-12-01T11:48:49.779859+00:00"
+  "tests": {
+    "acis-browser-results": {
+      "passed": 10,
+      "failed": 0,
+      "sha256": "e53294c53f61f746249813fb7c6c8500e4f73bfa9026c702181d3244cc7bbfbe"
+    },
+    "acis-interop-results": {
+      "passed": 7,
+      "failed": 0,
+      "sha256": "16416ba8c6d95b6e4bd13928bf0a75079e0fa14b4c0c5ce5092ee3c2e20fb860"
+    },
+    "acis-results": {
+      "passed": 41,
+      "failed": 0,
+      "sha256": "02b40f5af0f69e258631d6f23e6bc039d6d75adf1e2ed6b40c488204e75ae0cf"
+    },
+    "advanced-browser-results": {
+      "passed": 8,
+      "failed": 0,
+      "sha256": "72ed077d7a6f0c8a29dae9458524e93e020e878bb4811b1c63bdd2d2fda2d44b"
+    },
+    "assembly-results": {
+      "passed": 3,
+      "failed": 0,
+      "sha256": "9420de9a111f8ea7afe4a2287f39a8cd335f76b5d2e42654fba2cc9e4b65e038"
+    },
+    "browser-results": {
+      "passed": 73,
+      "failed": 0,
+      "sha256": "18fd7d63f5a082c3551b0f5f5f618c042e8199c3da0ee9e58b96f8fba21a4061"
+    },
+    "constraints-browser-results": {
+      "passed": 13,
+      "failed": 0,
+      "sha256": "edfeda0433749ad05c674e091cb850c643a76dbbebac097fe2c59d28992aa981"
+    },
+    "constraints-results": {
+      "passed": 70,
+      "failed": 0,
+      "sha256": "be74acbea5546163cac55a345f8ae8615b5f7aedebec9123af27e3a72f57a979"
+    },
+    "core-results": {
+      "passed": 63,
+      "failed": 0,
+      "sha256": "df0ecb3a7b9bab67b7d2038475e558dc9f44235d3cba861583ce0898f9953266"
+    },
+    "dxf-interop-results": {
+      "passed": 10,
+      "failed": 0,
+      "sha256": "44ea8c493ea77882aee301723e8dee52be4b21437a9e338ba1866532623cb497"
+    },
+    "dynamic-blocks-browser-results": {
+      "passed": 13,
+      "failed": 0,
+      "sha256": "c04d1ee937686bcc8ae006b52b914b42457339d2a78bc5a3806c507064d0ee93"
+    },
+    "dynamic-blocks-results": {
+      "passed": 51,
+      "failed": 0,
+      "sha256": "468229dd1a5a6918edee8bb2a3ccb03b1e0ff6681ba56fe174d02a6848528522"
+    },
+    "dynamic-interop-results": {
+      "passed": 4,
+      "failed": 0,
+      "sha256": "d11b7d8c993921e54fc61de214c9686e724840aaf6f0099598649f7c8209398a"
+    },
+    "exchange-fidelity-interop-results": {
+      "passed": 4,
+      "failed": 0,
+      "sha256": "2abf1442b406dabd05bb01a3823009cec54bef680badd6f35032fd655b8a7fb1"
+    },
+    "exchange-fidelity-results": {
+      "passed": 14,
+      "failed": 0,
+      "sha256": "c28fa53d94c0747931acc19d73ce12ee8cb72ce6cf728cbf944e9928d9621523"
+    },
+    "field-quantities-browser-results": {
+      "passed": 6,
+      "failed": 0,
+      "sha256": "34c1f5f896eb98f31c516ecd861493403842c52bb627e46f8cfcd9c240222591"
+    },
+    "field-quantities-interop-results": {
+      "passed": 8,
+      "failed": 0,
+      "sha256": "dce60a0505994723aa79272e2f05bffad201d470af1f5a9313fa36f49c8835f8"
+    },
+    "field-quantities-results": {
+      "passed": 21,
+      "failed": 0,
+      "sha256": "fefdfabfb03e1ad4c1a54a22dfdfa557e306b0110beb44ad646a519dfe964a28"
+    },
+    "fields-browser-results": {
+      "passed": 22,
+      "failed": 0,
+      "sha256": "ee738ec0abab5ad7fb989138d260b89b226179402776634ee048063cc362e619"
+    },
+    "fields-insert-browser-results": {
+      "passed": 8,
+      "failed": 0,
+      "sha256": "0a01b2e27be634e6db6efb3048530ff5f1d48ebd63da50360d7e66bf269aa2c2"
+    },
+    "fields-interop-results": {
+      "passed": 8,
+      "failed": 0,
+      "sha256": "d022227c16c2f8224298f4c58d7956754c7368a89da4269e33dc1a651dba7c4c"
+    },
+    "fields-results": {
+      "passed": 56,
+      "failed": 0,
+      "sha256": "ca57f96bcb5623e2105e43a75ca5963a2a9f23562ca007769fe43505f2c63ed3"
+    },
+    "fonts-browser-results": {
+      "passed": 11,
+      "failed": 0,
+      "sha256": "01f2ffb22c92a9e50b0fdbbd3db70f26a9aa5c75b8efbf92aa1e87c25d48e864"
+    },
+    "fonts-interop-results": {
+      "passed": 3,
+      "failed": 0,
+      "sha256": "5aa3ce08caf911ac3dde934d091f94201c244b83c8a78385cf26120685000a25"
+    },
+    "fonts-results": {
+      "passed": 66,
+      "failed": 0,
+      "sha256": "523926fb8f64883d761b74e5693dae5c4534edcb3f9719ac6abde3d0e1fa5873"
+    },
+    "hatch-region-results": {
+      "passed": 14,
+      "failed": 0,
+      "sha256": "e57a6356598a8daaefdc42e0690cbe894815009480a9df5eff024bb0540fa8bc"
+    },
+    "hatch-screenshot-results": {
+      "passed": 5,
+      "failed": 0,
+      "sha256": "ed50e1d467039c94d8b67d8673e790d05a64fdb79057ea89a1a6cd74c586ec63"
+    },
+    "input-validation-results": {
+      "passed": 8,
+      "failed": 0,
+      "sha256": "1739b91455d50c434b001a7744b64d89ce8758e5e4b900b13e7394b754e78f6e"
+    },
+    "joint-limits-browser-results": {
+      "passed": 9,
+      "failed": 0,
+      "sha256": "e324141692ce921b3766eb99f455f66bf8ba1cfa851275a6acbf2288052cffad"
+    },
+    "joint-limits-native-results": {
+      "passed": 4,
+      "failed": 0,
+      "sha256": "8d2098ca4d695b76a53c6b15c1e7a3f824083447e344b2e9b71e412b221da7eb"
+    },
+    "joint-limits-results": {
+      "passed": 51,
+      "failed": 0,
+      "sha256": "a09ef66ff4f7a998d26f25e0f5d6519428817d4749bdce248939f80257628931"
+    },
+    "kernel-client-results": {
+      "passed": 10,
+      "failed": 0,
+      "sha256": "2d497b6046a6a5d1969b69d99b32c1f515a61ef2a64c7ebb91792edcb064030a"
+    },
+    "kernel-results": {
+      "passed": 38,
+      "failed": 0,
+      "sha256": "57c6803e51ce794e368c406c34bf0f72ea0b9f6e062cd28f79726422d4b43b73"
+    },
+    "manufacturing-browser-results": {
+      "passed": 8,
+      "failed": 0,
+      "sha256": "588d834ad2e5527da57f244610c43b394a6b3df05cb7ea65e5fd9c8a1e599b24"
+    },
+    "manufacturing-results": {
+      "passed": 20,
+      "failed": 0,
+      "sha256": "1202c2f063eb5b289248b47e976414a572bbc34708a87f35b09b025c350e5b36"
+    },
+    "mtext-browser-results": {
+      "passed": 14,
+      "failed": 0,
+      "sha256": "4a348a6ab3c39708e5c7aaa70f1f67a403d6b70311605543ef0f0e731b5b7fd1"
+    },
+    "mtext-interop-results": {
+      "passed": 7,
+      "failed": 0,
+      "sha256": "a320941b62325f601584210c754fab75cfbdeee7d7baebafd65ebb49e4624660"
+    },
+    "mtext-results": {
+      "passed": 60,
+      "failed": 0,
+      "sha256": "9d5da2943f8bf60263114070e8c77297d4ad41024a3471d52bfa74fe62ba68fc"
+    },
+    "native-analysis-browser-results": {
+      "passed": 12,
+      "failed": 0,
+      "sha256": "ecfa86aedba283a0c9a5bc6e1045fdd305221a92bee44fe99580b3725063bc9a"
+    },
+    "native-analysis-client-results": {
+      "passed": 31,
+      "failed": 0,
+      "sha256": "c26ef9b733b28828ef60faca72e99311182a7f782dc15b4fbfb4c34401b821f6"
+    },
+    "native-analysis-results": {
+      "passed": 44,
+      "failed": 0,
+      "sha256": "902874fcc2c861f7b91f7410908a700fdcace395ff50c8aadda958219b09ac29"
+    },
+    "native-curves-browser-results": {
+      "passed": 15,
+      "failed": 0,
+      "sha256": "9dbf4bec29fa15eee52cdda6a24c0eb28c03b68ef00d58c79fcafdf5d7f1a873"
+    },
+    "native-curves-client-results": {
+      "passed": 48,
+      "failed": 0,
+      "sha256": "42e53df86ecd1a2920baaaf32b31ebf298904edf64df5ba0deac99e11caf9a2d"
+    },
+    "native-curves-interop-results": {
+      "passed": 9,
+      "failed": 0,
+      "sha256": "719865ae38f90e1e59ebbf6af833435bbab35ee4ba0b5f4cced79141ba362d7f"
+    },
+    "native-curves-results": {
+      "passed": 49,
+      "failed": 0,
+      "sha256": "c7ed1aff5e728f34f0150e18c20d9eb48a66f54ee2bffaab6f9262c8bf701d6e"
+    },
+    "native-edit-browser-results": {
+      "passed": 6,
+      "failed": 0,
+      "sha256": "67583e5831da299ad958feb3116f14654a952b9fa9caec79a0c43433a5e1da6f"
+    },
+    "native-edit-results": {
+      "passed": 33,
+      "failed": 0,
+      "sha256": "39787a775fbac721718df970f63d5a0b1ed21229a10850d989a4574df7b09de0"
+    },
+    "part-browser-results": {
+      "passed": 7,
+      "failed": 0,
+      "sha256": "9d40428190fc58ae7e06c6e7a882be1ec5f3f569bc052790b88399697427e62c"
+    },
+    "part-document-results": {
+      "passed": 8,
+      "failed": 0,
+      "sha256": "4e02270e90c9ceee26acbc9c6ba3883b94d3965f13db25ee706daeb68d30b98f"
+    },
+    "part-face-pick-browser-results": {
+      "passed": 3,
+      "failed": 0,
+      "sha256": "f7b93a9bce162bd308e9ead7e21c3b11a571dfe590cd62bac027a716d16479c7"
+    },
+    "part-features-results": {
+      "passed": 7,
+      "failed": 0,
+      "sha256": "da7df2239a2ba3d9d45bdbf96ed28a919a0ba0c30cc30ea1be2314bbcc42a4f4"
+    },
+    "part-model-results": {
+      "passed": 9,
+      "failed": 0,
+      "sha256": "f501608c9c0e8067043a0584d2db6ea80f893f1d76606d5d4d8a90b250d18c98"
+    },
+    "part-naming-results": {
+      "passed": 8,
+      "failed": 0,
+      "sha256": "d55691cf9e050512503c6b8d38adc7f67d1d02a7c32a6604c8008ce35047b401"
+    },
+    "part-persistence-results": {
+      "passed": 3,
+      "failed": 0,
+      "sha256": "ba2019cac597c1f0e00eeeda7bcd231c165d7e05d25e8d9073ab82b7a42bba16"
+    },
+    "part-sketch-editor-browser-results": {
+      "passed": 2,
+      "failed": 0,
+      "sha256": "b9941949c5cba6eaab341df9b73d5b4436c42a84cd2597b1059fb760100b5378"
+    },
+    "part-sketch-results": {
+      "passed": 8,
+      "failed": 0,
+      "sha256": "bb68ee95f4ec606c07c40331a60c740f8407851a0324610b403d8cc279272bb6"
+    },
+    "part-sketch-ui-results": {
+      "passed": 2,
+      "failed": 0,
+      "sha256": "0a00afbb79ddfca0b99d48820968a70c25d0331ec068217828ca4198ea25cc34"
+    },
+    "part-sketches-results": {
+      "passed": 5,
+      "failed": 0,
+      "sha256": "7a7b37e40a96b096ed6372b17307c430fb5ba09634f62eca9d09ae3691b4c2e2"
+    },
+    "part-sweep-loft-results": {
+      "passed": 3,
+      "failed": 0,
+      "sha256": "0cba1a839bf64e78127eb0212a0a00d1b843d5d5c9afc5e737ba23ec9e4455c8"
+    },
+    "part-ui-results": {
+      "passed": 6,
+      "failed": 0,
+      "sha256": "c7095059f57a0ead9736989ea0bd0351d0bea52af9ef013f337a8bda2853bacc"
+    },
+    "polar-block-browser-results": {
+      "passed": 15,
+      "failed": 0,
+      "sha256": "6f07b55c5d7a21ec3c6bba2a50b9cc5351b7a1622fcad655269b7d9948e44005"
+    },
+    "polar-block-interop-results": {
+      "passed": 5,
+      "failed": 0,
+      "sha256": "ddf0bcea580fcdee1d4f3fdbbf82b2bb7bcec75ab3a4cc54ce276282ce9fcdd7"
+    },
+    "polar-block-native-results": {
+      "passed": 3,
+      "failed": 0,
+      "sha256": "9673aedf97ee43b437df2b6a9fb48bdcf5f2240c69a2140330d05b1ada50a677"
+    },
+    "polar-block-results": {
+      "passed": 49,
+      "failed": 0,
+      "sha256": "fa9e4fd177ff7f91ac37b7c6dc720e15d93a175ead74ea12f225510c46cb19a7"
+    },
+    "polar-stretch-browser-results": {
+      "passed": 12,
+      "failed": 0,
+      "sha256": "4a5db6938187ab64f19c6e374712f872eec542aca7ea462f0d4be5344be606e2"
+    },
+    "polar-stretch-interop-results": {
+      "passed": 4,
+      "failed": 0,
+      "sha256": "86aad56882f5ee4f1352066c8b2f86dd24caf75151d2a13b198381e213a947f7"
+    },
+    "polar-stretch-native-results": {
+      "passed": 4,
+      "failed": 0,
+      "sha256": "c55e5b1e821501776335d096f1626697d61058bc16763a9157a5ea0ad90fdd02"
+    },
+    "polar-stretch-results": {
+      "passed": 52,
+      "failed": 0,
+      "sha256": "7fd3dc5e12ac4c8c3877ab2035a098d4aad965b5f9201ad43ecaf8fe558a79bd"
+    },
+    "production-browser-results": {
+      "passed": 16,
+      "failed": 0,
+      "sha256": "66b60343b1e80f49dc9ca423898588c72c9379dffc18778128e3c93dbd8adc37"
+    },
+    "production-interop-results": {
+      "passed": 8,
+      "failed": 0,
+      "sha256": "ae3c4d162235a67ad8c7b8c4275be244389b286142904c4e7000be3d4be5cbb6"
+    },
+    "production-results": {
+      "passed": 60,
+      "failed": 0,
+      "sha256": "95fa3ff21f5e50fffeb751d2415752406c642b9843b1a2bd762286777e0dfbd0"
+    },
+    "productivity-browser-results": {
+      "passed": 10,
+      "failed": 0,
+      "sha256": "bfb226c1930b86d37d9afe6c89c1b84855924f9f157e1768568af655888a89ce"
+    },
+    "productivity-results": {
+      "passed": 36,
+      "failed": 0,
+      "sha256": "09ff44b13883d252ca32ea77025d038fb523c7f28c6f2b52bc305e89cda87c4b"
+    },
+    "productivity-ui-results": {
+      "passed": 5,
+      "failed": 0,
+      "sha256": "ed59a46f986cc1c57c64c77760b8d72980fe47e3b0aff68fc1a8d71de799d5e1"
+    },
+    "quality-results": {
+      "passed": 12,
+      "failed": 0,
+      "sha256": "38a338bdcc52ee19bd37171efa142a6ff26c2d0054e9559db6a839e574b5d6fb"
+    },
+    "scale-robustness-results": {
+      "passed": 12,
+      "failed": 0,
+      "sha256": "9cfd9b6944bccebfed78f741ed679408ac63ca694f930bb5132598dd3411f586"
+    },
+    "server-results": {
+      "passed": 15,
+      "failed": 0,
+      "sha256": "e04debf166544c502ed524622c3c682af95150977bba31829d9a29822803249a"
+    },
+    "source-document-browser-results": {
+      "passed": 10,
+      "failed": 0,
+      "sha256": "2f326a949325c5066e824a3f10b93be30c12529ecb7220e633d8fd0d876ae5c7"
+    },
+    "source-document-results": {
+      "passed": 54,
+      "failed": 0,
+      "sha256": "2ddff63ec287a894d2862dbdc2565837a82dc6873064c27c091d887aebbbae2a"
+    },
+    "source-interop-results": {
+      "passed": 6,
+      "failed": 0,
+      "sha256": "841d3b8efb30244fae40a564499e8295538f34574b524c91c472fd43744b4af5"
+    },
+    "spatial-browser-results": {
+      "passed": 14,
+      "failed": 0,
+      "sha256": "be503cf2d0a7598602b6474ccbe079dfe64d6f193ab3407d77f149a81da4a7c3"
+    },
+    "spatial-native-results": {
+      "passed": 6,
+      "failed": 0,
+      "sha256": "9a0bcf6893a148ae642859311c16252114e7f8880f97954f654da4b7bb339151"
+    },
+    "spatial-results": {
+      "passed": 79,
+      "failed": 0,
+      "sha256": "d75f79876b5b8b4533c76540e9f18b85d439c09f7e4772297f8d206d22abe935"
+    },
+    "text-search-browser-results": {
+      "passed": 18,
+      "failed": 0,
+      "sha256": "f0721b351cf1a24b03ae254dd2fbe28be7c89785a6cac28988d36c95386de3bf"
+    },
+    "text-search-interop-results": {
+      "passed": 8,
+      "failed": 0,
+      "sha256": "14ed06c6dbbecc3fb611c48272037e6ab1491cfb5b226ae9dcda84f42d8f8698"
+    },
+    "text-search-results": {
+      "passed": 53,
+      "failed": 0,
+      "sha256": "d32720fb09ab16ca59f65013b7f1a0667ce4f9bed63cbcd72436079bcf735986"
+    },
+    "tolerance-height-results": {
+      "passed": 5,
+      "failed": 0,
+      "sha256": "aebdd76d1abe99e5ee18a9d84820b6eaa8292d203b1dd6aa1294d60ce07f6d7f"
+    },
+    "trim-polyline-results": {
+      "passed": 11,
+      "failed": 0,
+      "sha256": "95a20b38295174bf8515a606d6da84a790006fd3dea3150c383aa425e65f73c5"
+    },
+    "trim-spline-results": {
+      "passed": 12,
+      "failed": 0,
+      "sha256": "f572a418416671b0a1a087331f6b64c01a61e8acf9059fa29956f48e2b8f3b16"
+    },
+    "unicode-results": {
+      "passed": 1,
+      "failed": 0,
+      "sha256": "7de6761b467e5aee4e37668f41fdefd26d15813c3ec7ae2859da0548a4e46626"
+    }
+  },
+  "standalone_sha256": "99d717bb21dfbb91ce5b5354792b772294e246ff0d76ff9614d7d1ebb226adc5",
+  "total_passed": 1754,
+  "total_failed": 0,
+  "finished_utc": "2026-12-01T12:48:22.876709+00:00"
 }

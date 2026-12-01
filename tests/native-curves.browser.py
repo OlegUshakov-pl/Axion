@@ -79,7 +79,7 @@ try:
   test('Actual worker/download DXF contains the extracted native analytic circle',download)
   def reopen():
    with page.expect_download() as dl:action('save')
-   data=json.loads(Path(dl.value.path()).read_text());assert data['entities'][0]['solid']['brep'];assert data['entities'][1]['type']=='CIRCLE'
+   data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['entities'][0]['solid']['brep'];assert data['entities'][1]['type']=='CIRCLE'
    page.evaluate('(d)=>kestrel.addDocument(Kestrel.Drawing.from(d))',data);assert page.evaluate('kestrel.doc.entities.length')==2
   test('Native project reopens source BREP and independent drafting curves',reopen)
   def extrusion():

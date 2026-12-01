@@ -10,7 +10,7 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':1700,'height':1100},accept_downloads=True);page.set_default_timeout(15000)
     page.on('pageerror',lambda error:errors.append(str(error)))
     if os.environ.get('KESTREL_TEST_URL'):page.goto(os.environ['KESTREL_TEST_URL'],wait_until='domcontentloaded')
-    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(),wait_until='domcontentloaded')
+    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(encoding='utf-8'),wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready==="true"')
     def ev(script):return page.evaluate(script)
     def action(command):page.evaluate('(id)=>kestrel.run(id)',command)
@@ -78,7 +78,7 @@ with sync_playwright() as p:
     test('drawing property dialog drives title-block annotations transactionally',props)
     def native():
         with page.expect_download() as download:action('save')
-        data=json.loads(Path(download.value.path()).read_text());assert data['entities'][-1]['fieldBindings'];assert data['production']['drawingProperties']
+        data=json.loads(Path(download.value.path()).read_text(encoding='utf-8'));assert data['entities'][-1]['fieldBindings'];assert data['production']['drawingProperties']
         data['entities'][-1]['text']='obsolete cache'
         page.evaluate('(d)=>kestrel.addDocument(Kestrel.Drawing.from(d))',data)
         assert ev('kestrel.doc.entities.at(-1).text')=='Revised pump'

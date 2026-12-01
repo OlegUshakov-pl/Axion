@@ -50,7 +50,7 @@ try:
         def massprops():
             select();action('solid-massprops')
             with page.expect_download() as download:submit({'density':2.5})
-            data=json.loads(Path(download.value.path()).read_text());assert data['mass']==15000;assert data['centroid']==[10,15,5]
+            data=json.loads(Path(download.value.path()).read_text(encoding='utf-8'));assert data['mass']==15000;assert data['centroid']==[10,15,5]
             assert abs(data['inertia'][0][0]-1250000)<1e-6
         test('MASSPROP downloads real centroid and inertia from the transformed native body',massprops)
         def extract():

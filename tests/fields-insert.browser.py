@@ -15,7 +15,7 @@ with sync_playwright() as p:
     if os.environ.get('KESTREL_TEST_URL'):
         page.goto(os.environ['KESTREL_TEST_URL'], wait_until='domcontentloaded')
     else:
-        page.set_content((ROOT / 'Kestrel-CAD.html').read_text(), wait_until='domcontentloaded')
+        page.set_content((ROOT / 'Kestrel-CAD.html').read_text(encoding='utf-8'), wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready === "true"')
     def test(name, script):
         before = len(errors)

@@ -10,9 +10,9 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':1600,'height':1050},accept_downloads=True);page.set_default_timeout(20000)
     page.on('pageerror',lambda e:errors.append(str(e)))
     if os.environ.get('KESTREL_TEST_URL'):page.goto(os.environ['KESTREL_TEST_URL'],wait_until='domcontentloaded')
-    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(),wait_until='domcontentloaded')
+    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(encoding='utf-8'),wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready==="true"')
-    page.add_script_tag(content=(ROOT/'tests/polar-stretch.fixture.js').read_text())
+    page.add_script_tag(content=(ROOT/'tests/polar-stretch.fixture.js').read_text(encoding='utf-8'))
     def action(name):page.evaluate('(name)=>kestrel.run(name)',name)
     def setup():
         page.evaluate('''()=>{kestrel.closeDialog();kestrel.cancel(false);while(kestrel.docs.length>1){const old=kestrel.docs[0];old.dirty=false;kestrel.closeDocument(old.id);}const f=makePolarStretchFixture();kestrel.addDocument(f.doc);kestrel.doc.selection=new Set([f.insert.id]);kestrel.selectionChanged();kestrel.setRibbon('DRAFTING');kestrel.fit(false);kestrel.autosave();}''')
@@ -68,7 +68,7 @@ with sync_playwright() as p:
     def native():
         properties()
         with page.expect_download() as dl:action('save')
-        data=json.loads(Path(dl.value.path()).read_text());assert data['production']['blocks'][0]['dynamic']['actions'][0]['type']=='polar-stretch'
+        data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['production']['blocks'][0]['dynamic']['actions'][0]['type']=='polar-stretch'
         page.evaluate('(d)=>kestrel.addDocument(Kestrel.Drawing.from(d))',data);near(state('r[0].points[1]'),[0,20,0])
     test('downloaded native project reopens editable polar stretching',native)
     def clipboard():

@@ -22,7 +22,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda error:errors.append(str(error)))
     url=os.environ.get('KESTREL_TEST_URL')
     if url:page.goto(url,wait_until='domcontentloaded')
-    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(),wait_until='domcontentloaded')
+    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(encoding='utf-8'),wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready === "true"',timeout=30000)
 
     def test(name,fn):
@@ -500,7 +500,7 @@ with sync_playwright() as p:
         # so compare against the live document instead of a hard-coded count.
         expected=state('kestrel.doc.entities.length')
         with page.expect_download(timeout=15000) as d:page.locator('#quick-access [data-action="save"]').click()
-        d.value.save_as(OUT/'browser-export.kcad');data=json.loads((OUT/'browser-export.kcad').read_text());eq(data['format'],'kestrel-cad');eq(len(data['entities']),expected)
+        d.value.save_as(OUT/'browser-export.kcad');data=json.loads((OUT/'browser-export.kcad').read_text(encoding='utf-8'));eq(data['format'],'kestrel-cad');eq(len(data['entities']),expected)
     test('Save project produces a valid native browser download',native_export)
     def png_export():
         with page.expect_download(timeout=15000) as d:page.evaluate("kestrel.run('export-png')")
@@ -509,7 +509,7 @@ with sync_playwright() as p:
     def svg_export():
         action('export-svg')
         with page.expect_download(timeout=15000) as d:submit()
-        d.value.save_as(OUT/'browser-export.svg');text=(OUT/'browser-export.svg').read_text();assert text.startswith('<svg');assert '<path' in text
+        d.value.save_as(OUT/'browser-export.svg');text=(OUT/'browser-export.svg').read_text(encoding='utf-8');assert text.startswith('<svg');assert '<path' in text
     test('SVG export produces vector geometry',svg_export)
     def dwg_unavailable():
         action('dwg-setup');assert page.locator('#modal').evaluate('(e)=>e.open');assert 'DWG' in page.locator('#modal-title').inner_text();assert 'codec' in page.locator('#modal-body').inner_text().lower();close_modal()

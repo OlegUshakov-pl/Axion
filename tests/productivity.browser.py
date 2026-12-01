@@ -98,7 +98,7 @@ with sync_playwright() as p:
         action('productivity-extract')
         with page.expect_download() as download:
             submit({'format':'csv'})
-        rows = list(csv.DictReader(io.StringIO(Path(download.value.path()).read_text())))
+        rows = list(csv.DictReader(io.StringIO(Path(download.value.path()).read_text(encoding='utf-8'))))
         assert len(rows) == 2
         assert rows[0]['type'] == 'LINE' and float(rows[0]['length']) == 20
         assert rows[1]['type'] == 'CIRCLE'

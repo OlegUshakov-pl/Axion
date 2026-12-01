@@ -72,7 +72,7 @@ for file in [FIXTURES/'external.dxf',FIXTURES/'analytic-roundtrip.dxf',ROOT/'exa
 
 imported=RESULTS/'external-import.json'
 if imported.exists():
-    native=json.loads(imported.read_text())
+    native=json.loads(imported.read_text(encoding='utf-8'))
     layers={l['id']:l['name'] for l in native['data']['layers']}
     def compare_insert(layer):
         actual=[e['points'] for e in native['data']['entities'] if e['type']=='LINE' and layers[e['layer']]==layer]
