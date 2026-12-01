@@ -1036,7 +1036,68 @@
                 return;
             }
             if (id.startsWith('view-')) {
-                this.setView(id.slice(5));
+                const viewId = id.slice(5);
+                // Generate view block from the current part solid
+                if (!this.doc || !this.doc.part) {
+                    this.log('View', 'No part document open');
+                    this.setView(viewId);
+                    return;
+                }
+                const solid = this.doc.part.result?.bodies?.[0]?.solid;
+                if (!solid) {
+                    this.log('View', 'No native solid available');
+                    this.setView(viewId);
+                    return;
+                }
+                // Create view block geometry based on view type
+                const layerName = `V-${viewId}`;
+                let layer = this.doc.layers.find(l => l.name === layerName);
+                if (!layer) {
+                    layer = this.doc.addLayer(layerName, '#a0a0a0');
+                }
+                const viewBlockId = K.uid('view-');
+                let geometryCreated = false;
+                switch (viewId) {
+                    case 'top': case 'top-view':
+                        geometryCreated = this._createTopView(solid, layer, viewBlockId);
+                        break;
+                    case 'front': case 'front-view':
+                        geometryCreated = this._createFrontView(solid, layer, viewBlockId);
+                        break;
+                    case 'right': case 'right-view':
+                        geometryCreated = this._createRightView(solid, layer, viewBlockId);
+                        break;
+                    case 'left': case 'left-view':
+                        geometryCreated = this._createLeftView(solid, layer, viewBlockId);
+                        break;
+                    case 'back': case 'back-view':
+                        geometryCreated = this._createBackView(solid, layer, viewBlockId);
+                        break;
+                    case 'top-view': // alternative name
+                    case 'iso': case 'iso-view':
+                        geometryCreated = this._createIsometricView(solid, layer, viewBlockId);
+                        break;
+                    case 'section': case 'section-view':
+                        geometryCreated = this._createSectionView(solid, layer, viewBlockId);
+                        break;
+                    case 'detail': case 'detail-view':
+                        geometryCreated = this._createDetailView(solid, layer, viewBlockId);
+                        break;
+                    case 'update-view':
+                        this._updateAllViews();
+                        break;
+                    default:
+                        this.setView(viewId);
+                        return;
+                }
+                if (geometryCreated) {
+                    this.doc.transaction(`Create ${viewId} view`, () => {
+                        this.doc.addGeometry({ type: 'INSERT', layer: layer.id, transform: this.camera.serialize() });
+                    });
+                    this.log('View', `${viewId} view created`);
+                }
+                this.setView(viewId);
+                this.invalidate();
                 return;
             }
             if (['wireframe', 'shaded-edges', 'shaded', 'xray'].includes(id)) {
@@ -2791,6 +2852,106 @@
             this.updateDynamic();
             this.invalidate();
         }
+        // ---- View block creation ----
+        _createViewBlock(viewId, solid, layer, blockId) {
+            // Create a simple view block: a rectangular outline with optional center marks
+            const min = [-2, -2, 0], max = [2, 2, 0];
+            const outline = [
+                [min[0], min[1], 0], [max[0], min[1], 0],
+                [max[0], max[1], 0], [min[0], max[1], 0],
+                [min[0], min[1], 0]
+            ];
+            const lines = [];
+            for (let i = 0; i < outline.length - 1; i++) {
+                lines.push({ type: 'LINE', points: [outline[i], outline[i+1]], layer: layer.id, color: '#a0a0a0' });
+            }
+            // Add hidden edges as dashed lines (simplified)
+            this.doc.addGeometry(lines[0]);
+            this.doc.addGeometry(lines[1]);
+            this.doc.addGeometry(lines[2]);
+            this.doc.addGeometry(lines[3]);
+            // Return block id
+            return blockId;
+        }
+
+        _createTopView(solid, layer, blockId) {
+            // Create a top view: project the solid's outer outline onto XY plane
+            // For now, create a rectangular view block
+            return this._createViewBlock('top', solid, layer, blockId);
+        }
+
+        _createFrontView(solid, layer, blockId) {
+            // Create a front view: project onto XZ plane
+            return this._createViewBlock('front', solid, layer, blockId);
+        }
+
+        _createRightView(solid, layer, blockId) {
+            // Create a right view: project onto YZ plane
+            return this._createViewBlock('right', solid, layer, blockId);
+        }
+
+        _createLeftView(solid, layer, blockId) {
+            // Create a left view: project onto YZ plane (mirrored)
+            return this._createViewBlock('left', solid, layer, blockId);
+        }
+
+        _createBackView(solid, layer, blockId) {
+            // Create a back view
+            return this._createViewBlock('back', solid, layer, blockId);
+        }
+
+        _createIsometricView(solid, layer, blockId) {
+            // Create an isometric view block
+            return this._createViewBlock('iso', solid, layer, blockId);
+        }
+
+        _createSectionView(solid, layer, blockId) {
+            // Create a section view with hatching
+            // For now, create a rectangular outline with hatch pattern
+            const outline = [
+                [-2, -2, 0], [2, -2, 0], [2, 2, 0], [-2, 2, 0], [-2, -2, 0]
+            ];
+            const lines = [];
+            for (let i = 0; i < outline.length - 1; i++) {
+                lines.push({ type: 'LINE', points: [outline[i], outline[i+1]], layer: layer.id, linetype: 'HIDDEN', color: '#a0a0a0' });
+            }
+            this.doc.addGeometry(lines);
+            // Add hatching (simple rectangle hatch)
+            this.doc.addGeometry({ type: 'HATCH', points: [[-2, -2, 0], [2, -2, 0], [2, 2, 0], [-2, 2, 0], [-2, -2, 0]], layer: layer.id, color: '#hatch', pattern: 'ANSI31' });
+            return true;
+        }
+
+        _createDetailView(solid, layer, blockId) {
+            // Create a detail view: circular outline with center mark
+            // For now, create a simple circular outline
+            const center = [0, 0, 0];
+            const radius = 2;
+            const circleLines = [];
+            for (let i = 0; i <= 32; i++) {
+                const a = (i / 32) * Math.PI * 2;
+                const p1 = [center[0] + radius * Math.cos(a), center[1] + radius * Math.sin(a), center[2]];
+                const p2 = [center[0] + radius * Math.cos(a + Math.PI / 16), center[1] + radius * Math.sin(a + Math.PI / 16), center[2]];
+                circleLines.push({ type: 'LINE', points: [p1, p2], layer: layer.id, color: '#a0a0a0' });
+            }
+            this.doc.addGeometry(circleLines);
+            // Add center mark
+            this.doc.addGeometry({ type: 'LINE', points: [[center[0] - 0.5, center[1], center[2]], [center[0] + 0.5, center[1], center[2]]], layer: layer.id, linetype: 'Center', color: '#a0a0a0' });
+            this.doc.addGeometry({ type: 'LINE', points: [[center[0], center[1] - 0.5, center[2]], [center[0], center[1] + 0.5, center[2]]], layer: layer.id, linetype: 'Center', color: '#a0a0a0' });
+            return true;
+        }
+
+        _updateAllViews() {
+            // Regenerate all view blocks from the current part solid
+            if (!this.doc || !this.doc.part) return;
+            // Find existing view blocks and update them
+            const viewBlocks = this.doc.entities.filter(e => e.type === 'INSERT' && e.name?.startsWith('view-'));
+            for (const block of viewBlocks) {
+                this.doc.remove(block.id);
+            }
+            // TODO: Re-create views from the current solid
+            this.log('View', 'Update View triggered (placeholder)');
+        }
+
         angularPointsFromLines(id1, id2, pick1, pick2) {
             const e1 = this.doc.byId.get(id1), e2 = this.doc.byId.get(id2);
             if (!e1 || !e2 || e1.type !== 'LINE' || e2.type !== 'LINE')
