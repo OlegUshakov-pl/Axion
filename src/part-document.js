@@ -15,6 +15,10 @@ class PartDocument{
     if(data.version!==undefined&&data.version!==1)throw Error('Unsupported part version.');
     this.version=1;
     this.name=typeof data.name==='string'?data.name:'Part';
+    // Optional metadata (backward-compatible: old .kcad files omit these)
+    this.partNumber=typeof data.partNumber==='string'?data.partNumber:null;
+    this.material=typeof data.material==='string'?data.material:null;
+    this.description=typeof data.description==='string'?data.description:null;
     this.parameters=clone(Array.isArray(data.parameters)?data.parameters:[]);
     if(!Array.isArray(this.parameters)||this.parameters.length>MAX_PARAMETERS)throw Error('Parameter limit is 128.');
     this.sketches=clone(Array.isArray(data.sketches)?data.sketches:[]);
@@ -105,7 +109,7 @@ class PartDocument{
     this.scope();
     return this;
   }
-  serialize(){return {version:1,name:this.name,parameters:clone(this.parameters),sketches:clone(this.sketches),features:clone(this.features),rollbackIndex:this.rollbackIndex};}
+  serialize(){return {version:1,name:this.name,partNumber:this.partNumber,material:this.material,description:this.description,parameters:clone(this.parameters),sketches:clone(this.sketches),features:clone(this.features),rollbackIndex:this.rollbackIndex};}
   failedFeatures(){return (this.result&&this.result.features||[]).filter(item=>item.status==='error');}
   bodies(){return (this.result&&this.result.bodies)||[];}
   request(options={}){
