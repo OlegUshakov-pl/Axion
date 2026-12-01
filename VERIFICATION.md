@@ -2,7 +2,7 @@
 
 Source commit: `local`
 
-**1754 checks passed; zero failed.**
+**1809 checks passed; zero failed.**
 
 | Suite | Passed | Failed |
 |---|---:|---:|
@@ -15,6 +15,7 @@ Source commit: `local`
 | constraints-browser-results | 13 | 0 |
 | constraints-results | 70 | 0 |
 | core-results | 63 | 0 |
+| document-types-results | 15 | 0 |
 | dxf-interop-results | 10 | 0 |
 | dynamic-blocks-browser-results | 13 | 0 |
 | dynamic-blocks-results | 51 | 0 |
@@ -60,8 +61,12 @@ Source commit: `local`
 | part-model-results | 9 | 0 |
 | part-naming-results | 8 | 0 |
 | part-persistence-results | 3 | 0 |
+| part-sketch-constrain-results | 11 | 0 |
+| part-sketch-draw-results | 9 | 0 |
 | part-sketch-editor-browser-results | 2 | 0 |
-| part-sketch-results | 8 | 0 |
+| part-sketch-features-results | 6 | 0 |
+| part-sketch-mode-results | 13 | 0 |
+| part-sketch-results | 9 | 0 |
 | part-sketch-ui-results | 2 | 0 |
 | part-sketches-results | 5 | 0 |
 | part-sweep-loft-results | 3 | 0 |

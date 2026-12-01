@@ -16,9 +16,28 @@
         { id: 'construction', name: 'A-CENTER', color: '#c69a66', visible: true, locked: false, linetype: 'Center', lineweight: .13 }
     ];
     const TYPES = new Set(['LINE', 'POLYLINE', 'CIRCLE', 'ARC', 'ELLIPSE', 'SPLINE', 'HATCH', 'POINT', 'TEXT', 'MTEXT', 'DIMENSION', 'MESH', 'INSERT', 'TABLE', 'LEADER', 'ROUGHNESS', 'POSITION']);
+    /* Kestrel CAD document kinds (Task 1). A document type is a property of the
+       document, not a view toggle. .kcad v4 stores it as `documentType`. */
+    const DOCUMENT_TYPES = ['part', 'assembly', 'drawing', 'drawing2d'];
+    const DEFAULT_DOCUMENT_TYPE = 'drawing2d';
+    function normalizeDocumentType(value) {
+        return DOCUMENT_TYPES.includes(value) ? value : null;
+    }
+    /* v1/v2/v3 have no `documentType`; infer it without breaking old files.
+       Order per task spec: explicit field > parametric feature history > assembly
+       constraints > legacy 2D drawing. */
+    function migrateDocumentType(data) {
+        const explicit = normalizeDocumentType(data && (data.documentType !== undefined ? data.documentType : data.type));
+        if (explicit) return explicit;
+        const part = data && data.part;
+        if (part && Array.isArray(part.features) && part.features.length) return 'part';
+        const spatial = data && data.production && data.production.spatial;
+        if (spatial && Array.isArray(spatial.constraints) && spatial.constraints.length) return 'assembly';
+        return 'drawing2d';
+    }
     function validate(data, definition = false) {
-        if (!data || typeof data !== 'object' || data.format !== 'kestrel-cad' || ![1, 2, 3].includes(data.version))
-            throw Error('This is not a supported Kestrel CAD project (version 1, 2 or 3).');
+        if (!data || typeof data !== 'object' || data.format !== 'kestrel-cad' || ![1, 2, 3, 4].includes(data.version))
+            throw Error('This is not a supported Kestrel CAD project (version 1, 2, 3 or 4).');
         if (data.part != null) {
             const part = data.part;
             if (!part || typeof part !== 'object' || part.version !== 1 || !Array.isArray(part.features)
@@ -131,7 +150,7 @@
         return data;
     }
     class Drawing {
-        constructor(name = 'Untitled') { this.id = uid('doc'); this.name = name; this.entities = []; this.layers = defaultLayers(); this.units = 'mm'; this.currentLayer = 'architecture'; this.selection = new Set(); this.revision = 0; this.undoStack = []; this.redoStack = []; this.dirty = false; this.camera = null; this.sourceDocument = null; this.part = null; this.onChange = () => { }; this.cache = new WeakMap(); this.reindex(); }
+        constructor(name = 'Untitled') { this.id = uid('doc'); this.name = name; this.type = DEFAULT_DOCUMENT_TYPE; this.entities = []; this.layers = defaultLayers(); this.units = 'mm'; this.currentLayer = 'architecture'; this.selection = new Set(); this.revision = 0; this.undoStack = []; this.redoStack = []; this.timelineIndex = null; this.dirty = false; this.camera = null; this.sourceDocument = null; this.part = null; this.onChange = () => { }; this.cache = new WeakMap(); this.reindex(); }
         reindex() { if (K.Production) K.Production.bind(this); this.byId = new Map(this.entities.map(e => [e.id, e])); this.layerMap = new Map(this.layers.map(l => [l.id, l])); if (!this.layerMap.has(this.currentLayer))
             this.currentLayer = this.layers[0].id; this.selection = new Set([...this.selection].filter(id => this.byId.has(id))); }
         layer(e) { return this.layerMap.get(typeof e === 'string' ? e : e.layer) || this.layers[0]; }
@@ -157,9 +176,9 @@
             g = K.Geo.geometry(e, .25);
             this.cache.set(e, g);
         } return g; }
-        serialize(options = {}) { return { ...(options.includeSource !== false && this.sourceDocument ? { sourceDocument: this.sourceDocument } : {}), format: 'kestrel-cad', version: 3, production: K.clone(this.production || K.Production?.defaults() || null), ...(this.part ? { part: clone(this.part) } : {}), name: this.name, units: this.units, currentLayer: this.currentLayer, layers: clone(this.layers), entities: clone(this.entities), camera: this.camera }; }
+        serialize(options = {}) { return { ...(options.includeSource !== false && this.sourceDocument ? { sourceDocument: this.sourceDocument } : {}), format: 'kestrel-cad', version: 4, documentType: this.type || DEFAULT_DOCUMENT_TYPE, production: K.clone(this.production || K.Production?.defaults() || null), ...(this.part ? { part: clone(this.part) } : {}), name: this.name, units: this.units, currentLayer: this.currentLayer, layers: clone(this.layers), entities: clone(this.entities), camera: this.camera }; }
         snapshot() { return JSON.stringify(this.serialize({ includeSource: false })); }
-        apply(data, options = {}) { const { sourceDocument, ...drawingData } = data; if (sourceDocument) { if (!K.SourceDocument) throw Error('Source archive support is not loaded.'); K.SourceDocument.validate(sourceDocument); } const d = validate(clone(drawingData)); if (sourceDocument || !options.retainSource) this.sourceDocument = sourceDocument || null; delete this.constraintReport; delete this.spatialReport; this.part = d.part || null; this.production = d.production || K.Production?.defaults() || null; this.name = d.name || 'Untitled'; this.units = d.units; this.entities = d.entities; this.layers = d.layers; this.currentLayer = d.currentLayer || this.layers[0].id; this.camera = d.camera; this.cache = new WeakMap(); this.reindex(); K.Fields?.refresh(this); }
+        apply(data, options = {}) { const { sourceDocument, ...drawingData } = data; if (sourceDocument) { if (!K.SourceDocument) throw Error('Source archive support is not loaded.'); K.SourceDocument.validate(sourceDocument); } const d = validate(clone(drawingData)); if (sourceDocument || !options.retainSource) this.sourceDocument = sourceDocument || null; delete this.constraintReport; delete this.spatialReport; this.part = d.part || null; this.production = d.production || K.Production?.defaults() || null; this.name = d.name || 'Untitled'; this.units = d.units; this.entities = d.entities; this.layers = d.layers; this.currentLayer = d.currentLayer || this.layers[0].id; this.camera = d.camera; this.type = migrateDocumentType(drawingData); this.cache = new WeakMap(); this.reindex(); K.Fields?.refresh(this); }
         transaction(label, fn) { const before = this.snapshot(); try {
             fn();
             this.reindex();
@@ -249,4 +268,6 @@
     K.Drawing = Drawing;
     K.SpatialIndex = SpatialIndex;
     K.validateProject = validate;
+    K.DocumentTypes = { list: DOCUMENT_TYPES.slice(), default: DEFAULT_DOCUMENT_TYPE, normalize: normalizeDocumentType, migrate: migrateDocumentType };
+    Drawing.DOCUMENT_TYPES = DOCUMENT_TYPES.slice();
 })(typeof window !== 'undefined' ? window : globalThis);

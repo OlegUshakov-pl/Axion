@@ -1,4 +1,4 @@
-/* Run: node tests/part-persistence.test.js — .kcad version 3 part round trip. */
+/* Run: node tests/part-persistence.test.js — .kcad version 4 part round trip. */
 'use strict';
 const assert=require('node:assert/strict');
 for(const file of ['math','geometry','model','csg','exchange','production','constraints','part-document','part-sketches'])require('../src/'+file+'.js');
@@ -10,7 +10,7 @@ test('a part document survives a native project save and open',()=>{
     sketches:[{id:'sk1',name:'Profile',plane:{type:'xy'},entities:[],constraints:[],projected:[]}],
     features:[{id:'f1',type:'extrude',params:{sketch:'sk1',profile:0,vector:[0,0,10]}}]}).serialize();
   const data=doc.serialize();
-  assert.equal(data.version,3);
+  assert.equal(data.version,4);
   assert.deepEqual(data.part,part);
   const reopened=K.Drawing.from(JSON.parse(JSON.stringify(data)));
   assert.deepEqual(reopened.part,part);
@@ -22,7 +22,7 @@ test('version 2 projects still open with no part',()=>{
   legacy.version=2;delete legacy.part;
   const reopened=K.Drawing.from(legacy);
   assert.equal(reopened.part,null);
-  assert.equal(reopened.serialize().version,3);
+  assert.equal(reopened.serialize().version,4);
 });
 
 test('malformed part records are rejected on load',()=>{

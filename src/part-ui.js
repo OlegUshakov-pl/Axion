@@ -420,7 +420,9 @@
             if (!commands.some(c => c[0] === id)) return run.call(this, id, ...args);
             this.cancel(false);
             if (id === 'part-new') {
-                this.doc.part = new K.PartDocument({ name: this.doc.name }).serialize();
+                this.doc.part = new K.PartDocument({ name: this.doc.name, origin: { origin: [0, 0, 0], visible: { planes: true, axes: true, center: true } } }).serialize();
+                /* Task 1 — a parametric part is a Part document. */
+                if (this.doc.type !== 'part') { this.doc.type = 'part'; if (this.setRibbonWorkspace) this.setRibbonWorkspace('MODEL'); }
                 this.part = null; this.partDoc = null; this.partBodyIds = [];
                 this.ensurePart(); await this.partRebuild(); this.toast('Parametric part started.'); return;
             }

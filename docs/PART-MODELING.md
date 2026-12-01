@@ -86,3 +86,7 @@ local kernel.
   unchanged apart from the existing first-item-OK rule while a tool runs.
 - InventCraft (MIT) ideas for naming, prefix caching and failure containment are
   credited in `THIRD-PARTY-NOTICES.md`.
+
+## Document types (.kcad v4)
+
+A Part is a document type (doc.type === 'part'), created with File > New > Part (Ctrl+N,P). .kcad **version 4** stores documentType; version 1/2/3 files open with migration (feature history → part, assembly constraints → ssembly, else drawing2d). A part always has an Origin (see below) and an empty feature timeline at creation.

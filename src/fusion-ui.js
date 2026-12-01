@@ -90,7 +90,16 @@
         { name: 'LAYERS', custom: 'layers' }
     ];
 
-    U.tabOrder = ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'DRAFTING', 'ASSEMBLY', 'UTILITIES'];
+    /* ANNOTATE tab (Task 1: Drawing ribbon = DRAFTING + ANNOTATE + UTILITIES).
+       Reuses the legacy Annotate groups; commands are never removed. */
+    U.groups.ANNOTATE = rename([...take('Annotate')], {
+        'Dimensions': 'DIMENSIONS', 'Text': 'TEXT', 'Patterns': 'CREATE',
+        'Layer & style': 'LAYERS', 'Output': 'INSERT'
+    });
+    if (!U.groups.ANNOTATE.length) U.groups.ANNOTATE = rename([...take('DRAFTING', ['ANNOTATE', 'DIMENSIONS'])], {});
+    if (!U.groups.ANNOTATE.length) U.groups.ANNOTATE = [{ name: 'ANNOTATE', columns: [['dimension', 'dim-vertical', 'dim-horizontal'], ['dim-angular', 'dim-radius', 'dim-diameter'], ['text', 'centerline', 'centermark']] }];
+
+    U.tabOrder = ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'DRAFTING', 'ANNOTATE', 'ASSEMBLY', 'UTILITIES'];
 
     // Safety net: no legacy command disappears from the visible workspace.
     const visible = new Set([...U.tabOrder, 'FINISH SKETCH'].flatMap(tab => U.groups[tab] || []).flatMap(g => [...(g.large || []), ...(g.columns || []).flat()]));

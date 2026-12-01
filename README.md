@@ -151,6 +151,14 @@ The **Assembly** ribbon adds world-XYZ geometric and dimensional constraints and
 
 Baseline 3D tools produce **polygon meshes** (primitives, extrude/revolve, BSP mesh booleans, sections), not exact analytic models — check exported parts independently before manufacturing.
 
+## Limits
+
+- **Document types (Task 1):** every document has doc.type: part, ssembly, drawing, or drawing2d (legacy). File > New > Part (Ctrl+N,P) / Assembly / Drawing / 2D Drawing (legacy). Each document keeps its own undo-stack, camera and timeline; switching tabs does not lose them. The ribbon depends on document type; unavailable buttons are disabled with a Недоступно в <Type> tooltip, never removed. Legacy NEW / PARTNEW commands are unchanged.
+- **.kcad:** writes **version 4** with documentType; version 1, 2, 3 files still open and are migrated (feature history → part, assembly constraints → ssembly, otherwise drawing2d). Unknown fields are ignored; unknown documentType falls back safely. Native (non-part) documents carry no part.
+- **Undo:** per-document, 80 snapshots / 32 MB, not persisted. Parametric parts additionally expose feature-list history and End of part.
+- **Camera:** one active viewport camera; per-document snapshot saved/restored on tab switch and in .kcad.
+- **No frameworks / no CDN; WebGPU + Canvas fallback renderer is unchanged.**
+
 ## Tests and build
 
 ```sh

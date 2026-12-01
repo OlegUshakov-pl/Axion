@@ -149,3 +149,13 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 #modal.docked #modal-footer{padding:10px 16px}
  
 #modal.docked{z-index:70}
+
+
+/* Task 1 - File > New submenu, document type label, disabled buttons */
+.menu-submenu-parent { position: relative; display: flex; align-items: center; gap: 6px; cursor: default; }
+.menu-submenu-parent .submenu-arrow { margin-left: auto; opacity: .6; }
+.menu-submenu { display: none; position: absolute; left: 100%; top: 0; min-width: 200px; background: var(--panel, #1e2329); border: 1px solid var(--border, #2a3138); border-radius: 6px; padding: 4px; z-index: 1000; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.menu-submenu-parent.has-submenu:hover > .menu-submenu, .menu-submenu-parent.has-submenu.open > .menu-submenu { display: block; }
+.doc-type { opacity: .6; font-weight: 400; font-size: .85em; }
+.dirty-mark { color: #e0a23a; font-weight: 700; }
+.doc-type-blocked, button[disabled].doc-type-blocked { opacity: .45; cursor: not-allowed; }
