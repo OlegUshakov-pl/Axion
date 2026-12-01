@@ -1100,6 +1100,18 @@
                 this.invalidate();
                 return;
             }
+            if (id === 'insert-component') {
+                this._insertComponent();
+                return;
+            }
+            if (id === 'set-ground') {
+                this._setGround();
+                return;
+            }
+            if (id === 'mass-properties') {
+                this._computeMassProperties();
+                return;
+            }
             if (['wireframe', 'shaded-edges', 'shaded', 'xray'].includes(id)) {
                 this.setStyle(id);
                 return;
@@ -2950,6 +2962,80 @@
             }
             // TODO: Re-create views from the current solid
             this.log('View', 'Update View triggered (placeholder)');
+        }
+
+        // ---- Assembly component operations ----
+        _insertComponent() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            // Prompt user to select a part document and a base point
+            // For now, use the part from the current doc if it's a part document
+            if (!doc.part) return this.log('Assembly', 'No part document open; create a part first');
+            // Get the part's solid
+            const solid = doc.part.result?.bodies?.[0]?.solid;
+            if (!solid) return this.log('Assembly', 'No native solid in part document');
+            // Create an INSERT entity for the component
+            const layer = doc.layers.find(l => l.name === '0') || doc.layers[0];
+            const insertId = K.uid('component-');
+            const transform = doc.camera ? doc.camera.serialize() : M.identity();
+            const insert = {
+                type: 'INSERT',
+                name: doc.part.name || 'Part',
+                partNumber: doc.part.partNumber || '',
+                material: doc.part.material || '',
+                description: doc.part.description || '',
+                layer: layer.id,
+                color: layer.color,
+                solid: solid,
+                transform: transform,
+                metadata: {
+                    partId: doc.part.id,
+                    isComponent: true
+                }
+            };
+            doc.addGeometry(insert);
+            doc.selection = new Set([insertId]);
+            this.log('Assembly', `Component inserted: ${insert.name}`);
+            this.invalidate();
+        }
+
+        _setGround() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            // Mark the first component as ground (fixed)
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length === 0) return this.log('Assembly', 'No components found');
+            if (doc.groundComponentId === components[0].id) {
+                doc.groundComponentId = null;
+                this.log('Assembly', 'Ground released');
+            } else {
+                doc.groundComponentId = components[0].id;
+                this.log('Assembly', `Ground set on ${components[0].name}`);
+            }
+            this.invalidate();
+        }
+
+        _computeMassProperties() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            if (!doc.part) return this.log('Assembly', 'No part document open');
+            // Compute total mass from all components
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length === 0) return this.log('Assembly', 'No components found');
+            let totalMass = 0;
+            let totalVolume = 0;
+            for (const comp of components) {
+                // Get the part's solid and compute volume
+                const partSolid = doc.part.result?.bodies?.[0]?.solid;
+                if (partSolid) {
+                    totalVolume += partSolid.volume || 0;
+                }
+            }
+            // Assume density of 1 if not specified in part parameters
+            const density = 1; // TODO: read from part parameters
+            totalMass = totalVolume * density;
+            this.log('Assembly', `Mass properties: ${components.length} components, total volume: ${totalVolume.toFixed(3)}, mass: ${totalMass.toFixed(3)}`);
+            this.invalidate();
         }
 
         angularPointsFromLines(id1, id2, pick1, pick2) {
