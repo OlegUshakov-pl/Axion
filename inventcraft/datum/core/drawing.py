@@ -1,0 +1,2536 @@
+"""The drawing document: sheets, views and annotations.
+
+A drawing never holds geometry of its own.  It references parts and
+assemblies by path and generates lines from them, so changing a model
+changes every drawing of it.  What it *does* hold is the result of that
+generation, cached, so a drawing opens and prints without loading a single
+model - and a hash of each referenced file, so it knows when the cache has
+gone stale and says so rather than quietly printing yesterday's part.
+
+The shape of the file:
+
+    header      format version, units, standard
+    properties  title, author, revision, and whatever else is wanted
+    styles      how lines, text and dimensions look
+    resources   borders, title blocks and sheet formats, defined once
+    sheets[]    each with a border, a title block, views and annotations
+
+Resources are defined once and placed on many sheets: edit the definition
+and every sheet using it follows.  That is the whole reason they are not
+just fields on the sheet.
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import math
+import os
+import time
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from . import bom, fileformat, hlr, prefs
+from .rules import RuleSet
+from .fileformat import ComponentRef
+from .naming import ShapeRef
+from .params import ParameterTable
+
+FORMAT_VERSION = 1
+
+# --------------------------------------------------------------- sheet sizes
+
+# width x height in millimetres, the long side first: a sheet is landscape
+# unless it is asked to be otherwise.
+SHEET_SIZES: Dict[str, Tuple[float, float]] = {
+    "A0": (1189.0, 841.0),
+    "A1": (841.0, 594.0),
+    "A2": (594.0, 420.0),
+    "A3": (420.0, 297.0),
+    "A4": (297.0, 210.0),
+    "Letter": (279.4, 215.9),
+    "Legal": (355.6, 215.9),
+    "Tabloid": (431.8, 279.4),
+    "ANSI C": (558.8, 431.8),
+    "ANSI D": (863.6, 558.8),
+    "ANSI E": (1117.6, 863.6),
+}
+SHEET_ORDER = ("A4", "A3", "A2", "A1", "A0", "Letter", "Legal", "Tabloid",
+               "ANSI C", "ANSI D", "ANSI E")
+
+LANDSCAPE = "landscape"
+PORTRAIT = "portrait"
+
+FIRST_ANGLE = "first"
+THIRD_ANGLE = "third"
+STANDARDS = {"ISO": FIRST_ANGLE, "ANSI": THIRD_ANGLE}
+
+# Scales offered in the view dialog.  Drawings are read at a glance, and a
+# scale nobody recognises makes that harder, so these are the usual ones.
+SCALES = (10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01)
+
+
+def scale_text(value: float) -> str:
+    """A scale the way it is written on a drawing: 1:2, not 0.5."""
+    if value <= 0:
+        return "1:1"
+    if abs(value - round(value)) < 1e-9 and value >= 1.0:
+        return "%d:1" % round(value)
+    inverse = 1.0 / value
+    if abs(inverse - round(inverse)) < 1e-6:
+        return "1:%d" % round(inverse)
+    return "%.3g:1" % value
+
+
+def fit_scale(available_w: float, available_h: float,
+              model_w: float, model_h: float,
+              fraction: float = 1.0) -> float:
+    """The largest standard scale at which something this size still fits.
+
+    Drawings are read at a glance and an odd scale makes that harder, so
+    this picks from the scales people recognise rather than working out the
+    exact ratio that would just fit.
+    """
+    if model_w <= 1e-9 or model_h <= 1e-9:
+        return 1.0
+    room_w = max(1e-6, available_w * fraction)
+    room_h = max(1e-6, available_h * fraction)
+    for scale in SCALES:
+        if model_w * scale <= room_w and model_h * scale <= room_h:
+            return scale
+    return SCALES[-1]
+
+
+# a view's label and scale sit under it, and want their own room
+LABEL_ROOM = 11.0
+VIEW_GAP = 16.0
+
+
+def three_view_layout(frame: Sequence[float], span: Sequence[float],
+                      reserve: Sequence[float] = (0.0, 0.0),
+                      gap: float = VIEW_GAP) -> Dict[str, Any]:
+    """Where to put a base view and its two projections, and at what scale.
+
+    The classic arrangement: the base view top left, one projection under
+    it and one beside it, with the isometric in the corner the other two
+    leave empty.  ``span`` is the model's own size along x, y and z, and
+    ``reserve`` is room that must be left clear at the bottom right - the
+    title block, usually.
+
+    Returned in sheet millimetres, as the centre of each view.
+    """
+    x0, y0, x1, y1 = [float(c) for c in frame[:4]]
+    sx, sy, sz = [max(float(c), 1e-6) for c in span[:3]]
+    room_w = (x1 - x0)
+    room_h = (y1 - y0)
+
+    # the block of three views, before scaling
+    raw_w = sx + sy
+    raw_h = sy + sz
+    scale = fit_scale(room_w - gap - 6.0,
+                      room_h - gap - LABEL_ROOM * 2 - 6.0,
+                      raw_w, raw_h, fraction=0.92)
+
+    width = sx * scale + gap + sy * scale
+    height = sy * scale + gap + LABEL_ROOM + sz * scale
+
+    # sit the block in the space the title block does not want
+    left = x0 + max(6.0, (room_w - float(reserve[0]) - width) / 2.0)
+    bottom = y0 + max(float(reserve[1]) + 6.0,
+                      (room_h - height) / 2.0) + LABEL_ROOM
+
+    base_cx = left + sx * scale / 2.0
+    base_cy = bottom + sz * scale + gap + LABEL_ROOM + sy * scale / 2.0
+    below_cy = bottom + sz * scale / 2.0
+    side_cx = left + sx * scale + gap + sy * scale / 2.0
+
+    # The isometric goes in the corner the orthographic views leave, and
+    # that corner is only as wide as the side view.  At the main scale it
+    # would spill across them, so it takes the next standard scale down -
+    # which is what anyone laying this out by hand would do.
+    iso_room = min(sy * scale, sz * scale + gap + sy * scale)
+    iso_scale = fit_scale(sy * scale + gap, iso_room,
+                          (sx + sy) * 0.72, (sy + sz) * 0.72, fraction=1.0)
+
+    return {
+        "scale": scale,
+        "iso_scale": min(scale, max(iso_scale, SCALES[-1])),
+        "base": (base_cx, base_cy),
+        "below": (base_cx, below_cy),
+        "side": (side_cx, base_cy),
+        "iso": (side_cx, below_cy),
+    }
+
+
+def projected_spot(base: Sequence[float], size: Sequence[float],
+                   point: Sequence[float]) -> Optional[Tuple[float, float]]:
+    """Where a projected view goes for a cursor here, the way Inventor does.
+
+    ``base`` is the parent view's centre and ``size`` how big it is on the
+    sheet.  Level with it, off to one side, the cursor asks for a side
+    view, put exactly level so it stays one; in line with it, above or
+    below, a top or bottom view, put exactly in line; off a corner, an
+    isometric, left where the cursor is.  Over the parent itself there is
+    nothing to place.
+    """
+    bx, by = float(base[0]), float(base[1])
+    beside = abs(point[0] - bx) > size[0] / 2.0
+    above = abs(point[1] - by) > size[1] / 2.0
+    if beside and above:
+        return (float(point[0]), float(point[1]))
+    if beside:
+        return (float(point[0]), by)
+    if above:
+        return (bx, float(point[1]))
+    return None
+
+
+def parse_scale(text: str) -> Optional[float]:
+    """A scale typed the way a drawing writes it, 1:2 or 2:1, or as 0.5."""
+    text = str(text).strip().replace(" ", "")
+    try:
+        if ":" in text:
+            left, right = text.split(":", 1)
+            value = float(left) / float(right)
+        else:
+            value = float(text)
+    except (ValueError, ZeroDivisionError):
+        return None
+    return value if value > 0 else None
+
+
+def sheet_extent(size: str, orientation: str,
+                 custom: Optional[Sequence[float]] = None
+                 ) -> Tuple[float, float]:
+    """The paper, in millimetres."""
+    if size == "Custom" and custom and len(custom) >= 2:
+        width, height = float(custom[0]), float(custom[1])
+    else:
+        width, height = SHEET_SIZES.get(size, SHEET_SIZES["A3"])
+    if orientation == PORTRAIT:
+        width, height = height, width
+    return (width, height)
+
+
+# ------------------------------------------------------------------ styles
+
+
+@dataclass
+class Style:
+    """How one kind of line or text is drawn.  Widths are in millimetres."""
+
+    name: str = "Default"
+    line_width: float = 0.35
+    text_height: float = 3.5
+    arrow_size: float = 3.0
+    colour: str = "#101010"
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"name": self.name, "line_width": self.line_width,
+                "text_height": self.text_height, "arrow_size": self.arrow_size,
+                "colour": self.colour}
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "Style":
+        base = cls()
+        return cls(name=str(d.get("name", base.name)),
+                   line_width=float(d.get("line_width", base.line_width)),
+                   text_height=float(d.get("text_height", base.text_height)),
+                   arrow_size=float(d.get("arrow_size", base.arrow_size)),
+                   colour=str(d.get("colour", base.colour)))
+
+
+def default_styles() -> Dict[str, Style]:
+    """The pen widths an ISO drawing is made of: ISO 128's 0.5 group,
+    wide lines 0.5 for every edge that is seen, silhouettes of curved
+    faces included, and thin lines 0.25 for hidden edges, tangent edges,
+    centre lines, dimensions and hatching.  A drawing saved with its own
+    styles keeps them."""
+    return {
+        "visible": Style("Visible", 0.5, 3.5, 3.0, "#101010"),
+        "hidden": Style("Hidden", 0.25, 3.5, 3.0, "#404040"),
+        "outline": Style("Outline", 0.5, 3.5, 3.0, "#101010"),
+        "smooth": Style("Tangent", 0.25, 3.5, 3.0, "#606060"),
+        "centre": Style("Centre", 0.25, 3.5, 3.0, "#8a2020"),
+        "dimension": Style("Dimension", 0.25, 3.5, 3.0, "#101010"),
+        "text": Style("Text", 0.25, 3.5, 3.0, "#101010"),
+        "border": Style("Border", 0.7, 3.5, 3.0, "#101010"),
+        "section": Style("Section", 0.5, 5.0, 4.0, "#101010"),
+        "hatch": Style("Hatch", 0.25, 3.5, 3.0, "#101010"),
+        "thread": Style("Thread", 0.25, 3.5, 3.0, "#101010"),
+    }
+
+
+# ------------------------------------------------------------------- hatching
+
+
+@dataclass
+class Hatch:
+    """A fill pattern for the faces a section cut through.
+
+    Angles are degrees anticlockwise from the paper's horizontal and spacing
+    is paper millimetres, so a pattern looks the same however the view is
+    scaled - which is the convention, because hatching says what a face is
+    made of, not how big it is.
+    """
+
+    name: str = "Steel"
+    angles: Tuple[float, ...] = (45.0,)
+    spacing: float = 2.5
+    solid: bool = False
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"name": self.name, "angles": list(self.angles),
+                "spacing": self.spacing, "solid": self.solid}
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "Hatch":
+        base = cls()
+        return cls(name=str(d.get("name", base.name)),
+                   angles=tuple(float(a) for a in
+                                d.get("angles", base.angles)) or base.angles,
+                   spacing=max(0.3, float(d.get("spacing", base.spacing))),
+                   solid=bool(d.get("solid", base.solid)))
+
+
+def hatch_patterns() -> Dict[str, Hatch]:
+    """The material patterns ISO 128 part 50 actually asks for.
+
+    Steel is the plain 45 degree run and is the default, because a drawing
+    that does not say otherwise means metal.  The rest exist so a wooden
+    tote and its steel bracket do not read as the same thing on one sheet.
+    """
+    return {
+        "steel": Hatch("Steel", (45.0,), 2.5),
+        "aluminium": Hatch("Aluminium", (45.0,), 1.4),
+        "plastic": Hatch("Plastic", (45.0, 135.0), 3.0),
+        "plywood": Hatch("Plywood", (45.0, 135.0), 2.0),
+        "concrete": Hatch("Concrete", (45.0, 90.0, 135.0), 4.0),
+        "glass": Hatch("Glass", (30.0, 150.0), 3.5),
+        "solid": Hatch("Solid (thin part)", (), 1.0, solid=True),
+        "none": Hatch("None", (), 1.0),
+    }
+
+
+def hatch_variant(pattern: "Hatch", group: int) -> "Hatch":
+    """The pattern one body of a section is hatched with: the first as it
+    is, the next turned square to it, then both again closer, so no two
+    neighbours look alike (ISO 128-50)."""
+    if group <= 0 or pattern.solid:
+        return pattern
+    turn = 90.0 if group % 2 else 0.0
+    closer = 0.6 if (group // 2) % 2 else 1.0
+    return Hatch(name=pattern.name,
+                 angles=tuple((a + turn) % 180.0 for a in pattern.angles),
+                 spacing=pattern.spacing * closer, solid=False)
+
+
+def hatch_segments(lines, pattern: "Hatch"):
+    """Where the hatch lines fall on a projection's cut faces, each body
+    with its own variant of ``pattern``."""
+    groups: Dict[int, List] = {}
+    for line in lines:
+        groups.setdefault(getattr(line, "group", 0), []).append(line.points)
+    variant = _neighbour_colours(groups)
+    out = []
+    for group, loops in sorted(groups.items()):
+        out += hatch_lines(loops, hatch_variant(pattern, variant[group]))
+    return out
+
+
+def _neighbour_colours(groups: Dict[int, List]) -> Dict[int, int]:
+    """A variant for each body, none the same as a body it touches: by
+    their boxes on the paper, greedily, biggest first."""
+    boxes = {}
+    for group, loops in groups.items():
+        xs = [p[0] for loop in loops for p in loop]
+        ys = [p[1] for loop in loops for p in loop]
+        boxes[group] = (min(xs), min(ys), max(xs), max(ys)) if xs \
+            else (0.0, 0.0, 0.0, 0.0)
+    gap = 0.05
+
+    def touch(a, b):
+        return not (a[2] + gap < b[0] or b[2] + gap < a[0]
+                    or a[3] + gap < b[1] or b[3] + gap < a[1])
+
+    order = sorted(groups, key=lambda g: -((boxes[g][2] - boxes[g][0])
+                                           * (boxes[g][3] - boxes[g][1])))
+    out: Dict[int, int] = {}
+    for group in order:
+        taken = {out[other] for other in out
+                 if touch(boxes[group], boxes[other])}
+        out[group] = next(k for k in range(len(groups) + 1)
+                          if k not in taken)
+    return out
+
+
+def hatch_lines(loops: Sequence[Sequence[Tuple[float, float]]],
+                pattern: Hatch
+                ) -> List[Tuple[Tuple[float, float], Tuple[float, float]]]:
+    """Where a pattern's lines fall inside a set of closed loops.
+
+    Worked out here rather than left to the painter so that the screen, the
+    PDF and the DXF are filling the faces with the same lines, not with
+    three approximations of the same idea.
+
+    The loops arrive in the view's own millimetres, one per wire, and a face
+    with a hole in it arrives as two.  Which is inside which is never asked:
+    a hatch line crosses the boundary an even number of times, so the spans
+    between alternate crossings are the inside, and a hole falls out of that
+    for free.  The pattern is anchored on the view's origin, so editing the
+    model does not shuffle the lines about.
+    """
+    if pattern.solid or not pattern.angles:
+        return []
+    edges: List[Tuple[Tuple[float, float], Tuple[float, float]]] = []
+    for loop in loops:
+        points = list(loop)
+        if len(points) < 3:
+            continue
+        if points[0] != points[-1]:
+            points.append(points[0])
+        edges.extend(zip(points, points[1:]))
+    if not edges:
+        return []
+
+    spacing = max(0.3, pattern.spacing)
+    out: List[Tuple[Tuple[float, float], Tuple[float, float]]] = []
+    for angle in pattern.angles:
+        radians = math.radians(angle)
+        dx, dy = math.cos(radians), math.sin(radians)
+        nx, ny = -dy, dx
+        across = [p[0] * nx + p[1] * ny for edge in edges for p in edge]
+        low = math.floor(min(across) / spacing) + 1
+        high = math.ceil(max(across) / spacing)
+        if high - low > 4000:          # a pathological spacing; give up gently
+            continue
+        for step in range(int(low), int(high)):
+            offset = step * spacing
+            hits: List[float] = []
+            for (ax, ay), (bx, by) in edges:
+                sa = ax * nx + ay * ny - offset
+                sb = bx * nx + by * ny - offset
+                # half-open, so a vertex sitting exactly on the line counts
+                # once rather than twice or not at all
+                if (sa <= 0.0 < sb) or (sb <= 0.0 < sa):
+                    t = sa / (sa - sb)
+                    hits.append((ax + (bx - ax) * t) * dx
+                                + (ay + (by - ay) * t) * dy)
+            if len(hits) < 2:
+                continue
+            hits.sort()
+            for i in range(0, len(hits) - 1, 2):
+                start, end = hits[i], hits[i + 1]
+                if end - start < 1e-6:
+                    continue
+                out.append(((nx * offset + dx * start,
+                             ny * offset + dy * start),
+                            (nx * offset + dx * end,
+                             ny * offset + dy * end)))
+    return out
+
+
+HATCH_ORDER = ("steel", "aluminium", "plastic", "plywood", "concrete",
+               "glass", "solid", "none")
+
+# A model saying what it is made of should not need saying twice, so a
+# section looks at the part's Material property before falling back.
+MATERIAL_HATCH = {
+    "steel": "steel", "stainless": "steel", "iron": "steel",
+    "mild steel": "steel", "s235": "steel", "s355": "steel",
+    "aluminium": "aluminium", "aluminum": "aluminium", "alu": "aluminium",
+    "brass": "aluminium", "copper": "aluminium", "bronze": "aluminium",
+    "abs": "plastic", "pla": "plastic", "petg": "plastic", "nylon": "plastic",
+    "plastic": "plastic", "pom": "plastic", "acrylic": "glass",
+    "plywood": "plywood", "birch plywood": "plywood", "wood": "plywood",
+    "mdf": "plywood", "oak": "plywood", "pine": "plywood",
+    "concrete": "concrete", "glass": "glass",
+}
+
+
+def hatch_for_material(material: str) -> str:
+    """Which pattern a material name asks for, or "" if it says nothing."""
+    text = (material or "").strip().lower()
+    if not text:
+        return ""
+    if text in MATERIAL_HATCH:
+        return MATERIAL_HATCH[text]
+    for key, pattern in MATERIAL_HATCH.items():
+        if key in text:
+            return pattern
+    return ""
+
+
+# --------------------------------------------------------------- title block
+
+
+STATIC = "static"
+PROPERTY = "property"
+PROMPTED = "prompted"
+
+# Where {Model.*} comes from is the first base view on the sheet; everything
+# else is the drawing, the sheet or the view asking the question.
+PROPERTY_KEYS = (
+    "Model.Name", "Model.PartNumber", "Model.Material", "Model.Mass",
+    "Model.Volume", "Model.Area", "Model.Units",
+    "Drawing.Title", "Drawing.Author", "Drawing.Revision", "Drawing.Date",
+    "Drawing.Company", "Drawing.FileName",
+    "Sheet.Name", "Sheet.Number", "Sheet.Count", "Sheet.Size",
+    "Sheet.Scale", "Sheet.Standard",
+)
+
+
+@dataclass
+class TextField:
+    """One piece of text in a title block.
+
+    ``kind`` decides where the text comes from: typed in and left alone,
+    resolved from a property every time it is drawn, or asked for once when
+    the block is placed.
+    """
+
+    name: str = ""
+    kind: str = STATIC
+    text: str = ""              # static text, or the property key
+    value: str = ""             # what a prompted field was answered with
+    x: float = 0.0              # millimetres from the block's own origin
+    y: float = 0.0
+    height: float = 3.5
+    bold: bool = False
+    align: str = "left"         # left, centre, right
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"name": self.name, "kind": self.kind, "text": self.text,
+                "value": self.value, "x": self.x, "y": self.y,
+                "height": self.height, "bold": self.bold, "align": self.align}
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "TextField":
+        return cls(name=str(d.get("name", "")), kind=str(d.get("kind", STATIC)),
+                   text=str(d.get("text", "")), value=str(d.get("value", "")),
+                   x=float(d.get("x", 0.0)), y=float(d.get("y", 0.0)),
+                   height=float(d.get("height", 3.5)),
+                   bold=bool(d.get("bold", False)),
+                   align=str(d.get("align", "left")))
+
+
+@dataclass
+class TitleBlock:
+    """A reusable block of lines and fields, anchored to a sheet corner."""
+
+    name: str = "Standard"
+    width: float = 180.0
+    height: float = 46.0
+    # lines within the block, in its own millimetres from the bottom left
+    lines: List[List[float]] = field(default_factory=list)
+    fields: List[TextField] = field(default_factory=list)
+    # A title block edited as a sketch, as Inventor's is: the sketch
+    # itself, laid with its bottom left on 0, 0, lines, arcs, circles and
+    # text and all. When there is one it is what is drawn; the lines and
+    # fields above are the older form, kept for blocks never edited so.
+    sketch: Optional[Dict[str, Any]] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        out = {"name": self.name, "width": self.width, "height": self.height,
+               "lines": [list(v) for v in self.lines],
+               "fields": [f.to_dict() for f in self.fields]}
+        if self.sketch is not None:
+            out["sketch"] = self.sketch
+        return out
+
+    def as_sketch(self, font: str = "Arial", cap_ratio: float = 0.7):
+        """The block as a sketch on the XY plane, to edit in the sketcher:
+        its own sketch, or one made from its lines and fields, their text
+        in the drawing's ``font``. A field is as tall as its capitals and
+        a sketch text as big as its font, of which the capitals are
+        ``cap_ratio``."""
+        from .sketch import Sketch, SketchPlane
+        if self.sketch is not None:
+            return Sketch.from_dict(self.sketch)
+        out = Sketch(SketchPlane(), "Title Block")
+        lines = []
+        for x1, y1, x2, y2 in [line[:4] for line in self.lines]:
+            lines.append(out.add_line((x1, y1), (x2, y2)))
+        constrain_block(out, lines)
+        for item in self.fields:
+            text = ("<%s>" % item.text if item.kind == PROPERTY
+                    else item.value or item.text)
+            if text:
+                tid = out.add_text(item.x, item.y, text,
+                                   size=item.height / max(cap_ratio, 0.1),
+                                   font=font, bold=item.bold)
+                record = out.texts.get(tid)
+                if record is not None and record.point in out.points:
+                    # where each field sits is part of the block's
+                    # layout, held as the lines are
+                    out.add_constraint("fix", points=[record.point])
+        return out
+
+    def take_sketch(self, sketch) -> None:
+        """A sketch edited in the sketcher, made the block: moved so its
+        bottom left is on 0, 0, which puts its bottom right corner on the
+        border's when it is drawn, and measured."""
+        xs, ys = [], []
+        for eid, entity in sketch.entities.items():
+            if entity.construction:
+                continue
+            for x, y in sketch.entity_polyline(eid, 32):
+                xs.append(x)
+                ys.append(y)
+        for record in sketch.texts.values():
+            point = sketch.points.get(record.point)
+            if point is not None:
+                xs.append(point.x)
+                ys.append(point.y)
+        if not xs:
+            self.sketch, self.width, self.height = sketch.to_dict(), 0.0, 0.0
+            return
+        x0, y0 = min(xs), min(ys)
+        for point in sketch.points.values():
+            point.x -= x0
+            point.y -= y0
+        self.width, self.height = max(xs) - x0, max(ys) - y0
+        self.sketch = sketch.to_dict()
+        self.lines, self.fields = [], []
+
+    def drawn(self):
+        """What a sketch block draws, in its own millimetres: the pieces of
+        every line and curve, and every text as (x, y, size, text, bold,
+        italic, font)."""
+        from .sketch import Sketch
+        sketch = Sketch.from_dict(self.sketch)
+        pieces = []
+        for eid, entity in sketch.entities.items():
+            if entity.construction:
+                continue
+            points = sketch.entity_polyline(eid, 48)
+            pieces.extend((a[0], a[1], b[0], b[1])
+                          for a, b in zip(points, points[1:]))
+        texts = []
+        for record in sketch.texts.values():
+            point = sketch.points.get(record.point)
+            if point is not None:
+                texts.append((point.x, point.y, record.size, record.text,
+                               record.bold, record.italic, record.font))
+        return pieces, texts
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "TitleBlock":
+        return cls(name=str(d.get("name", "Standard")),
+                   width=float(d.get("width", 180.0)),
+                   height=float(d.get("height", 46.0)),
+                   lines=[[float(v) for v in line]
+                          for line in d.get("lines", []) if len(line) >= 4],
+                   fields=[TextField.from_dict(f)
+                           for f in d.get("fields", [])],
+                   sketch=(d.get("sketch")
+                           if isinstance(d.get("sketch"), dict) else None))
+
+
+def constrain_block(sketch, lines) -> None:
+    """A title block's lines, held as Inventor's title block sketch is
+    when it is edited: each one horizontal or vertical, every end that
+    lands on another line kept on it, the bottom left corner grounded,
+    and a dimension for the whole width and height and for where every
+    inner line is, so the sketch is fully constrained and its sizes are
+    there to change."""
+    tol = 1e-6
+    horizontal, vertical = [], []
+    for eid in lines:
+        a, b = [sketch.points[p] for p in sketch.entities[eid].points]
+        if abs(a.y - b.y) < tol:
+            sketch.add_constraint("horizontal", entities=[eid])
+            horizontal.append(eid)
+        elif abs(a.x - b.x) < tol:
+            sketch.add_constraint("vertical", entities=[eid])
+            vertical.append(eid)
+    if not sketch.points:
+        return
+    origin = min(sketch.points, key=lambda pid: (sketch.points[pid].x
+                                                + sketch.points[pid].y))
+    sketch.add_constraint("fix", points=[origin])
+    o = sketch.points[origin]
+
+    def on_line(pid, eid) -> bool:
+        p = sketch.points[pid]
+        a, b = [sketch.points[q] for q in sketch.entities[eid].points]
+        if pid in sketch.entities[eid].points:
+            return False
+        if abs(a.y - b.y) < tol:
+            return abs(p.y - a.y) < tol and min(a.x, b.x) - tol <= p.x \
+                <= max(a.x, b.x) + tol
+        return abs(p.x - a.x) < tol and min(a.y, b.y) - tol <= p.y \
+            <= max(a.y, b.y) + tol
+
+    held = set()
+    for eid in lines:
+        for pid in sketch.entities[eid].points:
+            if pid in held or pid == origin:
+                continue
+            for other in lines:
+                if other != eid and on_line(pid, other):
+                    sketch.add_constraint("point_on", points=[pid],
+                                          entities=[other])
+                    held.add(pid)
+                    break
+    # each dimension from the grounded corner, stacked off the block as
+    # baseline dimensions are: across below it, up the page left of it
+    xs, ys = {}, {}
+    for eid in vertical:
+        pid = min(sketch.entities[eid].points,
+                  key=lambda q: sketch.points[q].y)
+        x = round(sketch.points[pid].x - o.x, 6)
+        if abs(x) >= tol and x not in xs:
+            xs[x] = pid
+    for eid in horizontal:
+        pid = min(sketch.entities[eid].points,
+                  key=lambda q: sketch.points[q].x)
+        y = round(sketch.points[pid].y - o.y, 6)
+        if abs(y) >= tol and y not in ys:
+            ys[y] = pid
+    top = max(p.y for p in sketch.points.values())
+    for step, x in enumerate(sorted(xs)):
+        cid = sketch.add_constraint("distance_x", points=[origin, xs[x]],
+                                    value=abs(x))
+        # above the block, where the sheet has room: the block sits on the
+        # border's bottom edge, and below it is off the paper
+        # the label sits off the middle of the two points it measures
+        middle = (o.y + sketch.points[xs[x]].y) / 2.0
+        sketch.constraints[cid].label_offset = (
+            0.0, top + 6.0 + 5.0 * step - middle)
+    for step, y in enumerate(sorted(ys)):
+        cid = sketch.add_constraint("distance_y", points=[origin, ys[y]],
+                                    value=abs(y))
+        middle = (o.x + sketch.points[ys[y]].x) / 2.0
+        sketch.constraints[cid].label_offset = (
+            o.x - 6.0 - 5.0 * step - middle, 0.0)
+
+
+def standard_title_block() -> TitleBlock:
+    """The block the shipped templates use: ISO-ish, and readable."""
+    w, h = 180.0, 46.0
+    block = TitleBlock(name="Standard", width=w, height=h)
+    block.lines = [
+        [0.0, 0.0, w, 0.0], [0.0, h, w, h],
+        [0.0, 0.0, 0.0, h], [w, 0.0, w, h],
+        [0.0, 30.0, w, 30.0],          # above: title, below: the details
+        [0.0, 15.0, w, 15.0],
+        [110.0, 30.0, 110.0, h],       # the drawn-by box
+        [45.0, 0.0, 45.0, 30.0],
+        [90.0, 0.0, 90.0, 30.0],
+        [135.0, 0.0, 135.0, 30.0],
+    ]
+    small = 2.5
+    block.fields = [
+        TextField("title", PROPERTY, "Drawing.Title", x=4.0, y=36.0,
+                  height=6.0, bold=True),
+        TextField("company", PROPERTY, "Drawing.Company", x=114.0, y=38.0,
+                  height=3.5, bold=True),
+        TextField("drawn_label", STATIC, "DRAWN", x=114.0, y=32.5,
+                  height=small),
+        TextField("author", PROPERTY, "Drawing.Author", x=134.0, y=32.5,
+                  height=small),
+
+        TextField("material_label", STATIC, "MATERIAL", x=2.0, y=25.0,
+                  height=small),
+        TextField("material", PROPERTY, "Model.Material", x=2.0, y=18.0),
+        TextField("mass_label", STATIC, "MASS", x=47.0, y=25.0, height=small),
+        TextField("mass", PROPERTY, "Model.Mass", x=47.0, y=18.0),
+        TextField("scale_label", STATIC, "SCALE", x=92.0, y=25.0,
+                  height=small),
+        TextField("scale", PROPERTY, "Sheet.Scale", x=92.0, y=18.0),
+        TextField("sheet_label", STATIC, "SHEET", x=137.0, y=25.0,
+                  height=small),
+        TextField("sheet", PROPERTY, "Sheet.Number", x=137.0, y=18.0),
+
+        TextField("part_label", STATIC, "PART NUMBER", x=2.0, y=10.0,
+                  height=small),
+        TextField("part", PROPERTY, "Model.PartNumber", x=2.0, y=3.0,
+                  height=5.0, bold=True),
+        TextField("rev_label", STATIC, "REV", x=137.0, y=10.0, height=small),
+        TextField("revision", PROPERTY, "Drawing.Revision", x=137.0, y=3.0,
+                  height=5.0, bold=True),
+        TextField("size_label", STATIC, "SIZE", x=92.0, y=10.0, height=small),
+        TextField("size", PROPERTY, "Sheet.Size", x=92.0, y=3.0),
+        TextField("date_label", STATIC, "DATE", x=47.0, y=10.0, height=small),
+        TextField("date", PROPERTY, "Drawing.Date", x=47.0, y=3.0),
+    ]
+    return block
+
+
+@dataclass
+class Border:
+    """The frame round a sheet, with zone letters and numbers up the edges."""
+
+    name: str = "Standard"
+    margin: float = 10.0
+    left_margin: float = 20.0       # room for a filing punch
+    zones: bool = True
+    zone_size: float = 6.0
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"name": self.name, "margin": self.margin,
+                "left_margin": self.left_margin, "zones": self.zones,
+                "zone_size": self.zone_size}
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "Border":
+        base = cls()
+        return cls(name=str(d.get("name", base.name)),
+                   margin=float(d.get("margin", base.margin)),
+                   left_margin=float(d.get("left_margin", base.left_margin)),
+                   zones=bool(d.get("zones", base.zones)),
+                   zone_size=float(d.get("zone_size", base.zone_size)))
+
+    def frame(self, width: float, height: float
+              ) -> Tuple[float, float, float, float]:
+        """The rectangle the drawing lives inside, on a sheet this size."""
+        return (self.left_margin, self.margin,
+                width - self.margin, height - self.margin)
+
+
+# ------------------------------------------------------------------- views
+
+BASE = "base"
+PROJECTED = "projected"
+SECTION = "section"
+DETAIL = "detail"
+AUXILIARY = "auxiliary"
+
+VIEW_LABELS = {BASE: "Base View", PROJECTED: "Projected View",
+               SECTION: "Section View", DETAIL: "Detail View",
+               AUXILIARY: "Auxiliary View"}
+
+# display styles
+VISIBLE_ONLY = "visible"
+WITH_HIDDEN = "hidden"
+# visible lines over flat greys, three tones by how each face meets the
+# light: the look of a printed instruction sheet
+SHADED = "shaded"
+DISPLAY_LABELS = {VISIBLE_ONLY: "Visible lines only",
+                  WITH_HIDDEN: "Hidden lines shown",
+                  SHADED: "Shaded line art"}
+
+
+@dataclass
+class View:
+    """One view on a sheet.
+
+    A base view names a model; every other kind takes its geometry from a
+    parent and differs in how it is derived - turned ninety degrees, cut
+    open, or enlarged.
+    """
+
+    id: int = 0
+    kind: str = BASE
+    name: str = ""
+    parent: int = 0
+    ref: ComponentRef = field(default_factory=ComponentRef)
+
+    x: float = 0.0              # centre, in sheet millimetres
+    y: float = 0.0
+    scale: float = 0.0          # 0 means "whatever the parent uses"
+    orientation: str = "front"
+    direction: List[float] = field(default_factory=list)   # custom, if given
+    up: List[float] = field(default_factory=list)
+    display: str = ""           # "" means inherit
+    label_visible: bool = True
+    scale_visible: bool = False
+
+    # section and detail
+    letter: str = ""
+    cut: List[float] = field(default_factory=list)      # x1,y1,x2,y2 on parent
+    centre: List[float] = field(default_factory=list)   # detail centre
+    radius: float = 25.0
+    depth: float = 0.0          # how far behind the cut line to look
+    hatch: bool = True          # fill the faces the cut passed through
+    hatch_pattern: str = ""     # "" asks the model's material
+    # a sheet metal part's base view as its flat pattern, bend lines and all
+    flat: bool = False
+    # where a fillet meets a face, a thin line, as Inventor's Tangent Edges
+    tangents: bool = True
+    # Inventor's Break: bands taken out of a long view, each [axis, from,
+    # to], axis 0 across the page and 1 up it, in the view's own
+    # unbroken millimetres.  Only the drawing is shortened: everything is
+    # kept and measured unbroken, so a dimension across a break reads true.
+    breaks: List[List[float]] = field(default_factory=list)
+    # Inventor's Break Out: an outline drawn on the view, in its own
+    # millimetres, and how deep behind the front of the part the material
+    # inside it is taken away to show what is in there
+    breakout: List[List[float]] = field(default_factory=list)
+    breakout_depth: float = 0.0
+    # a section only as wide as the line drawn for it, not the whole part
+    bounded: bool = False
+    # Crop: the corners of a rectangle on the view, in its own unbroken
+    # millimetres; only what is inside it is drawn
+    crop: List[float] = field(default_factory=list)
+    # an assembly's base view as one of its exploded views, by name, "" for
+    # assembled; and which step of it, 0 for all of it pulled apart
+    exploded: str = ""
+    step: int = 0
+    # in a step, arrows along the trails showing which way parts go on
+    arrows: bool = True
+
+    # filled in by a rebuild; never written to the drawing.json
+    projection: Optional[hlr.Projection] = None
+    error: str = ""
+    stale: bool = False
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "id": self.id, "kind": self.kind, "name": self.name,
+            "parent": self.parent, "ref": self.ref.to_dict(),
+            "x": self.x, "y": self.y, "scale": self.scale,
+            "orientation": self.orientation,
+            "direction": list(self.direction), "up": list(self.up),
+            "display": self.display,
+            "label_visible": self.label_visible,
+            "scale_visible": self.scale_visible,
+            "letter": self.letter, "cut": list(self.cut),
+            "centre": list(self.centre), "radius": self.radius,
+            "depth": self.depth, "hatch": self.hatch,
+            "hatch_pattern": self.hatch_pattern,
+            "flat": self.flat,
+            "tangents": self.tangents,
+            **({"breaks": [list(b) for b in self.breaks]}
+               if self.breaks else {}),
+            **({"breakout": [list(p) for p in self.breakout],
+                "breakout_depth": self.breakout_depth}
+               if self.breakout else {}),
+            **({"bounded": True} if self.bounded else {}),
+            **({"crop": list(self.crop)} if self.crop else {}),
+            **({"exploded": self.exploded, "step": self.step,
+                "arrows": self.arrows} if self.exploded else {}),
+        }
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "View":
+        return cls(
+            id=int(d.get("id", 0)), kind=str(d.get("kind", BASE)),
+            name=str(d.get("name", "")), parent=int(d.get("parent", 0)),
+            ref=ComponentRef.from_dict(d.get("ref", {})),
+            x=float(d.get("x", 0.0)), y=float(d.get("y", 0.0)),
+            scale=float(d.get("scale", 0.0)),
+            orientation=str(d.get("orientation", "front")),
+            direction=[float(v) for v in d.get("direction", [])],
+            up=[float(v) for v in d.get("up", [])],
+            display=str(d.get("display", "")),
+            label_visible=bool(d.get("label_visible", True)),
+            scale_visible=bool(d.get("scale_visible", False)),
+            letter=str(d.get("letter", "")),
+            hatch=bool(d.get("hatch", True)),
+            hatch_pattern=str(d.get("hatch_pattern", "")),
+            cut=[float(v) for v in d.get("cut", [])],
+            centre=[float(v) for v in d.get("centre", [])],
+            radius=float(d.get("radius", 25.0)),
+            depth=float(d.get("depth", 0.0)),
+            flat=bool(d.get("flat", False)),
+            tangents=bool(d.get("tangents", True)),
+            breaks=[[float(v) for v in b][:3]
+                    for b in d.get("breaks") or []],
+            breakout=[[float(v) for v in p][:2]
+                      for p in d.get("breakout") or []],
+            breakout_depth=float(d.get("breakout_depth", 0.0) or 0.0),
+            bounded=bool(d.get("bounded", False)),
+            crop=[float(v) for v in d.get("crop") or []][:4],
+            exploded=str(d.get("exploded", "") or ""),
+            step=max(0, int(d.get("step", 0) or 0)),
+            arrows=bool(d.get("arrows", True)))
+
+    @property
+    def label(self) -> str:
+        if self.kind == SECTION and self.letter:
+            return "SECTION %s-%s" % (self.letter, self.letter)
+        if self.kind == DETAIL and self.letter:
+            return "DETAIL %s" % self.letter
+        return self.name or VIEW_LABELS.get(self.kind, "View")
+
+
+# ------------------------------------------------------------- breaks
+
+BREAK_GAP = 6.0         # mm on the sheet between the two sides of a break
+
+
+def _breaks(view, axis: int):
+    return sorted(((b[1], b[2]) for b in getattr(view, "breaks", None) or []
+                   if int(b[0]) == axis and b[2] - b[1] > BREAK_GAP),
+                  key=lambda ab: ab[0])
+
+
+def _squeeze(v: float, spans) -> float:
+    """One coordinate, each band taken out of the drawing.  The view keeps
+    its middle: what is before a band moves on by half of what was taken
+    out, what is after it back by half."""
+    out = v
+    for a, b in spans:
+        removed = (b - a) - BREAK_GAP
+        if v <= a:
+            out += removed / 2.0
+        elif v >= b:
+            out -= removed / 2.0
+        else:
+            out += (a + removed / 2.0 + (v - a) * BREAK_GAP / (b - a)) - v
+    return out
+
+
+def _unsqueeze(v: float, spans) -> float:
+    """The other way: where on the unbroken view a drawn point is."""
+    if not spans:
+        return v
+    knots = sorted({k for a, b in spans for k in (a, b)})
+    knots = [knots[0] - 1e7] + knots + [knots[-1] + 1e7]
+    drawn = [_squeeze(k, spans) for k in knots]
+    for (k0, d0), (k1, d1) in zip(zip(knots, drawn),
+                                  zip(knots[1:], drawn[1:])):
+        if d0 <= v <= d1 and d1 > d0:
+            return k0 + (v - d0) * (k1 - k0) / (d1 - d0)
+    return v
+
+
+def shown(view, point) -> Tuple[float, float]:
+    """Where a point of a view's own is drawn, its breaks taken out."""
+    if not getattr(view, "breaks", None):
+        return (point[0], point[1])
+    return (_squeeze(point[0], _breaks(view, 0)),
+            _squeeze(point[1], _breaks(view, 1)))
+
+
+def unshown(view, point) -> Tuple[float, float]:
+    """The point of a view's own that is drawn here."""
+    if not getattr(view, "breaks", None):
+        return (point[0], point[1])
+    return (_unsqueeze(point[0], _breaks(view, 0)),
+            _unsqueeze(point[1], _breaks(view, 1)))
+
+
+def broken_segments(view, a, b):
+    """A segment of a view, as drawn: the parts in a band taken out are
+    gone, the rest moved together.  A list of (a, b) to draw."""
+    if not getattr(view, "breaks", None):
+        return [((a[0], a[1]), (b[0], b[1]))]
+    cuts = [0.0, 1.0]
+    for axis in (0, 1):
+        d = b[axis] - a[axis]
+        if abs(d) < 1e-12:
+            continue
+        for lo, hi in _breaks(view, axis):
+            for edge in (lo, hi):
+                t = (edge - a[axis]) / d
+                if 0.0 < t < 1.0:
+                    cuts.append(t)
+    cuts.sort()
+    out = []
+    for t0, t1 in zip(cuts, cuts[1:]):
+        if t1 - t0 < 1e-12:
+            continue
+        mid = [a[i] + (b[i] - a[i]) * (t0 + t1) / 2.0 for i in (0, 1)]
+        if any(lo < mid[axis] < hi for axis in (0, 1)
+               for lo, hi in _breaks(view, axis)):
+            continue
+        p = [a[i] + (b[i] - a[i]) * t0 for i in (0, 1)]
+        q = [a[i] + (b[i] - a[i]) * t1 for i in (0, 1)]
+        out.append((shown(view, p), shown(view, q)))
+    return out
+
+
+def break_lines(view):
+    """The zigzag either side of each band, as Inventor's rectangular
+    break draws it: [(points), ...] in the view's drawn millimetres."""
+    projection = getattr(view, "projection", None)
+    if projection is None or not getattr(view, "breaks", None):
+        return []
+    box = projection.box
+    out = []
+    for axis in (0, 1):
+        other = 1 - axis
+        if axis == 1:
+            lo_o, hi_o = box[0] - 2.0, box[2] + 2.0
+        else:
+            lo_o, hi_o = box[1] - 2.0, box[3] + 2.0
+        for a, b in _breaks(view, axis):
+            for edge in (a, b):
+                at = _squeeze(edge, _breaks(view, axis))
+                steps = 8
+                points = []
+                for i in range(steps + 1):
+                    o = lo_o + (hi_o - lo_o) * i / steps
+                    wiggle = 0.0
+                    if i in (steps // 2 - 1, steps // 2 + 1):
+                        wiggle = 1.5 if i < steps // 2 else -1.5
+                    p = [0.0, 0.0]
+                    p[axis] = at + wiggle
+                    p[other] = o
+                    points.append(tuple(p))
+                out.append(points)
+    return out
+
+
+def broken_note(note: "Annotation", view, scale: float) -> "Annotation":
+    """An annotation as it is drawn on a broken view: its points moved
+    with the drawing, its value still the true one."""
+    import copy
+
+    if not getattr(view, "breaks", None):
+        return note
+    out = copy.copy(note)
+    out.points = [list(shown(view, p)) + list(p[2:]) for p in note.points]
+    if note.kind in DIMENSIONS and not note.text:
+        out.text = note.caption(scale)
+        out.prefix = out.suffix = ""
+    return out
+
+
+# ------------------------------------------------------------- annotations
+
+LINEAR = "linear"
+ALIGNED = "aligned"
+ANGULAR = "angular"
+RADIUS = "radius"
+DIAMETER = "diameter"
+ORDINATE = "ordinate"
+BALLOON = "balloon"
+NOTE = "note"
+LEADER = "leader"
+CENTRE_MARK = "centre_mark"
+CENTRELINE = "centreline"
+# symbols, as Inventor's Annotate tab has them
+SURFACE = "surface"         # surface texture: the tick, and Ra above it
+FCF = "fcf"                 # feature control frame, GD&T
+DATUM_ID = "datum"          # datum identifier: a letter in a box
+WELD = "weld"               # ISO 2553 weld symbol on a reference line
+
+# the welds a symbol can call for, ISO 2553's commonest
+WELDS = (("fillet", "Fillet"), ("v_butt", "Single V butt"),
+         ("square_butt", "Square butt"), ("bevel", "Single bevel butt"),
+         ("plug", "Plug or slot"), ("spot", "Spot"))
+
+
+def weld_parts(text: str):
+    """A weld symbol as stored: kind|size|length|flags, flags a comma
+    list of all_around, field and other (the weld on the other side), or
+    both (a weld on each side, the other side's in weld_other)."""
+    parts = (text or "").split("|") + ["", "", "", ""]
+    flags = {f for f in parts[3].split(",") if f}
+    return parts[0] or "fillet", parts[1], parts[2], flags
+
+
+def weld_other(text: str):
+    """The other side's weld of a symbol with a weld on both sides:
+    kind, size and length, stored after the flags.  Without its own, the
+    other side is the same as the arrow side."""
+    parts = (text or "").split("|") + [""] * 7
+    kind, size, length = parts[0] or "fillet", parts[1], parts[2]
+    return parts[4] or kind, parts[5] or size, parts[6] or length
+
+
+def weld_text(kind: str, size: str, length: str, flags,
+              other=None) -> str:
+    """A weld symbol's stored text, from its parts (see weld_parts)."""
+    cells = [kind, size, length, ",".join(f for f in flags if f)]
+    if other is not None:
+        cells += list(other)
+    return "|".join(cells)
+
+# surface texture, by what the symbol's shape says
+SURFACE_ANY = ""            # the plain tick: any process
+SURFACE_REMOVAL = "removal"     # a bar across: material must be removed
+SURFACE_NO_REMOVAL = "no_removal"   # a circle in it: must not be
+
+# the geometric characteristics a feature control frame can hold, in
+# Inventor's order, each with the symbol drawn in its first box
+GDT = (
+    ("straightness", "Straightness", "⏤"),
+    ("flatness", "Flatness", "⏥"),
+    ("circularity", "Circularity", "○"),
+    ("cylindricity", "Cylindricity", "⌭"),
+    ("profile_line", "Profile of a line", "⌒"),
+    ("profile_surface", "Profile of a surface", "⌓"),
+    ("parallelism", "Parallelism", "∥"),
+    ("perpendicularity", "Perpendicularity", "⊥"),
+    ("angularity", "Angularity", "∠"),
+    ("position", "Position", "⌖"),
+    ("concentricity", "Concentricity", "◎"),
+    ("symmetry", "Symmetry", "⌯"),
+    ("runout", "Circular runout", "↗"),
+    ("total_runout", "Total runout", "⌰"),
+)
+
+
+def gdt_symbol(key: str) -> str:
+    return next((glyph for k, _name, glyph in GDT if k == key), "?")
+
+
+def fcf_cells(text: str) -> List[str]:
+    """A feature control frame's boxes, from how it is stored: the
+    characteristic, then the tolerance, then any datums, split by |."""
+    parts = [p.strip() for p in (text or "").split("|")]
+    if not parts or not parts[0]:
+        return []
+    cells = [gdt_symbol(parts[0])]
+    cells += [p for p in parts[1:] if p]
+    return cells
+
+ANNOTATION_LABELS = {
+    LINEAR: "Linear", ALIGNED: "Aligned", ANGULAR: "Angular",
+    RADIUS: "Radius", DIAMETER: "Diameter", ORDINATE: "Ordinate",
+    BALLOON: "Balloon", NOTE: "Text", LEADER: "Leader",
+    CENTRE_MARK: "Centre Mark", CENTRELINE: "Centreline",
+    SURFACE: "Surface Texture", FCF: "Feature Control Frame",
+    DATUM_ID: "Datum Identifier", WELD: "Weld Symbol",
+}
+
+DIMENSIONS = (LINEAR, ALIGNED, ANGULAR, RADIUS, DIAMETER, ORDINATE)
+
+
+SYMBOLS = (SURFACE, FCF, DATUM_ID, WELD)
+
+# a hole table's columns, Inventor's names for them
+HOLE_COLUMNS = ["prop:HOLE", "prop:XDIM", "prop:YDIM", "prop:DESCRIPTION"]
+
+
+@dataclass
+class Annotation:
+    """Something written on a view.
+
+    Points are stored in the view's own millimetres - the same space the
+    projection is in - so the annotation stays put when the view is moved or
+    rescaled, and lands in a sensible place when the model changes.  If what
+    it was attached to disappears, it is marked ``sick`` and drawn in a
+    colour that says so, rather than being thrown away with the geometry.
+    """
+
+    id: int = 0
+    kind: str = LINEAR
+    view: int = 0
+    points: List[List[float]] = field(default_factory=list)
+    # One reference per point, to the model vertex it was snapped to.  With
+    # these the dimension follows the model when it changes; without them
+    # the points are wherever they were dropped and stay there.
+    anchors: List[Optional[ShapeRef]] = field(default_factory=list)
+    offset: List[float] = field(default_factory=lambda: [0.0, 8.0])
+    text: str = ""              # override; empty means the measured value
+    prefix: str = ""
+    suffix: str = ""
+    value: float = 0.0          # what it measured when last generated
+    sick: bool = False
+    # balloons only: which file this one points at, and the item number the
+    # parts list gave it.  The number is worked out from the component every
+    # time, so renumbering the list renumbers the balloons with it.
+    component: str = ""
+    item: int = 0
+    shape: str = ""             # "" is round; "hex" and "square" also exist
+    # a linear dimension: "x" reads across the page, "y" up it, and "" lets
+    # the points decide, as every dimension did before it could be chosen
+    axis: str = ""
+    # text and leader text, as Format Text set them: "" and 0 are the
+    # drawing's text style
+    font: str = ""
+    size: float = 0.0
+    bold: bool = False
+    italic: bool = False
+    align: str = "left"
+    # brought in by Retrieve Model Annotations: the id of the part's own
+    # annotation it came from, so retrieving again does not repeat it
+    retrieved: int = 0
+    # a symbol turned (degrees anticlockwise), mirrored, and how big it is
+    # against the drawing's text style (#368)
+    turn: float = 0.0
+    flip: bool = False
+    scale: float = 1.0
+    # a dimension's precision and tolerance, as Inventor's Edit Dimension
+    # has them: decimals (-1 is the drawing's own), and a tolerance
+    # method of "", symmetric, deviation, limits, fit, basic or reference
+    # text placed in a box, Inventor's way: its width and height on the
+    # sheet from the corner at points[0] (top left), and where in it the
+    # text sits up and down: top, middle or bottom
+    box: List[float] = field(default_factory=list)
+    valign: str = "top"
+    # the box drawn round it, with rounded corners: an instruction page's
+    # "what goes on in this step" box
+    frame: bool = False
+    precision: int = -1
+    tolerance: str = ""
+    upper: float = 0.0
+    lower: float = 0.0
+    fit: str = ""
+
+    def to_dict(self) -> Dict[str, Any]:
+        extra = {"retrieved": self.retrieved} if self.retrieved else {}
+        if self.turn:
+            extra["turn"] = self.turn
+        if self.flip:
+            extra["flip"] = True
+        if abs(self.scale - 1.0) > 1e-9:
+            extra["scale"] = self.scale
+        if self.precision >= 0:
+            extra["precision"] = self.precision
+        if self.box:
+            extra["box"] = [float(v) for v in self.box[:2]]
+        if self.valign != "top":
+            extra["valign"] = self.valign
+        if self.frame:
+            extra["frame"] = True
+        if self.tolerance:
+            extra.update({"tolerance": self.tolerance, "upper": self.upper,
+                          "lower": self.lower, "fit": self.fit})
+        return {**extra, "id": self.id, "kind": self.kind, "view": self.view,
+                "font": self.font, "size": self.size, "bold": self.bold,
+                "italic": self.italic, "align": self.align,
+                "points": [[float(c) for c in p] for p in self.points],
+                "anchors": [a.to_dict() if a else None
+                            for a in self.anchors],
+                "offset": list(self.offset), "text": self.text,
+                "prefix": self.prefix, "suffix": self.suffix,
+                "value": self.value, "sick": self.sick,
+                "component": self.component, "item": self.item,
+                "shape": self.shape, "axis": self.axis}
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "Annotation":
+        return cls(id=int(d.get("id", 0)), kind=str(d.get("kind", LINEAR)),
+                   view=int(d.get("view", 0)),
+                   points=[[float(c) for c in p] for p in d.get("points", [])],
+                   anchors=[ShapeRef.from_dict(a) if a else None
+                            for a in d.get("anchors", [])],
+                   offset=[float(v) for v in d.get("offset", [0.0, 8.0])],
+                   text=str(d.get("text", "")),
+                   prefix=str(d.get("prefix", "")),
+                   suffix=str(d.get("suffix", "")),
+                   value=float(d.get("value", 0.0)),
+                   sick=bool(d.get("sick", False)),
+                   component=str(d.get("component", "")),
+                   item=int(d.get("item", 0)),
+                   shape=str(d.get("shape", "")),
+                   axis=str(d.get("axis", "")),
+                   font=str(d.get("font", "")),
+                   size=float(d.get("size", 0.0) or 0.0),
+                   bold=bool(d.get("bold", False)),
+                   italic=bool(d.get("italic", False)),
+                   align=str(d.get("align", "left") or "left"),
+                   retrieved=int(d.get("retrieved", 0) or 0),
+                   turn=float(d.get("turn", 0.0) or 0.0),
+                   flip=bool(d.get("flip", False)),
+                   scale=float(d.get("scale", 1.0) or 1.0),
+                   precision=int(d.get("precision", -1)),
+                   box=[float(v) for v in (d.get("box") or [])[:2]],
+                   valign=str(d.get("valign", "top") or "top"),
+                   frame=bool(d.get("frame", False)),
+                   tolerance=str(d.get("tolerance", "") or ""),
+                   upper=float(d.get("upper", 0.0) or 0.0),
+                   lower=float(d.get("lower", 0.0) or 0.0),
+                   fit=str(d.get("fit", "") or ""))
+
+    @property
+    def anchored(self) -> bool:
+        """Whether this is tied to the model or just sitting on the paper."""
+        return any(a is not None for a in self.anchors)
+
+    def measure(self) -> float:
+        """What this dimension reads, from the points it holds."""
+        p = self.points
+        if self.kind in (LINEAR, ALIGNED) and len(p) >= 2:
+            dx, dy = p[1][0] - p[0][0], p[1][1] - p[0][1]
+            if self.kind == ALIGNED:
+                return math.hypot(dx, dy)
+            if self.axis == "x":
+                return abs(dx)
+            if self.axis == "y":
+                return abs(dy)
+            # linear measures along whichever axis the pair is spread on,
+            # which is what the person placing it meant by dragging that way
+            return abs(dx) if abs(dx) >= abs(dy) else abs(dy)
+        if self.kind == ORDINATE and len(p) >= 2:
+            # measured from the datum point: along the axis an ordinate set
+            # chose, or else whichever the pair is spread on, the same rule
+            # a linear dimension follows
+            dx, dy = p[1][0] - p[0][0], p[1][1] - p[0][1]
+            if self.axis == "x":
+                return abs(dx)
+            if self.axis == "y":
+                return abs(dy)
+            return abs(dx) if abs(dx) >= abs(dy) else abs(dy)
+        if self.kind in (RADIUS, DIAMETER) and len(p) >= 2:
+            r = math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1])
+            return r * (2.0 if self.kind == DIAMETER else 1.0)
+        if self.kind == ANGULAR and len(p) >= 4:
+            found = between_lines(p, self.offset)
+            return found[3] if found else 0.0
+        if self.kind == ANGULAR and len(p) >= 3:
+            ax, ay = p[0][0] - p[1][0], p[0][1] - p[1][1]
+            bx, by = p[2][0] - p[1][0], p[2][1] - p[1][1]
+            return abs(math.degrees(math.atan2(ax * by - ay * bx,
+                                               ax * bx + ay * by)))
+        return 0.0
+
+    def caption(self, scale: float = 1.0) -> str:
+        """The text drawn, measured back to model size."""
+        if self.text:
+            return self.text
+        if self.kind == BALLOON:
+            return str(self.item) if self.item else "?"
+        raw = self.measure() / (scale or 1.0)
+        if self.kind == ANGULAR:
+            raw, unit = self.measure(), "°"
+            number = ("%.*f" % (self.precision, raw) if self.precision >= 0
+                      else "%.1f" % raw)
+            return "%s%s%s%s%s" % (self.prefix, number, unit,
+                                   self._tolerance_text(), self.suffix)
+        symbol = {RADIUS: "R", DIAMETER: "⌀"}.get(self.kind, "")
+        number = self._number(raw)
+        if self.tolerance == "limits":
+            # the two limits in place of the value, the larger first
+            number = "%s/%s" % (self._number(raw + self.upper),
+                                self._number(raw - abs(self.lower)))
+        elif self.tolerance == "basic":
+            number = "[%s]" % number
+        elif self.tolerance == "reference":
+            number = "(%s)" % number
+        return "%s%s%s%s%s" % (self.prefix, symbol, number,
+                               self._tolerance_text(), self.suffix)
+
+    def _number(self, value: float) -> str:
+        if self.precision >= 0:
+            return "%.*f" % (self.precision, value)
+        return _trim(value)
+
+    def _tolerance_text(self) -> str:
+        """What follows the value: ±0.1, +0.1/-0.05, or a fit's letters."""
+        places = self.precision if self.precision >= 0 else 2
+
+        def signed(v):
+            return ("+" if v >= 0 else "-") + "%.*f" % (places, abs(v))
+        if self.tolerance == "symmetric":
+            return " ±%.*f" % (places, abs(self.upper))
+        if self.tolerance == "deviation":
+            return " %s/%s" % (signed(self.upper), signed(-abs(self.lower)))
+        if self.tolerance == "fit" and self.fit:
+            return " %s" % self.fit
+        return ""
+
+
+def between_lines(points: Sequence[Sequence[float]],
+                  offset: Sequence[float]):
+    """The angle between two lines, on the side the label is on.
+
+    ``points`` are the two lines, two points each; ``offset`` is where the
+    label sits from where they meet.  Two lines make two angles that add
+    up to 180 degrees, and the one meant is the one the label was put in,
+    as in Inventor.  Returns (vertex, first ray, second ray, degrees), the
+    rays as unit vectors, or None for lines that never meet.
+    """
+    (ax, ay), (bx, by), (cx, cy), (dx, dy) = [p[:2] for p in points[:4]]
+    ux, uy = bx - ax, by - ay
+    vx, vy = dx - cx, dy - cy
+    cross = ux * vy - uy * vx
+    if abs(cross) < 1e-12:
+        return None
+    t = ((cx - ax) * vy - (cy - ay) * vx) / cross
+    vertex = (ax + ux * t, ay + uy * t)
+    off = (list(offset) + [0.0, 0.0])[:2]
+    rays = []
+    for x, y in ((ux, uy), (vx, vy)):
+        length = math.hypot(x, y) or 1.0
+        x, y = x / length, y / length
+        if x * off[0] + y * off[1] < 0:
+            x, y = -x, -y
+        rays.append((x, y))
+    (r1x, r1y), (r2x, r2y) = rays
+    degrees = abs(math.degrees(math.atan2(r1x * r2y - r1y * r2x,
+                                          r1x * r2x + r1y * r2y)))
+    return vertex, rays[0], rays[1], degrees
+
+
+def dimension_line(note: "Annotation"):
+    """Where a linear or aligned dimension's line runs, and its label sits.
+
+    (a, b, label): the two ends of the dimension line and the middle of
+    its value, all in the view's own millimetres.  The painter draws from
+    this and the sheet picks the label up by it, so they cannot disagree.
+    """
+    p1, p2 = note.points[0], note.points[1]
+    ox, oy = (list(note.offset) + [0.0, 0.0])[:2]
+    along = 0.0
+    if note.kind == LINEAR:
+        across = (note.axis == "x" if note.axis else
+                  abs(p2[0] - p1[0]) >= abs(p2[1] - p1[1]))
+        if across:
+            a, b = (p1[0], p1[1] + oy), (p2[0], p1[1] + oy)
+            along = ox if note.axis else 0.0
+        else:
+            a, b = (p1[0] + ox, p1[1]), (p1[0] + ox, p2[1])
+            along = oy if note.axis else 0.0
+    else:
+        dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+        length = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / length, dx / length
+        a = (p1[0] + nx * oy, p1[1] + ny * oy)
+        b = (p2[0] + nx * oy, p2[1] + ny * oy)
+        along = ox if note.axis == "aligned" else 0.0
+    span = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
+    if note.kind == LINEAR:
+        # along the page's own axis, whichever end was picked first: the
+        # tool measures it that way, and a dimension picked right to left
+        # used to slide its value the opposite way to the mouse
+        flat = abs(b[1] - a[1]) < 1e-12
+        ux, uy = (1.0, 0.0) if flat else (0.0, 1.0)
+    else:
+        ux, uy = (b[0] - a[0]) / span, (b[1] - a[1]) / span
+    label = ((a[0] + b[0]) / 2.0 + ux * along,
+             (a[1] + b[1]) / 2.0 + uy * along)
+    return a, b, label
+
+
+def dragged_offset(note: "Annotation", origin: Sequence[float], dx: float,
+                   dy: float) -> List[float]:
+    """An annotation's offset once it is dragged (dx, dy) on the page
+    from where it was.  An aligned dimension keeps its offset along and
+    across its own line, so the page move is turned into those."""
+    ox, oy = (list(origin) + [0.0, 0.0])[:2]
+    p = note.points
+    if note.kind == ALIGNED and len(p) >= 2:
+        ex, ey = p[1][0] - p[0][0], p[1][1] - p[0][1]
+        length = math.hypot(ex, ey) or 1.0
+        ux, uy = ex / length, ey / length
+        return [ox + dx * ux + dy * uy, oy - dx * uy + dy * ux]
+    return [ox + dx, oy + dy]
+
+
+def label_at(note: "Annotation") -> Tuple[float, float]:
+    """Where an annotation's text is, in its view's own millimetres."""
+    p = note.points
+    off = (list(note.offset) + [0.0, 0.0])[:2]
+    if note.kind in (LINEAR, ALIGNED) and len(p) >= 2:
+        return dimension_line(note)[2]
+    if note.kind == ANGULAR and len(p) >= 4:
+        found = between_lines(p, note.offset)
+        if found is not None:
+            vertex, first, second, _degrees = found
+            radius = max(4.0, math.hypot(off[0], off[1]))
+            start = math.atan2(first[1], first[0])
+            sweep = math.atan2(first[0] * second[1] - first[1] * second[0],
+                               first[0] * second[0] + first[1] * second[1])
+            middle = start + sweep / 2.0
+            return (vertex[0] + math.cos(middle) * (radius + 3.5),
+                    vertex[1] + math.sin(middle) * (radius + 3.5))
+    if note.kind in (RADIUS, DIAMETER) and len(p) >= 2:
+        return (p[1][0] + off[0], p[1][1] + off[1])
+    if note.kind == ORDINATE and note.axis and len(p) >= 2:
+        # the end of its leader, where its value is written
+        if note.axis == "x":
+            return (p[1][0], p[1][1] + off[1])
+        return (p[1][0] + off[0], p[1][1])
+    if not p:
+        return (off[0], off[1])
+    return (p[0][0] + off[0], p[0][1] + off[1])
+
+
+def _trim(value: float) -> str:
+    text = "%.2f" % value
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+# ------------------------------------------------------------------ sheets
+
+
+@dataclass
+class PartsList:
+    """A table of what the sheet's assembly is made of.
+
+    It holds where the table goes and which columns it shows, not the rows
+    themselves: the rows are read from the assembly every time the drawing
+    is rebuilt, so a component added upstairs turns up here without anybody
+    having to remember to come and add it.
+    """
+
+    id: int = 0
+    view: int = 0               # which view's model it lists; 0 is the base
+    x: float = 0.0              # the corner it grows from, in sheet mm
+    y: float = 0.0
+    corner: str = "bottom-right"        # which corner (x, y) is
+    columns: List[str] = field(default_factory=lambda: list(bom.DEFAULT_COLUMNS))
+    widths: Dict[str, float] = field(default_factory=dict)
+    row_height: float = 8.0
+    text_height: float = 3.0
+    heading: bool = True
+    recurse: bool = False       # count the parts inside sub-assemblies
+    # a column no width was given for is as wide as what is in it
+    auto_width: bool = True
+    # Inventor's Table Wrapping: past this many rows the list carries on
+    # in another section beside the first, headings and all; 0 never
+    wrap_rows: int = 0
+    # "parts", or "holes" for Inventor's Hole Table: every hole seen end
+    # on in the view, tagged, with where it is from ``datum``, a point in
+    # the view's own millimetres
+    kind: str = "parts"
+    datum: List[float] = field(default_factory=lambda: [0.0, 0.0])
+    # filled in by a rebuild
+    rows: List[Any] = field(default_factory=list)
+    error: str = ""
+
+    def sections(self) -> List[List[Any]]:
+        """The rows, in the sections the table is drawn in, the first
+        section first."""
+        rows = list(self.rows)
+        if self.wrap_rows <= 0 or len(rows) <= self.wrap_rows:
+            return [rows]
+        n = self.wrap_rows
+        return [rows[i:i + n] for i in range(0, len(rows), n)]
+
+    def section_width(self) -> float:
+        return sum(self.column_width(c) for c in self.columns)
+
+    def width(self) -> float:
+        return self.section_width() * len(self.sections())
+
+    def column_width(self, column: str) -> float:
+        if column in self.widths:
+            return float(self.widths[column])
+        default = bom.DEFAULT_WIDTHS.get(column, 30.0)
+        if not self.auto_width:
+            return float(default)
+        # as wide as the widest thing in it, heading included, but never
+        # narrower than a number needs nor wider than a third of an A3
+        words = [bom.heading(column)] if self.heading else []
+        words += [row.value(column) for row in self.rows]
+        longest = max((len(str(w)) for w in words), default=0)
+        # the drawing lettering runs about 0.8 of its height a letter
+        fit = longest * self.text_height * 0.8 + 4.0
+        return float(min(140.0, max(10.0, fit)))
+
+    def height(self) -> float:
+        longest = max((len(rows) for rows in self.sections()), default=0)
+        lines = longest + (1 if self.heading else 0)
+        return max(1, lines) * self.row_height
+
+    def origin(self) -> Tuple[float, float]:
+        """The bottom-left of the table, whichever corner was placed."""
+        w, h = self.width(), self.height()
+        x = self.x - w if "right" in self.corner else self.x
+        y = self.y if "bottom" in self.corner else self.y - h
+        return (x, y)
+
+    def box(self) -> Tuple[float, float, float, float]:
+        x, y = self.origin()
+        return (x, y, x + self.width(), y + self.height())
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"id": self.id, "view": self.view, "x": self.x, "y": self.y,
+                "corner": self.corner, "columns": list(self.columns),
+                "widths": dict(self.widths), "row_height": self.row_height,
+                "text_height": self.text_height, "heading": self.heading,
+                "recurse": self.recurse, "auto_width": self.auto_width,
+                "wrap_rows": self.wrap_rows, "kind": self.kind,
+                "datum": [float(c) for c in self.datum[:2]],
+                # written out so a drawing opened away from its models can
+                # still show the list it had when it was last built
+                "rows": [r.to_dict() for r in self.rows]}
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "PartsList":
+        base = cls()
+        return cls(id=int(d.get("id", 0)), view=int(d.get("view", 0)),
+                   x=float(d.get("x", 0.0)), y=float(d.get("y", 0.0)),
+                   corner=str(d.get("corner", base.corner)),
+                   columns=[str(c) for c in d.get("columns", base.columns)]
+                   or list(base.columns),
+                   widths={str(k): float(v)
+                           for k, v in (d.get("widths") or {}).items()},
+                   row_height=float(d.get("row_height", base.row_height)),
+                   text_height=float(d.get("text_height", base.text_height)),
+                   heading=bool(d.get("heading", True)),
+                   recurse=bool(d.get("recurse", False)),
+                   # a list saved before columns fitted their words keeps
+                   # the widths it was drawn with
+                   auto_width=bool(d.get("auto_width", False)),
+                   wrap_rows=int(d.get("wrap_rows", 0) or 0),
+                   kind=str(d.get("kind", "parts") or "parts"),
+                   datum=[float(c) for c in (d.get("datum")
+                                             or [0.0, 0.0])[:2]],
+                   rows=[bom.Row.from_dict(r) for r in d.get("rows", [])])
+
+
+@dataclass
+class RevisionRow:
+    """One line of a revision table: what changed, when, and who said so."""
+
+    rev: str = "A"
+    description: str = ""
+    date: str = ""
+    approved: str = ""
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"rev": self.rev, "description": self.description,
+                "date": self.date, "approved": self.approved}
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "RevisionRow":
+        return cls(rev=str(d.get("rev", "A")),
+                   description=str(d.get("description", "")),
+                   date=str(d.get("date", "")),
+                   approved=str(d.get("approved", "")))
+
+
+REVISION_COLUMNS = (("rev", "REV", 12.0), ("description", "DESCRIPTION", 70.0),
+                    ("date", "DATE", 24.0), ("approved", "APPROVED", 24.0))
+
+
+def next_revision(rev: str) -> str:
+    """The revision after this one: A, B ... Z, AA; 1, 2, 3 for numbers."""
+    rev = (rev or "").strip()
+    if not rev:
+        return "A"
+    if rev.isdigit():
+        return str(int(rev) + 1)
+    letters = list(rev.upper())
+    i = len(letters) - 1
+    while i >= 0:
+        if letters[i] != "Z":
+            letters[i] = chr(ord(letters[i]) + 1)
+            return "".join(letters)
+        letters[i] = "A"
+        i -= 1
+    return "A" + "".join(letters)
+
+
+@dataclass
+class RevisionTable:
+    """Inventor's Revision Table: where the table sits on a sheet.
+
+    The rows belong to the drawing, not the sheet, as Inventor's do with
+    the table scoped to the entire drawing: every sheet that shows a
+    table shows the same history.  It hangs from its top right corner,
+    in the top right of the sheet, and grows down as revisions are added.
+    """
+
+    id: int = 0
+    x: float = 0.0
+    y: float = 0.0
+    row_height: float = 7.0
+    text_height: float = 2.5
+
+    def width(self) -> float:
+        return sum(w for _k, _h, w in REVISION_COLUMNS)
+
+    def box(self, rows: int) -> Tuple[float, float, float, float]:
+        height = (rows + 1) * self.row_height
+        return (self.x - self.width(), self.y - height, self.x, self.y)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"id": self.id, "x": self.x, "y": self.y,
+                "row_height": self.row_height,
+                "text_height": self.text_height}
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "RevisionTable":
+        return cls(id=int(d.get("id", 0)), x=float(d.get("x", 0.0)),
+                   y=float(d.get("y", 0.0)),
+                   row_height=float(d.get("row_height", 7.0)),
+                   text_height=float(d.get("text_height", 2.5)))
+
+
+@dataclass
+class DrawingSketch:
+    """A sketch drawn on a drawing, as Inventor's: lines, arcs, text and the
+    rest, on the sheet, or on a view, with which it then moves. A view's
+    sketch is measured from the view's middle, a sheet's from the sheet's
+    bottom left."""
+
+    id: int = 0
+    name: str = "Sketch1"
+    view: int = 0                   # 0: on the sheet itself
+    sketch: Dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"id": self.id, "name": self.name, "view": self.view,
+                "sketch": self.sketch}
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "DrawingSketch":
+        return cls(id=int(d.get("id", 0)), name=str(d.get("name", "Sketch")),
+                   view=int(d.get("view", 0)),
+                   sketch=dict(d.get("sketch") or {}))
+
+    def drawn(self):
+        """Its pieces and texts in its own millimetres, as a title block
+        sketch gives them."""
+        holder = TitleBlock(sketch=self.sketch)
+        return holder.drawn()
+
+
+@dataclass
+class Sheet:
+    """One page, with everything on it."""
+
+    id: int = 0
+    name: str = "Sheet1"
+    size: str = "A3"
+    orientation: str = LANDSCAPE
+    custom: List[float] = field(default_factory=lambda: [420.0, 297.0])
+    border: str = "Standard"        # names a Border resource, "" for none
+    title_block: str = "Standard"   # names a TitleBlock resource
+    field_values: Dict[str, str] = field(default_factory=dict)
+    views: List[View] = field(default_factory=list)
+    annotations: List[Annotation] = field(default_factory=list)
+    parts_lists: List[PartsList] = field(default_factory=list)
+    sketches: List[DrawingSketch] = field(default_factory=list)
+    revision_tables: List[RevisionTable] = field(default_factory=list)
+
+    def sketch_origin(self, item: DrawingSketch) -> Tuple[float, float]:
+        """Where a sketch's 0, 0 is on the sheet: its view's middle, or
+        the sheet's corner."""
+        view = self.view(item.view) if item.view else None
+        return (view.x, view.y) if view is not None else (0.0, 0.0)
+
+    def extent(self) -> Tuple[float, float]:
+        return sheet_extent(self.size, self.orientation, self.custom)
+
+    def view(self, view_id: int) -> Optional[View]:
+        return next((v for v in self.views if v.id == view_id), None)
+
+    def children_of(self, view_id: int) -> List[View]:
+        return [v for v in self.views if v.parent == view_id]
+
+    def base_view(self) -> Optional[View]:
+        """The view the {Model.*} fields speak for: the first base on it."""
+        return next((v for v in self.views if v.kind == BASE), None)
+
+    def annotations_for(self, view_id: int) -> List[Annotation]:
+        return [a for a in self.annotations if a.view == view_id]
+
+    def parts_list(self, list_id: int) -> Optional["PartsList"]:
+        return next((p for p in self.parts_lists if p.id == list_id), None)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"id": self.id, "name": self.name, "size": self.size,
+                "orientation": self.orientation, "custom": list(self.custom),
+                "border": self.border, "title_block": self.title_block,
+                "field_values": dict(self.field_values),
+                "views": [v.to_dict() for v in self.views],
+                "annotations": [a.to_dict() for a in self.annotations],
+                "parts_lists": [p.to_dict() for p in self.parts_lists],
+                "sketches": [s.to_dict() for s in self.sketches],
+                **({"revision_tables": [t.to_dict()
+                                        for t in self.revision_tables]}
+                   if self.revision_tables else {})}
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "Sheet":
+        return cls(id=int(d.get("id", 0)), name=str(d.get("name", "Sheet1")),
+                   size=str(d.get("size", "A3")),
+                   orientation=str(d.get("orientation", LANDSCAPE)),
+                   custom=[float(v) for v in d.get("custom", [420.0, 297.0])],
+                   border=str(d.get("border", "Standard")),
+                   title_block=str(d.get("title_block", "Standard")),
+                   field_values={str(k): str(v) for k, v
+                                 in (d.get("field_values") or {}).items()},
+                   views=[View.from_dict(v) for v in d.get("views", [])],
+                   annotations=[Annotation.from_dict(a)
+                                for a in d.get("annotations", [])],
+                   parts_lists=[PartsList.from_dict(p)
+                                for p in d.get("parts_lists", [])],
+                   sketches=[DrawingSketch.from_dict(s)
+                             for s in d.get("sketches", [])],
+                   revision_tables=[RevisionTable.from_dict(t)
+                                    for t in d.get("revision_tables") or []])
+
+
+# ------------------------------------------------------------- the document
+
+
+class DrawingDocument:
+    """A drawing: sheets of views generated from models it does not own."""
+
+    doc_type = fileformat.DRAWING
+
+    def __init__(self) -> None:
+        self.format_version = FORMAT_VERSION
+        self.units = "mm"
+        self.standard = "ISO"
+        self.properties: Dict[str, str] = {
+            "Title": "", "Author": "", "Company": "", "Revision": "A",
+            "Date": "",
+        }
+        # a new drawing already knows who is drawing it
+        prefs.prefs().stamp(self.properties, "Author")
+        self.rules = RuleSet()
+        self.params = ParameterTable()
+        self.styles: Dict[str, Style] = default_styles()
+        self.borders: Dict[str, Border] = {"Standard": Border()}
+        self.title_blocks: Dict[str, TitleBlock] = {
+            "Standard": standard_title_block()}
+        self.sheets: List[Sheet] = []
+        # the revision history, shown by any sheet's revision table
+        self.revisions: List[RevisionRow] = []
+        self.active_sheet: int = 0
+
+        self.path = ""
+        self.created = fileformat.now()
+        self.modified = False
+        self.thumbnail: Optional[bytes] = None
+        self.material = "Generic"
+        self.density = 1.0
+
+        # what each referenced file looked like when its views were generated
+        self.hashes: Dict[str, str] = {}
+        self.shape = None            # a drawing has no 3D body of its own
+        self.last_report = DrawingReport()
+
+        self._next_id = 1
+        self._undo: List[str] = []
+        self._redo: List[str] = []
+
+    # ------------------------------------------------------------ identity
+
+    @property
+    def title(self) -> str:
+        if self.path:
+            return os.path.splitext(os.path.basename(self.path))[0]
+        return "Drawing1"
+
+    @property
+    def base_dir(self) -> str:
+        return os.path.dirname(os.path.abspath(self.path)) if self.path else ""
+
+    @property
+    def angle(self) -> str:
+        return STANDARDS.get(self.standard, FIRST_ANGLE)
+
+    def new_id(self) -> int:
+        i = self._next_id
+        self._next_id += 1
+        return i
+
+    # -------------------------------------------------------------- sheets
+
+    def sheet(self, sheet_id: int) -> Optional[Sheet]:
+        return next((s for s in self.sheets if s.id == sheet_id), None)
+
+    def active(self) -> Optional[Sheet]:
+        return self.sheet(self.active_sheet) or (self.sheets[0]
+                                                 if self.sheets else None)
+
+    def unique_sheet_name(self, base: str = "Sheet") -> str:
+        taken = {s.name for s in self.sheets}
+        i = 1
+        while "%s%d" % (base, i) in taken:
+            i += 1
+        return "%s%d" % (base, i)
+
+    def add_sheet(self, size: str = "A3", orientation: str = LANDSCAPE,
+                  name: str = "") -> Sheet:
+        sheet = Sheet(id=self.new_id(), name=name or self.unique_sheet_name(),
+                      size=size, orientation=orientation)
+        sheet.custom = list(SHEET_SIZES.get(size, (420.0, 297.0)))
+        self.sheets.append(sheet)
+        if not self.active_sheet:
+            self.active_sheet = sheet.id
+        self.modified = True
+        return sheet
+
+    def remove_sheet(self, sheet_id: int) -> bool:
+        """Drop a sheet, refusing to leave the drawing with none."""
+        if len(self.sheets) <= 1:
+            return False
+        self.sheets = [s for s in self.sheets if s.id != sheet_id]
+        if self.active_sheet == sheet_id and self.sheets:
+            self.active_sheet = self.sheets[0].id
+        self.modified = True
+        return True
+
+    def move_sheet(self, sheet_id: int, to: int) -> None:
+        order = [s.id for s in self.sheets]
+        if sheet_id not in order:
+            return
+        at = order.index(sheet_id)
+        sheet = self.sheets.pop(at)
+        self.sheets.insert(max(0, min(len(self.sheets), to)), sheet)
+        self.modified = True
+
+    def duplicate_sheet(self, sheet_id: int) -> Optional[Sheet]:
+        original = self.sheet(sheet_id)
+        if original is None:
+            return None
+        copied = Sheet.from_dict(original.to_dict())
+        copied.id = self.new_id()
+        copied.name = self.unique_sheet_name()
+        # every view and annotation needs an id of its own, and the views'
+        # parent links have to be rewritten to the copies
+        remap: Dict[int, int] = {}
+        for view in copied.views:
+            remap[view.id] = self.new_id()
+        for view in copied.views:
+            view.id = remap[view.id]
+            view.parent = remap.get(view.parent, 0)
+        for note in copied.annotations:
+            note.id = self.new_id()
+            note.view = remap.get(note.view, 0)
+        self.sheets.append(copied)
+        self.modified = True
+        return copied
+
+    # --------------------------------------------------------------- views
+
+    def add_view(self, sheet: Sheet, view: View) -> View:
+        view.id = self.new_id()
+        if not view.name:
+            view.name = self.unique_view_name(sheet, view.kind)
+        sheet.views.append(view)
+        self.modified = True
+        return view
+
+    def unique_view_name(self, sheet: Sheet, kind: str) -> str:
+        stem = {BASE: "View", PROJECTED: "View", SECTION: "Section",
+                DETAIL: "Detail", AUXILIARY: "Auxiliary"}.get(kind, "View")
+        taken = {v.name for v in sheet.views}
+        i = 1
+        while "%s%d" % (stem, i) in taken:
+            i += 1
+        return "%s%d" % (stem, i)
+
+    def next_letter(self) -> str:
+        """The next free label letter for a section or detail, across sheets."""
+        used = {v.letter for s in self.sheets for v in s.views if v.letter}
+        for code in range(ord("A"), ord("Z") + 1):
+            if chr(code) not in used:
+                return chr(code)
+        return "A"
+
+    def remove_view(self, sheet: Sheet, view_id: int,
+                    children: bool = True) -> List[int]:
+        """Delete a view, and by default everything derived from it."""
+        gone: List[int] = []
+        queue = [view_id]
+        while queue:
+            current = queue.pop()
+            gone.append(current)
+            if children:
+                queue.extend(v.id for v in sheet.children_of(current))
+        sheet.views = [v for v in sheet.views if v.id not in gone]
+        sheet.annotations = [a for a in sheet.annotations
+                             if a.view not in gone]
+        # anything orphaned by a partial delete becomes a view in its own
+        # right rather than a child pointing at nothing
+        for view in sheet.views:
+            if view.parent in gone:
+                view.parent = 0
+        self.modified = True
+        return gone
+
+    def view_scale(self, sheet: Sheet, view: View) -> float:
+        """A view's scale, following the chain up to whoever sets one."""
+        seen = set()
+        current: Optional[View] = view
+        while current is not None and current.id not in seen:
+            if current.scale > 0:
+                return current.scale
+            seen.add(current.id)
+            current = sheet.view(current.parent)
+        return 1.0
+
+    def view_display(self, sheet: Sheet, view: View) -> str:
+        seen = set()
+        current: Optional[View] = view
+        while current is not None and current.id not in seen:
+            if current.display:
+                return current.display
+            seen.add(current.id)
+            current = sheet.view(current.parent)
+        return VISIBLE_ONLY
+
+    def view_model(self, sheet: Sheet, view: View) -> Optional[View]:
+        """The base view a derived one ultimately takes its model from."""
+        seen = set()
+        current: Optional[View] = view
+        while current is not None and current.id not in seen:
+            if current.kind == BASE:
+                return current
+            seen.add(current.id)
+            current = sheet.view(current.parent)
+        return None
+
+    # ---------------------------------------------------------- annotations
+
+    def add_annotation(self, sheet: Sheet, note: Annotation) -> Annotation:
+        note.id = self.new_id()
+        sheet.annotations.append(note)
+        self.modified = True
+        return note
+
+    def remove_annotation(self, sheet: Sheet, note_id: int) -> None:
+        sheet.annotations = [a for a in sheet.annotations if a.id != note_id]
+        self.modified = True
+
+    # ----------------------------------------------------------- parts lists
+
+    def add_revision_table(self, sheet: Sheet) -> RevisionTable:
+        """Inventor's Revision table, hung in the top right of the sheet,
+        inside the border.  A drawing with no history yet starts it with
+        the revision it already says it is, as its first row."""
+        table = RevisionTable(id=self.new_id())
+        width, height = sheet.extent()
+        border = self.borders.get(sheet.border)
+        if border is not None:
+            frame = border.frame(width, height)
+            table.x, table.y = frame[2], frame[3]
+        else:
+            table.x, table.y = width - 10.0, height - 10.0
+        sheet.revision_tables.append(table)
+        if not self.revisions:
+            self.revisions.append(RevisionRow(
+                rev=self.properties.get("Revision", "") or "A",
+                description="Initial release",
+                date=time.strftime("%Y-%m-%d")))
+        self.modified = True
+        return table
+
+    def add_revision(self, description: str = "",
+                     approved: str = "") -> RevisionRow:
+        """The next revision, today, and the drawing's own revision with
+        it, so the title block's REV reads the newest row."""
+        last = self.revisions[-1].rev if self.revisions else ""
+        row = RevisionRow(rev=next_revision(last), description=description,
+                          date=time.strftime("%Y-%m-%d"), approved=approved)
+        self.revisions.append(row)
+        self.properties["Revision"] = row.rev
+        self.modified = True
+        return row
+
+    def add_parts_list(self, sheet: Sheet, table: PartsList) -> PartsList:
+        table.id = self.new_id()
+        if not table.view:
+            base = sheet.base_view()
+            table.view = base.id if base else 0
+        sheet.parts_lists.append(table)
+        self.modified = True
+        return table
+
+    def remove_parts_list(self, sheet: Sheet, list_id: int) -> None:
+        sheet.parts_lists = [p for p in sheet.parts_lists if p.id != list_id]
+        self.modified = True
+
+    def rows_for(self, sheet: Sheet, table: PartsList) -> List[Any]:
+        """The table's rows as they stand, whether or not it has been built.
+
+        A drawing opened without its models still has to draw its parts
+        list, so the rows generated last time are kept on the table and
+        used until a rebuild replaces them.
+        """
+        return list(table.rows)
+
+    def balloon_number(self, sheet: Sheet, note: Annotation) -> int:
+        """Which item number a balloon should be showing.
+
+        Read from whichever parts list on the sheet counts its component,
+        so renumbering the list renumbers the balloons and nobody has to
+        keep the two in step by hand.
+        """
+        if note.kind != BALLOON or not note.component:
+            return note.item
+        for table in sheet.parts_lists:
+            if table.kind != "parts":
+                continue
+            row = bom.row_for_key(table.rows, note.component)
+            if row is not None:
+                return row.item
+        return note.item
+
+    # ------------------------------------------------------------ references
+
+    @property
+    def components(self) -> List[ComponentRef]:
+        out, seen = [], set()
+        for sheet in self.sheets:
+            for view in sheet.views:
+                if view.kind != BASE or not view.ref.path:
+                    continue
+                key = os.path.normcase(view.ref.path)
+                if key not in seen:
+                    seen.add(key)
+                    out.append(view.ref)
+        return out
+
+    def broken_links(self, base_dir: Optional[str] = None):
+        base = base_dir if base_dir is not None else self.base_dir
+        if not base:
+            return []
+        return fileformat.check_links(
+            self.components, base,
+            allowed=(fileformat.PART, fileformat.ASSEMBLY))
+
+    # ------------------------------------------------------- serialisation
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "format_version": self.format_version,
+            "units": self.units,
+            "rules": self.rules.to_list(),
+            "standard": self.standard,
+            "properties": dict(self.properties),
+            "parameters": self.params.to_list(),
+            "styles": {k: v.to_dict() for k, v in self.styles.items()},
+            "resources": {
+                "borders": {k: v.to_dict() for k, v in self.borders.items()},
+                "title_blocks": {k: v.to_dict()
+                                 for k, v in self.title_blocks.items()},
+            },
+            "sheets": [s.to_dict() for s in self.sheets],
+            "active_sheet": self.active_sheet,
+            "next_id": self._next_id,
+            "material": self.material,
+            "hashes": dict(self.hashes),
+            "components": [r.to_dict() for r in self.components],
+            **({"revisions": [r.to_dict() for r in self.revisions]}
+               if self.revisions else {}),
+        }
+
+    def load_dict(self, data: Dict[str, Any]) -> None:
+        self.format_version = int(data.get("format_version", FORMAT_VERSION))
+        self.units = str(data.get("units", "mm"))
+        self.standard = str(data.get("standard", "ISO"))
+        self.properties = {str(k): str(v) for k, v
+                           in (data.get("properties") or {}).items()}
+        trusted = self.rules.trusted
+        self.rules.load(data.get("rules"))
+        self.rules.trusted = trusted
+        self.params = ParameterTable()
+        self.params.load(data.get("parameters", []))
+
+        self.styles = default_styles()
+        for key, raw in (data.get("styles") or {}).items():
+            self.styles[str(key)] = Style.from_dict(raw)
+
+        resources = data.get("resources") or {}
+        borders = resources.get("borders") or {}
+        self.borders = ({str(k): Border.from_dict(v)
+                         for k, v in borders.items()}
+                        or {"Standard": Border()})
+        blocks = resources.get("title_blocks") or {}
+        self.title_blocks = ({str(k): TitleBlock.from_dict(v)
+                              for k, v in blocks.items()}
+                             or {"Standard": standard_title_block()})
+
+        self.sheets = [Sheet.from_dict(s) for s in data.get("sheets", [])]
+        if not self.sheets:
+            self.add_sheet()
+        self.active_sheet = int(data.get("active_sheet", 0)) or self.sheets[0].id
+        self.material = str(data.get("material", "Generic"))
+        self.hashes = {str(k): str(v) for k, v
+                       in (data.get("hashes") or {}).items()}
+        self.revisions = [RevisionRow.from_dict(r)
+                          for r in data.get("revisions") or []]
+
+        known = [0]
+        for sheet in self.sheets:
+            known.append(sheet.id)
+            known.extend(v.id for v in sheet.views)
+            known.extend(a.id for a in sheet.annotations)
+            known.extend(t.id for t in sheet.revision_tables)
+        self._next_id = max(int(data.get("next_id", 1)), max(known) + 1)
+
+    def mass_properties(self) -> Dict[str, Any]:
+        """A drawing has no solid of its own, so it has no mass."""
+        return {}
+
+    def property_rows(self) -> List[Tuple[str, str]]:
+        """What the properties panel shows instead of mass and volume."""
+        report = self.last_report
+        sheet = self.active()
+        views_total = sum(len(s.views) for s in self.sheets)
+        notes = sum(len(s.annotations) for s in self.sheets)
+        rows = [
+            ("Standard", "%s (%s angle)" % (self.standard, self.angle)),
+            ("Sheets", str(len(self.sheets))),
+            ("Views", str(views_total)),
+            ("Annotations", str(notes)),
+            ("Models", str(len(self.components))),
+        ]
+        if sheet is not None:
+            width, height = sheet.extent()
+            rows.insert(1, ("Sheet", "%s  %.0f x %.0f mm"
+                            % (sheet.name, width, height)))
+        if report.stale:
+            rows.append(("Out of date", "%d view(s)" % len(report.stale)))
+        if report.missing:
+            rows.append(("Missing models", str(len(report.missing))))
+        return rows
+
+    def snapshot(self) -> str:
+        return json.dumps(self.to_dict())
+
+    # ------------------------------------------------------------ edit stack
+
+    def push_undo(self) -> None:
+        state = self.snapshot()
+        # the same state twice is one step, not two presses for nothing
+        if not self._undo or self._undo[-1] != state:
+            self._undo.append(state)
+        del self._undo[:-200]
+        self._redo.clear()
+
+    @property
+    def can_undo(self) -> bool:
+        return bool(self._undo)
+
+    @property
+    def can_redo(self) -> bool:
+        return bool(self._redo)
+
+    def undo(self) -> bool:
+        if not self._undo:
+            return False
+        self._redo.append(self.snapshot())
+        self._restore(self._undo.pop())
+        return True
+
+    def redo(self) -> bool:
+        if not self._redo:
+            return False
+        self._undo.append(self.snapshot())
+        self._restore(self._redo.pop())
+        return True
+
+    def _restore(self, snapshot: str) -> None:
+        """Go back to a snapshot, keeping every view's drawn lines that it
+        did not change: undoing a dimension should not mean projecting the
+        whole sheet again."""
+        kept = {}
+        for sheet in self.sheets:
+            for view in sheet.views:
+                if view.projection is not None:
+                    kept[view.id] = (json.dumps(view.to_dict(),
+                                                sort_keys=True),
+                                     view.projection)
+        self.load_dict(json.loads(snapshot))
+        for sheet in self.sheets:
+            for view in sheet.views:
+                held = kept.get(view.id)
+                if held is not None and held[0] == json.dumps(
+                        view.to_dict(), sort_keys=True):
+                    view.projection = held[1]
+        self.modified = True
+
+    # -------------------------------------------------------------- files
+
+    CACHE_NAME = "cache.json"
+
+    def cache_dict(self) -> Dict[str, Any]:
+        """Every generated projection, so the file opens without the models."""
+        out: Dict[str, Any] = {}
+        for sheet in self.sheets:
+            for view in sheet.views:
+                # a draft is never kept: the file would open rough
+                if view.projection is not None and view.projection.ok \
+                        and not getattr(view, "draft", False):
+                    out[str(view.id)] = view.projection.to_dict()
+        return {"views": out}
+
+    def load_cache(self, data: Dict[str, Any]) -> None:
+        views = (data or {}).get("views") or {}
+        for sheet in self.sheets:
+            for view in sheet.views:
+                raw = views.get(str(view.id))
+                if raw:
+                    view.projection = hlr.Projection.from_dict(raw)
+
+    def save(self, path: Optional[str] = None,
+             thumbnail: Optional[bytes] = None) -> str:
+        from .. import APP_NAME, __version__
+
+        path = path or self.path
+        if not path:
+            raise ValueError("no path given")
+
+        base = os.path.dirname(os.path.abspath(
+            fileformat.ensure_extension(path, self.doc_type)))
+        self._rebase(base)
+
+        written = fileformat.write(
+            path, self.doc_type, self.to_dict(), units=self.units,
+            thumbnail=thumbnail if thumbnail is not None else self.thumbnail,
+            created=self.created,
+            application="%s %s" % (APP_NAME, __version__),
+            references=[r.to_dict() for r in self.components],
+            extra={self.CACHE_NAME: self.cache_dict()},
+        )
+        self.path = written
+        self.modified = False
+        return written
+
+    @classmethod
+    def load(cls, path: str) -> "DrawingDocument":
+        data = fileformat.read(path, expected_type=fileformat.DRAWING)
+        doc = cls()
+        doc.path = os.path.abspath(path)
+        doc.created = data.manifest.created
+        doc.units = data.manifest.units
+        doc.load_dict(data.geometry)
+        doc.thumbnail = data.thumbnail
+        doc.load_cache(data.extra.get(cls.CACHE_NAME) or {})
+        doc.modified = False
+        return doc
+
+    def _rebase(self, base: str) -> None:
+        """Rewrite every reference relative to where the drawing now lives."""
+        if not base:
+            return
+        old = self.base_dir
+        for sheet in self.sheets:
+            for view in sheet.views:
+                if view.kind != BASE or not view.ref.path:
+                    continue
+                absolute = (view.ref.resolve(old) if old
+                            else (view.ref.path
+                                  if os.path.isabs(view.ref.path) else None))
+                if absolute:
+                    view.ref.path = fileformat.relative_path(absolute, base)
+
+
+def properties_for(doc: "DrawingDocument", sheet: Sheet,
+                   model: Optional[Dict[str, str]] = None
+                   ) -> Dict[str, str]:
+    """Everything a title block field can ask for, on this sheet.
+
+    The {Model.*} half is whatever the caller resolved from the sheet's
+    first base view, because that is the model the sheet is about.  The rest
+    the drawing knows on its own.
+    """
+    index = next((i for i, s in enumerate(doc.sheets) if s.id == sheet.id), 0)
+    base = sheet.base_view()
+    scale = doc.view_scale(sheet, base) if base is not None else 1.0
+
+    out: Dict[str, str] = {
+        "Drawing.Title": doc.properties.get("Title", "") or doc.title,
+        "Drawing.Author": doc.properties.get("Author", ""),
+        "Drawing.Company": doc.properties.get("Company", ""),
+        "Drawing.Revision": doc.properties.get("Revision", ""),
+        "Drawing.Date": doc.properties.get("Date", "")
+                        or time.strftime("%Y-%m-%d"),
+        "Drawing.FileName": os.path.basename(doc.path) if doc.path else "",
+        "Sheet.Name": sheet.name,
+        "Sheet.Number": str(index + 1),
+        "Sheet.Count": str(len(doc.sheets)),
+        "Sheet.Size": sheet.size,
+        "Sheet.Scale": scale_text(scale),
+        "Sheet.Standard": doc.standard,
+    }
+    for key in PROPERTY_KEYS:
+        out.setdefault(key, "")
+    out.update({k: v for k, v in (model or {}).items() if v})
+    # whatever the user typed into this sheet's own fields wins over all of
+    # it: a prompted field is an answer, not a suggestion
+    out.update({k: v for k, v in sheet.field_values.items() if v})
+    return out
+
+
+def fill_properties(text: str, values: Dict[str, str]) -> str:
+    """Text with the properties standing in it filled in, as Inventor's
+    Format Text does: ``Part <Model.PartNumber>, <Model.Mass>`` reads
+    ``Part 26-011, 412.0 g``. A name that is no property stays as typed."""
+    if "<" not in text:
+        return text
+    out, rest = [], text
+    while "<" in rest:
+        head, _sep, tail = rest.partition("<")
+        key, close, after = tail.partition(">")
+        out.append(head)
+        name, _colon, places = key.partition(":")
+        if close and name.split(".", 1)[0] in ("Model", "Drawing", "Sheet"):
+            out.append(_with_places(values.get(name, ""), places))
+        else:
+            out.append("<" + key + close)
+        rest = after if close else ""
+    out.append(rest)
+    return "".join(out)
+
+
+def _with_places(value: str, places: str) -> str:
+    """A property's value with its number written to so many decimals:
+    <Model.Mass:1> reads 412.3 g for 412.31 g.  Anything not a number,
+    or no places asked for, as it is."""
+    if not places.strip().isdigit():
+        return value
+    head = value.strip()
+    number, rest = "", head
+    for i, ch in enumerate(head):
+        if ch.isdigit() or ch in ".-+":
+            number += ch
+        else:
+            rest = head[i:]
+            break
+    else:
+        rest = ""
+    try:
+        return "%.*f%s" % (int(places), float(number), rest)
+    except ValueError:
+        return value
+
+
+def resolve_field(item: TextField, values: Dict[str, str],
+                  sheet: Optional[Sheet] = None) -> str:
+    """The text a field actually shows."""
+    if item.kind == STATIC:
+        return fill_properties(item.text, values)
+    if item.kind == PROMPTED:
+        if sheet is not None and item.name in sheet.field_values:
+            return sheet.field_values[item.name]
+        return item.value or item.text
+    return values.get(item.text, "")
+
+
+@dataclass
+class DrawingReport:
+    """What happened the last time the views were generated."""
+
+    ok: bool = True
+    generated: int = 0
+    cached: int = 0
+    stale: List[str] = field(default_factory=list)
+    missing: List[str] = field(default_factory=list)
+    errors: List[str] = field(default_factory=list)
+    duration: float = 0.0
+
+    @property
+    def message(self) -> str:
+        if self.missing:
+            return "%d view(s) cannot find their model" % len(self.missing)
+        if self.errors:
+            return "%d view(s) could not be drawn" % len(self.errors)
+        if self.stale:
+            return ("%d view(s) are out of date - press Update"
+                    % len(self.stale))
+        bits = []
+        if self.generated:
+            bits.append("%d view(s) generated" % self.generated)
+        if self.cached:
+            bits.append("%d from cache" % self.cached)
+        return ", ".join(bits) or "Empty drawing - place a base view"
+
+
+_HASHED: Dict[str, Tuple[int, int, str]] = {}
+
+
+def file_hash(path: str) -> str:
+    """A cheap fingerprint of a model file, to notice it has changed.
+
+    Asked for every view on every rebuild, so it is only worked out again
+    when the file's date or size says it might have changed: reading a
+    big model in full for each of a sheet's views was most of a rebuild.
+    """
+    try:
+        info = os.stat(path)
+    except OSError:
+        return ""
+    key = os.path.normcase(os.path.abspath(path))
+    held = _HASHED.get(key)
+    if held is not None and held[0] == info.st_mtime_ns \
+        and held[1] == info.st_size:
+        return held[2]
+    try:
+        with open(path, "rb") as handle:
+            digest = hashlib.blake2b(handle.read(),
+                                     digest_size=16).hexdigest()
+    except OSError:
+        return ""
+    _HASHED[key] = (info.st_mtime_ns, info.st_size, digest)
+    return digest

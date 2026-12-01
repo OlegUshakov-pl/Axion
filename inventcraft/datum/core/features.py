@@ -1,0 +1,4683 @@
+﻿"""Model features: the ordered operations that build the solid.
+
+Rebuilding walks the list in order, handing each feature a
+:class:`BuildContext` that carries the body built so far.  A feature that
+creates material also publishes its *tool* solid into the context, which is
+what lets pattern and mirror features replay earlier operations at new
+positions the way Inventor does.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+
+from OCP.TopAbs import TopAbs_FACE
+from OCP.TopoDS import TopoDS, TopoDS_Shape
+
+from . import kernel, provenance
+from .kernel import KernelError
+from .naming import RefSet, ShapeRef
+from .params import ExpressionError, evaluate
+from .sketch import STANDARD_PLANES, Sketch, SketchPlane
+
+EXTENTS = ("distance", "symmetric", "through_all")
+
+
+class FeatureError(RuntimeError):
+    """A feature could not be built."""
+
+
+# ==========================================================================
+
+
+# The four ways a new solid can meet the ones already there, in the order
+# Inventor lists them.  Order matters: Join is what you want nearly every
+# time, and New Solid is the deliberate one you go looking for.  The key
+# stays "new" and the constant NEW_BODY, so files and code are unchanged;
+# only the word on the button follows Inventor's.
+JOIN = "join"
+CUT = "cut"
+INTERSECT = "intersect"
+NEW_BODY = "new"
+
+OPERATIONS = (JOIN, CUT, INTERSECT, NEW_BODY)
+OPERATION_LABELS = {
+    JOIN: "Join",
+    CUT: "Cut",
+    INTERSECT: "Intersect",
+    NEW_BODY: "New Solid",
+}
+OPERATION_HINTS = {
+    JOIN: "Add this material to the body",
+    CUT: "Remove this material from the body",
+    INTERSECT: "Keep only where this and the body overlap",
+    NEW_BODY: "Leave this as a separate solid in the same part",
+}
+
+
+@dataclass
+class Body:
+    """One solid in the part.  A part with several is a multibody part."""
+
+    name: str = "Solid1"
+    shape: Optional[TopoDS_Shape] = None
+    # which feature made which of its faces; see provenance. Only ever
+    # trusted for the shape it was made for (``tags.is_for(shape)``)
+    tags: Optional["provenance.FaceTags"] = None
+
+    @property
+    def valid(self) -> bool:
+        return kernel.is_valid(self.shape)
+
+
+@dataclass
+class WorkAxis:
+    """A line in space a feature can turn about or run along."""
+
+    origin: Tuple[float, float, float] = (0.0, 0.0, 0.0)
+    direction: Tuple[float, float, float] = (0.0, 0.0, 1.0)
+    name: str = ""
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"origin": list(self.origin),
+                "direction": list(self.direction), "name": self.name}
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "WorkAxis":
+        return cls(tuple(float(c) for c in data.get("origin", (0, 0, 0))),
+                   tuple(float(c) for c in data.get("direction", (0, 0, 1))),
+                   str(data.get("name", "")))
+
+
+# the part's own three axes, there from the start like the origin planes
+STANDARD_AXES: Dict[str, WorkAxis] = {
+    "X": WorkAxis((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), "X"),
+    "Y": WorkAxis((0.0, 0.0, 0.0), (0.0, 1.0, 0.0), "Y"),
+    "Z": WorkAxis((0.0, 0.0, 0.0), (0.0, 0.0, 1.0), "Z"),
+}
+
+# how a feature names an axis rather than a direction of its own sketch
+AXIS_PREFIX = "axis:"
+
+
+class BuildContext:
+    """State threaded through a rebuild."""
+
+    def __init__(self, scope: Dict[str, float]) -> None:
+        self.scope = scope
+        self.bodies: List[Body] = []
+        self.sketches: Dict[int, Sketch] = {}
+        self.planes: Dict[int, SketchPlane] = dict(STANDARD_PLANES)
+        self.axes: Dict[str, WorkAxis] = dict(STANDARD_AXES)
+        # feature id -> (tool solid, operation) for pattern/mirror replay
+        self.tools: Dict[int, Tuple[TopoDS_Shape, str]] = {}
+        # feature id -> ("fillet" or "chamfer", size, edges it worked on),
+        # so a pattern or mirror can do the same on its copies
+        self.edge_ops: Dict[int, Tuple[str, float, List[TopoDS_Shape]]] = {}
+        # feature id -> the body its tool went into, by name, so a pattern
+        # or mirror of it works on that body
+        self.tool_bodies: Dict[int, str] = {}
+        # feature id -> the roles of its tool's faces, for pattern/mirror
+        self.tool_tags: Dict[int, "provenance.FaceTags"] = {}
+        # the last prism extrude_h made: (tool, history, profile), so a
+        # feature can tell its tool came straight from one
+        self.last_prism: Optional[Tuple[TopoDS_Shape, Any, TopoDS_Shape]] = None
+        self.log: List[str] = []
+        # the sheet metal K-factor, for a Fold's bend allowance
+        self.k_factor = 0.44
+        # Whether a code feature may run its script during this rebuild.
+        # Set by the document from its trust, never by the file, so a part
+        # somebody sent you cannot run anything by being opened.
+        self.code_allowed = False
+        # the folder the document is saved in, which a relative path in it
+        # is relative to
+        self.base_dir = ""
+
+    def evaluate(self, expression: Any, what: str) -> float:
+        try:
+            return evaluate(expression, self.scope)
+        except ExpressionError as exc:
+            raise FeatureError("%s: %s" % (what, exc)) from exc
+
+    # -- the bodies --------------------------------------------------------
+
+    @property
+    def live(self) -> List[Body]:
+        return [b for b in self.bodies if b.valid]
+
+    @property
+    def shape(self) -> Optional[TopoDS_Shape]:
+        """Everything in the part as one shape.
+
+        A single body is returned as itself rather than wrapped, so the
+        common case never pays for a compound and nothing downstream has to
+        learn about multibody parts to keep working.
+        """
+        live = self.live
+        if not live:
+            return None
+        if len(live) == 1:
+            return live[0].shape
+        return kernel.compound([b.shape for b in live])
+
+    @shape.setter
+    def shape(self, value: Optional[TopoDS_Shape]) -> None:
+        """Replace the part's geometry wholesale, keeping one body."""
+        if value is None:
+            self.bodies = []
+        elif self.bodies:
+            self.bodies = [Body(self.bodies[0].name, value)]
+        else:
+            self.bodies = [Body(self.next_name(), value)]
+
+    def next_name(self) -> str:
+        taken = {b.name for b in self.bodies}
+        i = 1
+        while "Solid%d" % i in taken:
+            i += 1
+        return "Solid%d" % i
+
+    def body(self, name: str) -> Optional[Body]:
+        return next((b for b in self.bodies if b.name == name), None)
+
+    def require_shape(self, what: str) -> TopoDS_Shape:
+        if not self.live:
+            raise FeatureError("%s needs an existing body" % what)
+        return self.shape
+
+    def require_body(self, what: str,
+                     near: Optional[TopoDS_Shape] = None) -> Body:
+        """The body a modifying feature should work on.
+
+        With one body there is no question.  With several, the one that
+        actually contains the geometry being modified is the right answer,
+        which is why ``near`` is offered.
+        """
+        live = self.live
+        if not live:
+            raise FeatureError("%s needs an existing body" % what)
+        if len(live) == 1 or near is None:
+            return live[0]
+        return self.owner_of(near) or live[0]
+
+    def owner_of(self, sub: TopoDS_Shape) -> Optional[Body]:
+        """Which body a picked face or edge belongs to."""
+        for body in self.live:
+            for kind in (kernel.faces, kernel.edges):
+                try:
+                    if any(candidate.IsSame(sub) for candidate in kind(body.shape)):
+                        return body
+                except Exception:
+                    continue
+        return None
+
+    def by_owner(self, subs: Sequence[TopoDS_Shape], what: str
+                 ) -> List[Tuple[Body, List[TopoDS_Shape]]]:
+        """Picked edges or faces sorted by the body each is on, bodies in
+        the order of the first pick on each: a fillet on edges of two
+        solids rounds each solid's own edges, and the solids stay apart."""
+        live = self.live
+        if not live:
+            raise FeatureError("%s needs an existing body" % what)
+        if len(live) == 1 or not subs:
+            return [(live[0], list(subs))]
+        from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_VERTEX
+        from OCP.TopExp import TopExp
+        from OCP.TopTools import TopTools_IndexedMapOfShape
+        maps = []
+        for body in live:
+            found = TopTools_IndexedMapOfShape()
+            for kind in (TopAbs_FACE, TopAbs_EDGE, TopAbs_VERTEX):
+                TopExp.MapShapes_s(body.shape, kind, found)
+            maps.append((body, found))
+        out: List[Tuple[Body, List[TopoDS_Shape]]] = []
+        for sub in subs:
+            body = next((b for b, m in maps if m.Contains(sub)), live[0])
+            for held, items in out:
+                if held is body:
+                    items.append(sub)
+                    break
+            else:
+                out.append((body, [sub]))
+        return out
+
+
+    # -- provenance ---------------------------------------------------------
+
+    def tags_of(self, body: Body) -> Optional["provenance.FaceTags"]:
+        """The roles of a body's faces as it stands: its own tags if they
+        are for this very shape, else carried over by geometry."""
+        t = body.tags
+        if t is None or not provenance.ENABLED:
+            return None
+        if t.is_for(body.shape):
+            return t
+        if t.count > provenance.MAX_FACES:
+            return None
+        return t.transfer(body.shape)
+
+    def carry(self, old: Optional["provenance.FaceTags"], history,
+              result: TopoDS_Shape) -> Optional["provenance.FaceTags"]:
+        """Tags for ``result`` from the tags of what it was made from and
+        the history of the operation; a fresh set when there were none, so
+        the feature can still name its own new faces."""
+        if not provenance.ENABLED:
+            return None
+        try:
+            out = provenance.FaceTags(result)
+            if out.count > provenance.MAX_FACES:
+                return None
+            if old is not None:
+                old.fold_into(out, history)
+            return out
+        except Exception:
+            return None
+
+    def reshape(self, result: TopoDS_Shape, history,
+                extras: Sequence["provenance.FaceTags"] = ()) -> None:
+        """``ctx.shape = result`` for an operation that made it from the
+        part and some copies: the part's roles go through ``history``, and
+        so do those of the copies (``extras``, tagged on the copies' own
+        faces, which are arguments of the same operation)."""
+        body = self.live[0] if len(self.live) == 1 else (
+            self.bodies[0] if self.bodies else None)
+        old = self.tags_of(body) if body is not None else None
+        tags = self.carry(old, history, result)
+        if tags is not None:
+            for extra in extras:
+                extra.fold_into(tags, history)
+        self.shape = result
+        if self.bodies:
+            self.bodies[0].tags = tags
+
+    def copy_tags(self, source: Optional["provenance.FaceTags"],
+                  copy: TopoDS_Shape, suffix: str
+                  ) -> Optional["provenance.FaceTags"]:
+        """The roles of a transformed copy of a tagged shape: the faces of a
+        copy are in the order of the faces of the original, and each keeps
+        the original's roles, marked ``@<suffix>`` as a copy's."""
+        if source is None or not source.tags or not provenance.ENABLED:
+            return None
+        out = provenance.FaceTags(copy)
+        if out.count != source.count:
+            return None
+        for i, roles in source.tags.items():
+            out.tags[i] = {"%s@%s" % (r, suffix) for r in roles}
+        return out
+
+    def settle(self) -> None:
+        """After a feature: a body it changed without saying how keeps the
+        roles of the faces it did not change, and every body is made known
+        to the registry that references look roles up in."""
+        for body in self.bodies:
+            t = body.tags
+            if t is not None and body.shape is not None \
+                    and not t.is_for(body.shape):
+                try:
+                    body.tags = self.tags_of(body)
+                except Exception:
+                    body.tags = None
+            provenance.register(body.shape, body.tags)
+
+    def _merge(self, shape: TopoDS_Shape,
+               tags: Optional["provenance.FaceTags"], tool: TopoDS_Shape,
+               tool_tags: Optional["provenance.FaceTags"], op: str):
+        """``kernel.combine`` and the roles of what it makes."""
+        result, hist = kernel.combine_h(shape, tool, op)
+        if not provenance.ENABLED or (not tags and not tool_tags):
+            return result, None
+        try:
+            out = provenance.FaceTags(result)
+            if out.count > provenance.MAX_FACES:
+                return result, None
+            for t in (tags, tool_tags):
+                if t:
+                    t.fold_into(out, hist)
+            return result, out
+        except Exception:
+            return result, None
+
+    def apply(self, tool: TopoDS_Shape, op: str, feature_id: int,
+              target: str = "", name: str = "",
+              targets: Sequence[str] = (),
+              tool_tags: Optional["provenance.FaceTags"] = None) -> None:
+        """Combine a tool solid into the part according to ``op``.
+
+        The very first solid in an empty part becomes a body whatever the
+        operation says: there is nothing to join to, cut from or intersect
+        with, so asking the question would be theatre.
+
+        ``targets`` are the solids the feature was told to work on, when
+        it was: each one is cut, or intersected, and a join fuses the new
+        material and every one of them into the first, the way Inventor's
+        Solids selection does.  Without them, the solid the new material
+        actually meets is the one that changes.
+        """
+        self.tools[feature_id] = (tool, op)
+        if tool_tags is not None:
+            self.tool_tags[feature_id] = tool_tags
+        own = tool_tags if (tool_tags is not None and provenance.ENABLED
+                            and tool_tags.is_for(tool)) else None
+
+        if not self.live:
+            self.bodies = [Body(name or self.next_name(), tool, own)]
+            self.tool_bodies[feature_id] = self.bodies[0].name
+            return
+
+        if op == NEW_BODY:
+            self.bodies.append(Body(name or self.next_name(), tool, own))
+            self.tool_bodies[feature_id] = self.bodies[-1].name
+            return
+
+        if targets:
+            self._apply_to(tool, op, list(targets), own)
+            self.tool_bodies[feature_id] = targets[0]
+            return
+
+        body = self.body(target) if target else None
+        if body is None:
+            body = self._touching(tool) or self.live[0]
+        body.shape, body.tags = self._merge(body.shape, self.tags_of(body),
+                                            tool, own, op)
+        self.tool_bodies[feature_id] = body.name
+
+    def _apply_to(self, tool: TopoDS_Shape, op: str,
+                  targets: List[str], own=None) -> None:
+        chosen = []
+        for name in targets:
+            body = self.body(name)
+            if body is None or not body.valid:
+                raise FeatureError("the solid %s it works on no longer "
+                                   "exists" % name)
+            if body not in chosen:
+                chosen.append(body)
+        if op == JOIN:
+            first = chosen[0]
+            merged, tags = self._merge(first.shape, self.tags_of(first),
+                                       tool, own, JOIN)
+            for other in chosen[1:]:
+                merged, tags = self._merge(merged, tags, other.shape,
+                                           self.tags_of(other), JOIN)
+            first.shape, first.tags = merged, tags
+            # the others are part of the first now
+            self.bodies = [b for b in self.bodies if b not in chosen[1:]]
+            return
+        for body in chosen:
+            body.shape, body.tags = self._merge(
+                body.shape, self.tags_of(body), tool, own, op)
+
+    def _touching(self, tool: TopoDS_Shape) -> Optional[Body]:
+        """The body this tool actually meets, when there is more than one.
+
+        Without it a cut aimed at the second solid would silently be taken
+        out of the first and come back looking like it did nothing.
+        """
+        live = self.live
+        if len(live) == 1:
+            return live[0]
+        for body in live:
+            try:
+                if _overlaps(body.shape, tool):
+                    return body
+            except Exception:
+                continue
+        return None
+
+    def copies_onto(self, source: int, copies: List[TopoDS_Shape],
+                    op: str, into: int = 0,
+                    suffixes: Sequence[str] = ()) -> None:
+        """Copies of a feature's tool, put on the body the tool itself is
+        on, the way the feature was: a pattern or mirror of a hole in the
+        second solid drills the second solid, and leaves the solids apart.
+        ``suffixes``, one per copy, mark the roles each copy's faces carry
+        over from the source tool's (see provenance).
+        """
+        op = op if op != NEW_BODY else JOIN
+        extras = []
+        for copy, suffix in zip(copies, suffixes):
+            tags = self.copy_tags(self.tool_tags.get(source), copy, suffix)
+            if tags is not None:
+                extras.append(tags)
+        live = self.live
+        if len(live) <= 1:
+            result, hist = kernel.boolean_many_h(self.shape, copies, op)
+            self.reshape(result, hist, extras)
+            return
+        name = self.tool_bodies.get(source)
+        body = self.body(name) if name else None
+        if body is None or not body.valid:
+            body = live[0]
+        old = self.tags_of(body)
+        result, hist = kernel.boolean_many_h(body.shape, copies, op)
+        tags = self.carry(old, hist, result)
+        if tags is not None:
+            for extra in extras:
+                extra.fold_into(tags, hist)
+        body.shape, body.tags = result, tags
+        if into:
+            self.tool_bodies.setdefault(into, body.name)
+
+
+def _copy_name(ctx: BuildContext, name: str, n: int) -> str:
+    """Solid1 (2), Solid1 (3): a copy named for what it is a copy of."""
+    taken = {b.name for b in ctx.bodies}
+    candidate = "%s (%d)" % (name, n)
+    while candidate in taken:
+        n += 1
+        candidate = "%s (%d)" % (name, n)
+    return candidate
+
+
+def _overlaps(a: TopoDS_Shape, b: TopoDS_Shape) -> bool:
+    """Whether two solids share any volume, bounding boxes checked first."""
+    ax0, ay0, az0, ax1, ay1, az1 = kernel.bounding_box(a)
+    bx0, by0, bz0, bx1, by1, bz1 = kernel.bounding_box(b)
+    if (ax1 < bx0 or bx1 < ax0 or ay1 < by0 or by1 < ay0
+            or az1 < bz0 or bz1 < az0):
+        return False
+    try:
+        return kernel.volume(kernel.boolean(a, b, "intersect")) > 1e-9
+    except Exception:
+        return True
+
+
+# ==========================================================================
+
+
+@dataclass
+class Feature:
+    """Base class.  Subclasses implement :meth:`build`."""
+
+    id: int = 0
+    name: str = "Feature"
+    suppressed: bool = False
+    error: str = ""
+    type_name: str = "feature"
+    icon: str = "feature"
+    # field -> the model parameter name it goes by, d7 and so on, and any
+    # comment written against it in the Parameters table; see modelparams
+    param_names: Dict[str, str] = field(default_factory=dict)
+    param_comments: Dict[str, str] = field(default_factory=dict)
+    # the solids a joining, cutting or intersecting feature works on, by
+    # name; empty means the one its material meets.  See BuildContext.apply
+    solids: List[str] = field(default_factory=list)
+
+    # -- interface ----------------------------------------------------------
+
+    def build(self, ctx: BuildContext) -> None:  # pragma: no cover - abstract
+        raise NotImplementedError
+
+    def output_summary(self) -> str:
+        """How this feature's solid meets the part, in the dialog's words."""
+        label = OPERATION_LABELS.get(getattr(self, "operation", JOIN),
+                                     getattr(self, "operation", JOIN))
+        name = getattr(self, "body_name", "")
+        if name:
+            return "%s, body %s" % (label, name)
+        return label
+
+    def summary(self) -> str:
+        """One-line description shown in the browser tooltip."""
+        return self.type_name
+
+    def depends_on(self) -> List[int]:
+        """Feature ids this feature consumes."""
+        return []
+
+    # -- serialisation ------------------------------------------------------
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        pass
+
+    def to_dict(self) -> Dict[str, Any]:
+        d = {
+            "id": self.id,
+            "name": self.name,
+            "type": self.type_name,
+            "suppressed": self.suppressed,
+        }
+        if self.param_names:
+            d["param_names"] = dict(self.param_names)
+        if self.param_comments:
+            d["param_comments"] = dict(self.param_comments)
+        if self.solids:
+            d["solids"] = list(self.solids)
+        d.update(self.field_dict())
+        return d
+
+    @staticmethod
+    def from_dict(data: Dict[str, Any]) -> "Feature":
+        cls = FEATURE_TYPES.get(data.get("type", ""))
+        if cls is None:
+            raise FeatureError("unknown feature type %r" % data.get("type"))
+        feat = cls()
+        feat.id = int(data.get("id", 0))
+        feat.name = data.get("name", cls.type_name)
+        feat.suppressed = bool(data.get("suppressed", False))
+        feat.param_names = {str(k): str(v) for k, v in
+                            (data.get("param_names") or {}).items() if v}
+        feat.param_comments = {str(k): str(v) for k, v in
+                               (data.get("param_comments") or {}).items()}
+        feat.solids = [str(n) for n in (data.get("solids") or []) if n]
+        feat.load_fields(data)
+        return feat
+
+
+# ==========================================================================
+# sketch + work geometry
+# ==========================================================================
+
+
+def _sketch_cast(record, sketches, plane):
+    """What a projection of another sketch's line or curve casts on
+    ``plane`` now, as the kernel's pieces, or None when it is gone."""
+    source = record.source
+    src = sketches.get(int(source.get("sketch", 0)))
+    eid = int(source.get("entity", 0))
+    if src is None or eid not in src.entities:
+        return None
+    edge = kernel._sketch_edge(src, eid)
+    if edge is None:
+        return None
+    return kernel.project_to_plane(edge, plane)
+
+
+def adopt_sketch_sources(sketch, sketches) -> int:
+    """Projections made from another sketch before they kept where they
+    came from: each one tied to the line of an earlier sketch that casts
+    exactly onto it, so it follows that from now on.  Returns how many
+    were tied."""
+    tied = 0
+    for record in getattr(sketch, "projections", None) or []:
+        if record.source or len(record.entities) != 1:
+            continue
+        entity = sketch.entities.get(record.entities[0])
+        if entity is None or entity.kind != "line":
+            continue
+        here = [(sketch.points[p].x, sketch.points[p].y)
+                for p in entity.points[:2]]
+        found = None
+        for sid, src in sketches.items():
+            if src is sketch:
+                continue
+            for eid, other in src.entities.items():
+                if other.kind != "line":
+                    continue
+                try:
+                    cast = kernel.project_to_plane(
+                        kernel._sketch_edge(src, eid), sketch.plane)
+                except Exception:
+                    continue
+                if len(cast) != 1 or cast[0][0] != "line":
+                    continue
+                a, b = cast[0][1]
+                if (math.dist(a, here[0]) < 1e-6
+                        and math.dist(b, here[1]) < 1e-6) or (
+                        math.dist(a, here[1]) < 1e-6
+                        and math.dist(b, here[0]) < 1e-6):
+                    found = {"sketch": sid, "entity": eid}
+                    break
+            if found:
+                break
+        if found:
+            record.source = found
+            tied += 1
+    return tied
+
+
+def cast_onto(sketch, shape, construction: bool = False, source=None):
+    """Flatten an edge or face onto a sketch as projected geometry.
+
+    The lines, circles and arcs it casts are added and pinned, since a
+    projection is reference geometry, and a record of where they came from
+    is kept so a rebuild can cast them again.  Returns the record, or None
+    when it casts nothing, as an edge square to the sketch does.
+    """
+    created = []
+    for kind, data in kernel.project_to_plane(shape, sketch.plane):
+        if kind == "line":
+            a, b = data
+            created.append(sketch.add_line(a, b, construction=construction))
+        elif kind == "circle":
+            centre, radius = data
+            created.append(sketch.add_circle(centre, radius,
+                                             construction=construction))
+        elif kind == "arc":
+            centre, radius, a0, a1 = data
+            created.append(sketch.add_arc(centre, radius, a0, a1,
+                                          construction=construction))
+        elif kind == "spline":
+            created.append(sketch.add_spline(data,
+                                             construction=construction))
+        elif kind == "polyline":
+            points = data
+            for i in range(len(points) - 1):
+                if math.dist(points[i], points[i + 1]) > 1e-7:
+                    created.append(sketch.add_line(
+                        points[i], points[i + 1], construction=construction))
+    if not created:
+        return None
+    for eid in created:
+        for pid in sketch.entities[eid].points:
+            sketch.points[pid].fixed = True
+    return sketch.add_projection(source or {}, created, construction)
+
+
+def refresh_projections(sketch, shape, sketches=None) -> int:
+    """Re-cast every projected entity on a sketch from the body it came from.
+
+    Projected geometry is a shadow, and a shadow has to move when the thing
+    casting it does.  Without this, widening a block leaves every sketch
+    below it in the tree still drawn around the old outline, and the part
+    quietly stops meaning what it looks like it means.
+
+    The entities are moved rather than deleted and remade, so a dimension
+    drawn to a projected edge survives.  When the source has changed enough
+    that it no longer casts the same number of pieces, the record is marked
+    stale and the old geometry is left alone: showing something out of date
+    and saying so beats silently throwing away work built on top of it.
+    """
+    records = getattr(sketch, "projections", None)
+    if not records:
+        return 0
+
+    refreshed = 0
+    for record in records:
+        if "adaptive" in (record.source or {}):
+            # another part's edge: the assembly moves it, since only it
+            # knows where both parts are; on its own the part keeps it
+            continue
+        if record.source.get("sketch") is not None:
+            # a shadow of another sketch: cast again from where that sketch
+            # is now, so it follows it as one of the body follows the body
+            try:
+                cast = _sketch_cast(record, sketches or {}, sketch.plane)
+            except Exception:
+                cast = None
+            if cast is None:
+                record.stale = True
+            elif _reshape(sketch, record, cast):
+                record.stale = False
+                refreshed += 1
+            else:
+                record.stale = True
+            continue
+        if not record.source or not record.entities:
+            continue
+        if shape is None or shape.IsNull():
+            record.stale = True
+            continue
+        try:
+            reference = ShapeRef.from_dict(record.source)
+            found = reference.rebind(shape)
+        except Exception:
+            found = None
+        if found is None:
+            record.stale = True
+            continue
+        # keep the rebound fingerprint, so the next rebuild starts from
+        # where the edge actually is now rather than where it first was
+        record.source = reference.to_dict()
+
+        try:
+            cast = kernel.project_to_plane(found, sketch.plane)
+        except Exception:
+            record.stale = True
+            continue
+
+        if not _reshape(sketch, record, cast):
+            record.stale = True
+            continue
+        record.stale = False
+        refreshed += 1
+    return refreshed
+
+
+def _reshape(sketch, record, cast) -> bool:
+    """Move a projection's entities onto their new positions.
+
+    True when every entity was accounted for.  False means the source now
+    casts a different set of pieces, which the caller reports rather than
+    papering over.
+    """
+    wanted = []
+    for kind, data in cast:
+        if kind == "line":
+            wanted.append(("line", data))
+        elif kind == "circle":
+            wanted.append(("circle", data))
+        elif kind == "arc":
+            wanted.append(("arc", data))
+        elif kind == "polyline":
+            points = data
+            for i in range(len(points) - 1):
+                if math.dist(points[i], points[i + 1]) > 1e-7:
+                    wanted.append(("line", (points[i], points[i + 1])))
+
+    living = [eid for eid in record.entities if eid in sketch.entities]
+    if len(living) != len(wanted) or not wanted:
+        return False
+
+    for eid, (kind, data) in zip(living, wanted):
+        entity = sketch.entities[eid]
+        if kind == "line" and entity.kind == "line":
+            (ax, ay), (bx, by) = data
+            _place(sketch, entity.points[0], ax, ay)
+            _place(sketch, entity.points[1], bx, by)
+        elif kind == "circle" and entity.kind == "circle":
+            (cx, cy), radius = data
+            _place(sketch, entity.points[0], cx, cy)
+            entity.radius = radius
+        elif kind == "arc" and entity.kind == "arc":
+            (cx, cy), radius, a0, a1 = data
+            _place(sketch, entity.points[0], cx, cy)
+            entity.radius = radius
+            entity.start_angle, entity.end_angle = a0, a1
+            for index, angle in ((1, a0), (2, a1)):
+                if index < len(entity.points):
+                    _place(sketch, entity.points[index],
+                           cx + radius * math.cos(angle),
+                           cy + radius * math.sin(angle))
+        else:
+            return False
+    return True
+
+
+def _place(sketch, point_id: int, x: float, y: float) -> None:
+    point = sketch.points.get(point_id)
+    if point is None:
+        return
+    point.x, point.y = float(x), float(y)
+    # projected geometry is reference geometry: the solver is told where it
+    # is rather than asked to work it out
+    point.fixed = True
+
+
+@dataclass
+class SketchFeature(Feature):
+    type_name: str = "sketch"
+    icon: str = "sketch"
+    name: str = "Sketch"
+    sketch: Sketch = field(default_factory=Sketch)
+    # when the sketch was placed on a model face, this lets the plane follow it
+    face_ref: Optional[ShapeRef] = None
+    # facing the other way from the face's own axis: the side the face was
+    # looked at from when the sketch was made, which a face's axis does not
+    # say (half the faces of a solid have theirs pointing inwards)
+    reverse_face: bool = False
+    # a consumed sketch is nested under the feature that used it; sharing it
+    # also keeps it visible at the top of the tree for reuse
+    shared: bool = False
+    # the origin or work plane it was started on, by name: the sketch sits
+    # where that plane is now, and moves when it does.  Empty for one on a
+    # model face, which face_ref keeps, or one from before.
+    plane_ref: str = ""
+    # facing the other way from that plane
+    reverse_plane: bool = False
+
+    def _follow_plane(self, ctx: BuildContext) -> None:
+        """Sit on the plane it was started on, as that plane is now."""
+        here = self.sketch.plane
+        if not self.plane_ref and self.face_ref is None:
+            # a sketch from before sketches kept their plane: the work
+            # plane of the name it was given, if it is that plane moved
+            # along its normal (one turned or slid sideways since is left
+            # alone rather than guessed at)
+            import numpy as np
+            for key, plane in ctx.planes.items():
+                if plane.name != here.name or key in STANDARD_PLANES:
+                    continue
+                n, m = np.array(here.normal), np.array(plane.normal)
+                d = np.array(plane.origin) - np.array(here.origin)
+                if (abs(abs(float(n @ m)) - 1.0) < 1e-9
+                        and float(np.dot(here.xdir, plane.xdir)) > 1 - 1e-9
+                        and np.linalg.norm(d - (d @ n) * n) < 1e-6):
+                    self.plane_ref = key
+                    self.reverse_plane = float(n @ m) < 0
+                break
+        if not self.plane_ref:
+            return
+        plane = ctx.planes.get(self.plane_ref)
+        if plane is None:
+            ctx.log.append("%s: its plane %s is gone; it stays where it was"
+                           % (self.name, self.plane_ref))
+            return
+        if self.reverse_plane:
+            plane = reversed_plane(plane)
+        self.sketch.plane = SketchPlane(plane.origin, plane.normal,
+                                        plane.xdir, plane.name)
+
+    def build(self, ctx: BuildContext) -> None:
+        self._follow_plane(ctx)
+        if self.face_ref is not None and ctx.shape is not None:
+            face = self.face_ref.rebind(ctx.shape)
+            if face is not None:
+                derived = plane_from_face(TopoDS.Face_s(face))
+                if derived is not None:
+                    if self.reverse_face:
+                        derived = reversed_plane(derived)
+                    derived.name = self.sketch.plane.name
+                    self.sketch.plane = derived
+        # Anything projected onto this sketch is a shadow of the body as it
+        # stands at this point in the tree, so it is re-cast here.  Without
+        # this, widening a block leaves every sketch below it still drawn
+        # around the old outline.
+        adopt_sketch_sources(self.sketch, ctx.sketches)
+        refresh_projections(self.sketch, ctx.shape, ctx.sketches)
+        self.sketch.solve(ctx.scope)
+        ctx.sketches[self.id] = self.sketch
+
+    def summary(self) -> str:
+        return "%s on %s - %d entities, %s" % (
+            self.name, self.sketch.plane.name, len(self.sketch.entities),
+            self.sketch.solve_message or "unsolved")
+
+    def field_dict(self) -> Dict[str, Any]:
+        d: Dict[str, Any] = {"sketch": self.sketch.to_dict(),
+                             "shared": self.shared}
+        if self.face_ref is not None:
+            d["face_ref"] = self.face_ref.to_dict()
+        if self.reverse_face:
+            # written only when set, so every sketch made before it existed
+            # reads, and fingerprints, exactly as it did
+            d["reverse_face"] = True
+        if self.plane_ref:
+            d["plane_ref"] = self.plane_ref
+            if self.reverse_plane:
+                d["reverse_plane"] = True
+        return d
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.sketch = Sketch.from_dict(data.get("sketch", {}))
+        self.shared = bool(data.get("shared", False))
+        if data.get("face_ref"):
+            self.face_ref = ShapeRef.from_dict(data["face_ref"])
+        self.reverse_face = bool(data.get("reverse_face", False))
+        self.plane_ref = str(data.get("plane_ref", ""))
+        self.reverse_plane = bool(data.get("reverse_plane", False))
+
+
+@dataclass
+class WorkPlaneFeature(Feature):
+    """A construction plane offset from a datum plane or a flat model face."""
+
+    type_name: str = "workplane"
+    icon: str = "plane"
+    name: str = "Work Plane"
+    base: str = "XY"                     # datum / work plane name
+    face_ref: Optional[ShapeRef] = None  # set instead, when built off a face
+    offset: str = "10"
+    angle: str = "0"
+    flip: bool = False
+    # How it is made: "offset" from a plane or face (the above), or worked
+    # out from picked geometry, Inventor's way, one Plane command for all:
+    #   "two_lines"     through two lines, parallel or crossing
+    #   "three_points"  through three points
+    #   "line_point"    square to a line, through a point
+    #   "line_plane"    through a line, at ``angle`` to a plane or face it
+    #                   runs parallel to
+    #   "placed"        by numbers or expressions: through ``origin``,
+    #                   square to ``normal``, X along ``xdir``
+    # ``refs`` are what was picked, in order; each one of
+    #   {"sketch": id, "entity": id}   a line of a sketch
+    #   {"sketch": id, "point": id}    a point of a sketch
+    #   {"edge": ShapeRef}, {"vertex": ShapeRef}, {"face": ShapeRef}
+    #   {"plane": name}                an origin or work plane
+    # so the plane follows them.  ``offset`` moves it along its normal.
+    mode: str = "offset"
+    refs: List[Dict[str, Any]] = field(default_factory=list)
+    origin: Tuple[str, str, str] = ("0", "0", "0")
+    normal: Tuple[str, str, str] = ("0", "0", "1")
+    xdir: Tuple[str, str, str] = ("1", "0", "0")
+
+    @property
+    def base_label(self) -> str:
+        return "model face" if self.face_ref is not None else self.base
+
+    def base_plane(self, ctx: BuildContext) -> SketchPlane:
+        if self.face_ref is not None:
+            if ctx.shape is None:
+                raise FeatureError("%s: needs a body to sit on" % self.name)
+            face = self.face_ref.rebind(ctx.shape)
+            if face is None:
+                raise FeatureError("%s: its face no longer exists" % self.name)
+            if not self.face_ref.resolved:
+                # A fallback match keeps the tree building rather than taking
+                # every downstream sketch down with it - but a plane in the
+                # wrong place is easy to miss, so say so loudly.
+                ctx.log.append("%s: could not find its original face, so it "
+                               "fell back to another one - check the plane"
+                               % self.name)
+            plane = plane_from_face(TopoDS.Face_s(face))
+            if plane is None:
+                raise FeatureError("%s: that face is not flat" % self.name)
+            return plane
+        return ctx.planes.get(self.base) or STANDARD_PLANES["XY"]
+
+    def build(self, ctx: BuildContext) -> None:
+        if self.mode == "placed":
+            ctx.planes[self.name] = self._placed(ctx)
+            return
+        if self.mode != "offset":
+            plane = self._from_picks(ctx)
+            d = ctx.evaluate(self.offset or "0", "%s offset" % self.name)
+            if self.flip:
+                d = -d
+            n = [float(c) for c in plane.normal]
+            plane = SketchPlane(tuple(float(o) + n[i] * d
+                                      for i, o in enumerate(plane.origin)),
+                                tuple(n), tuple(float(c) for c in plane.xdir),
+                                self.name)
+            ctx.planes[self.name] = plane
+            return
+        base = self.base_plane(ctx)
+        d = ctx.evaluate(self.offset, "%s offset" % self.name)
+        ang = ctx.evaluate(self.angle, "%s angle" % self.name)
+        if self.flip:
+            d = -d
+
+        n = base.normal
+        origin = tuple(o + n[i] * d for i, o in enumerate(base.origin))
+        plane = SketchPlane(origin, base.normal, base.xdir, self.name)
+        if abs(ang) > 1e-9:
+            plane = _rotate_plane(plane, base.xdir, ang)
+        ctx.planes[self.name] = plane
+
+    # -- worked out from picks --------------------------------------------
+
+    def _resolve(self, ctx: BuildContext, ref: Dict[str, Any]):
+        """One pick as it stands now: ("line", a, b), ("point", p) or
+        ("plane", SketchPlane)."""
+        if "sketch" in ref:
+            sketch = ctx.sketches.get(int(ref["sketch"]))
+            if sketch is None:
+                raise FeatureError("%s: a sketch it was made from is gone"
+                                   % self.name)
+            if "point" in ref:
+                point = sketch.points.get(int(ref["point"]))
+                if point is None:
+                    raise FeatureError("%s: a point it was made from is gone"
+                                       % self.name)
+                return ("point", sketch.plane.to_3d(point.x, point.y))
+            entity = sketch.entities.get(int(ref.get("entity", 0)))
+            if entity is None or entity.kind != "line":
+                raise FeatureError("%s: a line it was made from is gone"
+                                   % self.name)
+            a, b = (sketch.points[p] for p in entity.points[:2])
+            return ("line", sketch.plane.to_3d(a.x, a.y),
+                    sketch.plane.to_3d(b.x, b.y))
+        if "plane" in ref:
+            plane = ctx.planes.get(ref["plane"])
+            if plane is None:
+                raise FeatureError("%s: plane %s is gone"
+                                   % (self.name, ref["plane"]))
+            return ("plane", plane)
+        kind = next((k for k in ("edge", "vertex", "face") if k in ref),
+                    None)
+        if kind is None or ctx.shape is None:
+            raise FeatureError("%s: what it was made from is gone"
+                               % self.name)
+        found = ShapeRef.from_dict(ref[kind]).rebind(ctx.shape)
+        if found is None:
+            raise FeatureError("%s: the %s it was made from is gone"
+                               % (self.name, kind))
+        if kind == "face":
+            plane = plane_from_face(TopoDS.Face_s(found))
+            if plane is None:
+                raise FeatureError("%s: that face is not flat" % self.name)
+            return ("plane", plane)
+        if kind == "vertex":
+            from OCP.BRep import BRep_Tool
+            p = BRep_Tool.Pnt_s(TopoDS.Vertex_s(found))
+            return ("point", (p.X(), p.Y(), p.Z()))
+        from OCP.BRepAdaptor import BRepAdaptor_Curve
+        from OCP.GeomAbs import GeomAbs_Line
+        curve = BRepAdaptor_Curve(TopoDS.Edge_s(found))
+        if curve.GetType() != GeomAbs_Line:
+            raise FeatureError("%s: that edge is not straight" % self.name)
+        a = curve.Value(curve.FirstParameter())
+        b = curve.Value(curve.LastParameter())
+        return ("line", (a.X(), a.Y(), a.Z()), (b.X(), b.Y(), b.Z()))
+
+    def _placed(self, ctx: BuildContext) -> SketchPlane:
+        def three(texts, what):
+            if len(texts) != 3:
+                raise FeatureError("%s: its %s needs X, Y and Z"
+                                   % (self.name, what))
+            return tuple(ctx.evaluate(v or "0", "%s %s" % (self.name, what))
+                         for v in texts)
+        origin = three(self.origin, "origin")
+        normal = three(self.normal, "normal")
+        xdir = three(self.xdir, "X direction")
+        if math.hypot(*normal) < 1e-9:
+            raise FeatureError("%s: its normal has no length" % self.name)
+        if self.flip:
+            normal = tuple(-c for c in normal)
+        # SketchPlane squares X up to the normal, and picks one if it cannot
+        return SketchPlane(origin, normal, xdir, self.name)
+
+    def _from_picks(self, ctx: BuildContext) -> SketchPlane:
+        import numpy as np
+        got = [self._resolve(ctx, r) for r in self.refs]
+        kinds = [g[0] for g in got]
+
+        def unit(v, what):
+            v = np.asarray(v, float)
+            n = np.linalg.norm(v)
+            if n < 1e-9:
+                raise FeatureError("%s: %s" % (self.name, what))
+            return v / n
+
+        def square_to(n):
+            """Some direction square to n, for the plane's X."""
+            seed = (np.array([1.0, 0.0, 0.0]) if abs(n[0]) < 0.9
+                    else np.array([0.0, 1.0, 0.0]))
+            return unit(seed - (seed @ n) * n, "no direction")
+
+        if self.mode == "two_lines" and kinds == ["line", "line"]:
+            a0, a1 = np.array(got[0][1]), np.array(got[0][2])
+            b0, b1 = np.array(got[1][1]), np.array(got[1][2])
+            d1 = unit(a1 - a0, "a line has no length")
+            d2 = unit(b1 - b0, "a line has no length")
+            across = np.cross(d1, d2)
+            if np.linalg.norm(across) < 1e-9:
+                # parallel: the plane they both lie in
+                n = unit(np.cross(d1, b0 - a0),
+                         "the two lines are one line: pick another")
+            else:
+                n = unit(across, "")
+                if abs((b0 - a0) @ n) > 1e-6:
+                    raise FeatureError("%s: the two lines do not lie in one "
+                                       "plane" % self.name)
+            return SketchPlane(tuple(a0), tuple(n), tuple(d1), self.name)
+        if self.mode == "three_points" and kinds == ["point"] * 3:
+            p = [np.array(g[1]) for g in got]
+            x = unit(p[1] - p[0], "two of the points are the same point")
+            n = unit(np.cross(p[1] - p[0], p[2] - p[0]),
+                     "the three points are in a line")
+            return SketchPlane(tuple(p[0]), tuple(n), tuple(x), self.name)
+        if self.mode == "line_point" and sorted(kinds) == ["line", "point"]:
+            line = got[kinds.index("line")]
+            point = got[kinds.index("point")][1]
+            n = unit(np.array(line[2]) - np.array(line[1]),
+                     "the line has no length")
+            return SketchPlane(tuple(point), tuple(n),
+                               tuple(square_to(n)), self.name)
+        if self.mode == "line_plane" and sorted(kinds) == ["line", "plane"]:
+            line = got[kinds.index("line")]
+            base = got[kinds.index("plane")][1]
+            a0 = np.array(line[1])
+            d = unit(np.array(line[2]) - a0, "the line has no length")
+            m = unit(base.normal, "")
+            if abs(d @ m) > 1e-6:
+                raise FeatureError("%s: the line does not run parallel to "
+                                   "the plane, so there is no angle to it"
+                                   % self.name)
+            t = math.radians(ctx.evaluate(self.angle or "0",
+                                          "%s angle" % self.name))
+            n = unit(m * math.cos(t) + np.cross(d, m) * math.sin(t), "")
+            return SketchPlane(tuple(a0), tuple(n), tuple(d), self.name)
+        raise FeatureError("%s: those picks do not make a plane" % self.name)
+
+    @property
+    def made_from(self) -> str:
+        return {"two_lines": "two lines", "three_points": "three points",
+                "line_point": "square to a line through a point",
+                "line_plane": "a line at an angle to a plane",
+                "placed": "a point and a normal"
+                }.get(self.mode, self.base_label)
+
+    def summary(self) -> str:
+        if self.mode != "offset":
+            return "%s: %s" % (self.name, self.made_from)
+        return "%s: %s offset %s" % (self.name, self.base_label, self.offset)
+
+    def field_dict(self) -> Dict[str, Any]:
+        d: Dict[str, Any] = {"base": self.base, "offset": self.offset,
+                             "angle": self.angle, "flip": self.flip}
+        if self.face_ref is not None:
+            d["face_ref"] = self.face_ref.to_dict()
+        if self.mode != "offset":
+            d["mode"] = self.mode
+            d["refs"] = [dict(r) for r in self.refs]
+        if self.mode == "placed":
+            d.update(origin=list(self.origin), normal=list(self.normal),
+                     xdir=list(self.xdir))
+        return d
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.base = data.get("base", "XY")
+        self.offset = str(data.get("offset", "10"))
+        self.angle = str(data.get("angle", "0"))
+        self.flip = bool(data.get("flip", False))
+        if data.get("face_ref"):
+            self.face_ref = ShapeRef.from_dict(data["face_ref"])
+        self.mode = str(data.get("mode", "offset"))
+        self.refs = [dict(r) for r in data.get("refs", [])]
+        for key, default in (("origin", (0, 0, 0)), ("normal", (0, 0, 1)),
+                             ("xdir", (1, 0, 0))):
+            setattr(self, key,
+                    tuple(str(v) for v in data.get(key, default)))
+
+
+@dataclass
+class WorkAxisFeature(Feature):
+    """A construction axis: an origin axis, where two planes meet, or the
+    line of a straight model edge or the centre of a round face.
+
+    Revolve can turn about one and a circular pattern can go round one, so
+    neither has to be drawn into a sketch first.
+    """
+
+    type_name: str = "workaxis"
+    icon: str = "axis"
+    name: str = "Work Axis"
+    mode: str = "planes"                 # origin / planes / edge
+    origin_axis: str = "Z"
+    plane_a: str = "XZ"
+    plane_b: str = "YZ"
+    ref: Optional[ShapeRef] = None       # the edge or face, in edge mode
+    # which way along the line it points, for a pattern that runs along it
+    # or a revolve that turns about it
+    flip: bool = False
+
+    def build(self, ctx: BuildContext) -> None:
+        if self.mode == "origin":
+            base = ctx.axes.get(self.origin_axis) or STANDARD_AXES["Z"]
+            axis = WorkAxis(base.origin, base.direction, self.name)
+        elif self.mode == "edge":
+            axis = self._from_model(ctx)
+        else:
+            axis = self._from_planes(ctx)
+        if self.flip:
+            axis = WorkAxis(axis.origin, tuple(-c for c in axis.direction),
+                            axis.name)
+        ctx.axes[self.name] = axis
+
+    def _from_planes(self, ctx: BuildContext) -> WorkAxis:
+        a = ctx.planes.get(self.plane_a)
+        b = ctx.planes.get(self.plane_b)
+        if a is None or b is None:
+            raise FeatureError("%s: plane %s no longer exists" % (
+                self.name, self.plane_a if a is None else self.plane_b))
+        na, nb = _unit(a.normal), _unit(b.normal)
+        d = _cross(na, nb)
+        dd = sum(c * c for c in d)
+        if dd < 1e-12:
+            raise FeatureError("%s: %s and %s are parallel, so they never "
+                               "meet" % (self.name, self.plane_a,
+                                         self.plane_b))
+        # the point on both planes nearest the origin
+        ha = sum(na[i] * a.origin[i] for i in range(3))
+        hb = sum(nb[i] * b.origin[i] for i in range(3))
+        p1, p2 = _cross(nb, d), _cross(d, na)
+        point = tuple((ha * p1[i] + hb * p2[i]) / dd for i in range(3))
+        return WorkAxis(point, _unit(d), self.name)
+
+    def _from_model(self, ctx: BuildContext) -> WorkAxis:
+        from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
+        from OCP.GeomAbs import GeomAbs_CurveType, GeomAbs_SurfaceType
+
+        if self.ref is None:
+            raise FeatureError("%s: pick a straight edge or a round face"
+                               % self.name)
+        if ctx.shape is None:
+            raise FeatureError("%s: needs a body to sit on" % self.name)
+        found = self.ref.rebind(ctx.shape)
+        if found is None:
+            raise FeatureError("%s: its edge or face no longer exists"
+                               % self.name)
+        if self.ref.kind == "edge":
+            curve = BRepAdaptor_Curve(TopoDS.Edge_s(found))
+            kind = curve.GetType()
+            if kind == GeomAbs_CurveType.GeomAbs_Line:
+                line = curve.Line()
+            elif kind == GeomAbs_CurveType.GeomAbs_Circle:
+                line = curve.Circle().Axis()
+            else:
+                raise FeatureError("%s: that edge is neither straight nor "
+                                   "round" % self.name)
+        else:
+            surface = BRepAdaptor_Surface(TopoDS.Face_s(found))
+            kind = surface.GetType()
+            if kind == GeomAbs_SurfaceType.GeomAbs_Cylinder:
+                line = surface.Cylinder().Axis()
+            elif kind == GeomAbs_SurfaceType.GeomAbs_Cone:
+                line = surface.Cone().Axis()
+            else:
+                raise FeatureError("%s: that face is not round" % self.name)
+        loc, direction = line.Location(), line.Direction()
+        return WorkAxis((loc.X(), loc.Y(), loc.Z()),
+                        (direction.X(), direction.Y(), direction.Z()),
+                        self.name)
+
+    def summary(self) -> str:
+        if self.mode == "origin":
+            what = "along %s" % self.origin_axis
+        elif self.mode == "edge":
+            what = "on a model %s" % (self.ref.kind if self.ref else "edge")
+        else:
+            what = "where %s meets %s" % (self.plane_a, self.plane_b)
+        return "%s: %s" % (self.name, what)
+
+    def field_dict(self) -> Dict[str, Any]:
+        d: Dict[str, Any] = {"mode": self.mode,
+                             "origin_axis": self.origin_axis,
+                             "plane_a": self.plane_a,
+                             "plane_b": self.plane_b,
+                             "flip": self.flip}
+        if self.ref is not None:
+            d["ref"] = self.ref.to_dict()
+        return d
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.mode = str(data.get("mode", "planes"))
+        self.origin_axis = str(data.get("origin_axis", "Z"))
+        self.plane_a = str(data.get("plane_a", "XZ"))
+        self.plane_b = str(data.get("plane_b", "YZ"))
+        self.flip = bool(data.get("flip", False))
+        self.ref = (ShapeRef.from_dict(data["ref"]) if data.get("ref")
+                    else None)
+
+
+def _unit(v: Sequence[float]) -> Tuple[float, float, float]:
+    n = math.sqrt(sum(c * c for c in v)) or 1.0
+    return (v[0] / n, v[1] / n, v[2] / n)
+
+
+def _cross(a: Sequence[float], b: Sequence[float]
+           ) -> Tuple[float, float, float]:
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0])
+
+
+def _rotate_plane(plane: SketchPlane, axis: Sequence[float],
+                  angle_deg: float) -> SketchPlane:
+    a = math.radians(angle_deg)
+    ax = SketchPlane._norm(axis)
+    ca, sa = math.cos(a), math.sin(a)
+
+    def rot(v: Sequence[float]) -> Tuple[float, float, float]:
+        dot = sum(x * y for x, y in zip(v, ax))
+        cross = (ax[1] * v[2] - ax[2] * v[1],
+                 ax[2] * v[0] - ax[0] * v[2],
+                 ax[0] * v[1] - ax[1] * v[0])
+        return tuple(v[i] * ca + cross[i] * sa + ax[i] * dot * (1 - ca)
+                     for i in range(3))
+
+    return SketchPlane(plane.origin, rot(plane.normal), rot(plane.xdir),
+                       plane.name)
+
+
+def reversed_plane(plane: SketchPlane) -> SketchPlane:
+    """The same plane seen from the other side: normal turned round, x kept."""
+    return SketchPlane(plane.origin, tuple(-c for c in plane.normal),
+                       plane.xdir, plane.name)
+
+
+def plane_from_face(face) -> Optional[SketchPlane]:
+    """Derive a sketch plane from a planar model face."""
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    from OCP.GeomAbs import GeomAbs_SurfaceType
+
+    try:
+        surf = BRepAdaptor_Surface(face)
+        if surf.GetType() != GeomAbs_SurfaceType.GeomAbs_Plane:
+            return None
+        pln = surf.Plane()
+        ax = pln.Position()
+        loc = ax.Location()
+        n = ax.Direction()
+        x = ax.XDirection()
+        return SketchPlane((loc.X(), loc.Y(), loc.Z()),
+                           (n.X(), n.Y(), n.Z()),
+                           (x.X(), x.Y(), x.Z()),
+                           "Face")
+    except Exception:
+        return None
+
+
+# ==========================================================================
+# material-creating features
+# ==========================================================================
+
+
+@dataclass
+class ExtrudeFeature(Feature):
+    type_name: str = "extrude"
+    icon: str = "extrude"
+    name: str = "Extrude"
+    sketch_id: int = 0
+    profiles: "ProfileSelection" = field(
+        default_factory=lambda: ProfileSelection())
+    distance: str = "10"
+    extent: str = "distance"
+    operation: str = JOIN
+    body_name: str = ""
+    reversed: bool = False
+    taper: str = "0"
+    # extent "to_plane": what it runs up to, a face or a corner of the part
+    # picked in the view, which wins, or else a datum or work plane by name
+    to_plane: str = ""
+    to_ref: RefSet = field(default_factory=RefSet)
+    # Extend Face: a picked face that stops short of the profile counts
+    # as the whole of its surface
+    extend_face: bool = False
+    # From: where it starts, a flat face or a plane rather than the
+    # sketch; for "from_to", the first of the two it runs between
+    from_plane: str = ""
+    from_ref: RefSet = field(default_factory=RefSet)
+    # extent "asymmetric": the other direction's own distance and taper
+    distance2: str = "5"
+    taper2: str = "0"
+    # Match Shape: the sketch's open profile, run out to the part
+    match_shape: bool = False
+    match_flip: bool = False
+    # Thin: a wall of ``thickness`` along the profile instead of the
+    # profile filled in; an open profile works too.  ``thin_side`` is
+    # "one" (inside a closed profile), "other" or "middle"
+    thin: bool = False
+    thickness: str = "2"
+    thin_side: str = "one"
+
+    def depends_on(self) -> List[int]:
+        ids = self.profiles.sketch_ids()
+        return ids or ([self.sketch_id] if self.sketch_id else [])
+
+    def build(self, ctx: BuildContext) -> None:
+        square = None
+        if self.thin:
+            profile, plane = self._thin_profile(ctx)
+        elif self.match_shape:
+            profile, plane, square = self._open_profile(ctx)
+        else:
+            profile, plane = resolve_profile(ctx, self.profiles, self.name,
+                                            self.sketch_id)
+        normal = plane.normal
+        taper = ctx.evaluate(self.taper, "%s taper" % self.name)
+        sign = -1.0 if self.reversed else 1.0
+        ctx.last_prism = None
+        try:
+            tool = self._tool(ctx, profile, plane, normal, taper, sign)
+            if square is not None:
+                tool = self._matched(ctx, tool, square, normal)
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+
+        ctx.apply(tool, self.operation, self.id, name=self.body_name,
+                  targets=self.solids,
+                  tool_tags=self._roles(ctx, tool, plane, sign))
+
+    def _roles(self, ctx: BuildContext, tool: TopoDS_Shape,
+               plane: SketchPlane, sign: float):
+        """What each face of the tool is to this feature: its caps, and the
+        side swept from each sketch entity. From the prism's own history
+        when the tool is one, else read off the tool against the sketch."""
+        if not provenance.ENABLED:
+            return None
+        try:
+            ids = self.profiles.sketch_ids() or (
+                [self.sketch_id] if self.sketch_id else [])
+            sketch = ctx.sketches.get(ids[0]) if ids else None
+            made = ctx.last_prism
+            if made is not None and made[0] is tool:
+                return provenance.tag_prism(tool, made[1], made[2], self.id,
+                                            sketch, plane)
+            return provenance.classify_extrusion(tool, self.id, sketch,
+                                                 plane, sign)
+        except Exception:
+            return None
+
+    def _prism(self, ctx: BuildContext, profile: TopoDS_Shape,
+               normal: Sequence[float], distance: float,
+               taper: float) -> TopoDS_Shape:
+        """kernel.extrude, remembering its history for ``_roles``."""
+        tool, hist = kernel.extrude_h(profile, normal, distance, taper)
+        ctx.last_prism = (tool, hist, profile)
+        return tool
+
+    def _tool(self, ctx: BuildContext, profile: TopoDS_Shape,
+              plane: SketchPlane, normal: Sequence[float], taper: float,
+              sign: float) -> TopoDS_Shape:
+        """The solid the extent makes of the profile."""
+        if self.extent == "to_plane":
+            return self._to(ctx, profile, normal, taper)
+        if self.extent == "to_next":
+            return self._to_next(ctx, profile, plane, normal, sign)
+        if self.extent == "from_to":
+            return self._from_to(ctx, profile, plane, normal)
+        if self.extent == "through_all":
+            # sweep from well behind the body to well in front of it, so the
+            # cut clears the solid no matter which side the sketch sits on
+            reach = _through_all_reach(ctx.shape, plane)
+            profile = kernel.translate(
+                profile, [-normal[i] * reach for i in range(3)])
+            return self._prism(ctx, profile, normal, 2 * reach, 0.0)
+        d = ctx.evaluate(self.distance, "%s distance" % self.name)
+        if d <= 0:
+            raise FeatureError("%s: distance must be positive" % self.name)
+        if self.extent == "symmetric":
+            profile = kernel.translate(
+                profile, [-normal[i] * d / 2.0 for i in range(3)])
+            return self._prism(ctx, profile, normal, d, taper)
+        if self.extent == "asymmetric":
+            # Inventor's Asymmetric: each way its own distance and taper
+            d2 = ctx.evaluate(self.distance2, "%s distance B" % self.name)
+            if d2 <= 0:
+                raise FeatureError("%s: the second distance must be positive"
+                                   % self.name)
+            taper2 = ctx.evaluate(self.taper2, "%s taper B" % self.name)
+            ahead = kernel.extrude(profile, normal, d * sign, taper)
+            behind = kernel.extrude(profile, normal, -d2 * sign, taper2)
+            return kernel.boolean(ahead, behind, "join")
+        if self.from_ref or self.from_plane:
+            return self._from_distance(ctx, profile, normal, d * sign, taper)
+        return self._prism(ctx, profile, normal, d * sign, taper)
+
+    # -- what an end of it is ----------------------------------------------
+
+    def _target(self, ctx: BuildContext, ref: RefSet, plane_name: str,
+                what: str):
+        """(kind, plane or point, face): ("plane", plane, the flat face or
+        None for a plane by name), ("face", None, a curved face) or
+        ("point", (x, y, z), None); (None, None, None) for nothing set."""
+        from OCP.BRep import BRep_Tool
+        from OCP.TopAbs import TopAbs_VERTEX
+
+        if len(ref):
+            found = (ref.resolve_all(ctx.shape)[0]
+                     if ctx.shape is not None else [])
+            if not found:
+                raise FeatureError("%s: the face or point it %s is gone"
+                                   % (self.name, what))
+            shape = found[0]
+            if shape.ShapeType() == TopAbs_VERTEX:
+                p = BRep_Tool.Pnt_s(TopoDS.Vertex_s(shape))
+                return "point", (p.X(), p.Y(), p.Z()), None
+            plane = plane_from_face(shape)
+            if plane is not None:
+                return "plane", plane, shape
+            return "face", None, shape
+        if plane_name:
+            plane = ctx.planes.get(plane_name)
+            if plane is None:
+                raise FeatureError("%s: plane %s no longer exists"
+                                   % (self.name, plane_name))
+            return "plane", plane, None
+        return None, None, None
+
+    def _to(self, ctx: BuildContext, profile: TopoDS_Shape,
+            normal: Sequence[float], taper: float) -> TopoDS_Shape:
+        """Up to a face, a plane or a point: Inventor's To."""
+        kind, target, face = self._target(ctx, self.to_ref, self.to_plane,
+                                          "runs to")
+        if kind is None:
+            raise FeatureError("%s: pick the face, plane or point to "
+                               "extrude to" % self.name)
+        n = _unit(normal)
+        if kind == "point":
+            # a point is a distance, square to the sketch
+            centre = kernel.shape_centre(profile)
+            depth = sum((target[i] - centre[i]) * n[i] for i in range(3))
+            if abs(depth) < 1e-6:
+                raise FeatureError("%s: that point lies on the sketch's "
+                                   "plane" % self.name)
+            return kernel.extrude(profile, n, depth, taper)
+        if kind == "plane" and (face is None or self.extend_face):
+            return self._to_plane(ctx, profile, n, target,
+                                  self.to_plane if face is None
+                                  else "the face")
+        return self._to_face(profile, n, face, taper)
+
+    def _to_face(self, profile: TopoDS_Shape, n: Sequence[float],
+                 face: TopoDS_Shape, taper: float) -> TopoDS_Shape:
+        """Up to a face, curved or held to its own edges: the profile runs
+        out past it and the piece on the near side is kept.  A face that
+        does not cover the whole profile does not stop it, and it says so,
+        unless Extend Face runs the face out."""
+        centre = kernel.shape_centre(profile)
+        there = kernel.shape_centre(face)
+        ahead = sum((there[i] - centre[i]) * n[i] for i in range(3))
+        sign = -1.0 if ahead < 0 or (abs(ahead) < 1e-9 and self.reversed) \
+            else 1.0
+        box = kernel.bounding_box(kernel.compound([profile, face]))
+        run = 2.0 * math.dist(box[:3], box[3:]) + 10.0
+        cutter = kernel.extended_face(face, run) if self.extend_face else face
+        far = kernel.extrude(profile, n, sign * run, taper)
+        pieces = kernel.split_pieces(far, [cutter])
+        way = [sign * c for c in n]
+        near = [p for p in pieces
+                if kernel.distance_between(p, profile) < 1e-6
+                and kernel.depth_range(p, centre, way)[1] < run - 1e-6]
+        if not near:
+            raise FeatureError(
+                "%s: the face does not cover the whole profile%s"
+                % (self.name, "" if self.extend_face else
+                   "; tick Extend Face to run it out"))
+        return near[0] if len(near) == 1 else kernel.fuse_all(near)
+
+    def _to_next(self, ctx: BuildContext, profile: TopoDS_Shape,
+                 plane: SketchPlane, normal: Sequence[float],
+                 sign: float) -> TopoDS_Shape:
+        """Up to the next face it meets: Inventor's To Next.  A join runs
+        until it meets the part; a cut goes through the material it starts
+        in, or the first it comes to, and stops where that ends."""
+        if ctx.shape is None:
+            raise FeatureError("%s: To Next needs a solid ahead for it to "
+                               "stop at" % self.name)
+        n = _unit(normal)
+        way = [sign * c for c in n]
+        reach = _through_all_reach(ctx.shape, plane)
+        centre = kernel.shape_centre(profile)
+        removing = self.operation in (CUT, INTERSECT)
+        kept: List[TopoDS_Shape] = []
+        for face in kernel.faces(profile) or [profile]:
+            far = kernel.extrude(face, n, sign * reach, 0.0)
+            if removing:
+                pieces = kernel.explore(
+                    kernel.boolean(far, ctx.shape, "intersect"),
+                    kernel.TopAbs_SOLID)
+                starts = [kernel.depth_range(p, centre, way)[0]
+                          for p in pieces]
+                if starts:
+                    first = min(starts)
+                    kept += [p for p, s in zip(pieces, starts)
+                             if s < first + 1e-6]
+            else:
+                pieces = kernel.explore(kernel.boolean(far, ctx.shape, "cut"),
+                                        kernel.TopAbs_SOLID)
+                for piece in pieces:
+                    lo, hi = kernel.depth_range(piece, centre, way)
+                    if lo < 1e-6 and hi < reach - 1e-6:
+                        kept.append(piece)
+        if not kept:
+            raise FeatureError("%s: there is nothing that way for it to stop "
+                               "at; try the other direction" % self.name)
+        return kept[0] if len(kept) == 1 else kernel.fuse_all(kept)
+
+    def _from_to(self, ctx: BuildContext, profile: TopoDS_Shape,
+                 plane: SketchPlane,
+                 normal: Sequence[float]) -> TopoDS_Shape:
+        """Between two faces or planes, Inventor's From To: the profile is
+        run right through both and the piece between them kept.  With no
+        From it starts on the sketch's own plane."""
+        ends = []
+        for ref, name, what in ((self.from_ref, self.from_plane,
+                                 "starts from"),
+                                (self.to_ref, self.to_plane, "runs to")):
+            kind, target, face = self._target(ctx, ref, name, what)
+            if kind is None and what == "starts from":
+                kind, target = "plane", plane
+            if kind is None:
+                raise FeatureError("%s: pick the face or plane it %s"
+                                   % (self.name, what))
+            if kind == "point":
+                raise FeatureError("%s: it runs between faces or planes, "
+                                   "not points" % self.name)
+            ends.append((target, face))
+        n = _unit(normal)
+        centre = kernel.shape_centre(profile)
+        box = kernel.bounding_box(kernel.compound(
+            [profile] + [f for _t, f in ends if f is not None]))
+        reach = 2.0 * math.dist(box[:3], box[3:]) + 10.0
+        for target, face in ends:
+            if face is None:
+                reach += 2.0 * abs(sum((target.origin[i] - centre[i]) * n[i]
+                                       for i in range(3)))
+        run = kernel.extrude(
+            kernel.translate(profile, [-n[i] * reach for i in range(3)]),
+            n, 2.0 * reach, 0.0)
+        cutters = []
+        for target, face in ends:
+            if face is None:
+                cutters.append(kernel.plane_face(run, target.origin,
+                                                 target.normal))
+            elif self.extend_face:
+                cutters.append(kernel.extended_face(face, 2.0 * reach))
+            else:
+                cutters.append(face)
+        pieces = kernel.split_pieces(run, cutters)
+        between = []
+        for piece in pieces:
+            lo, hi = kernel.depth_range(piece, centre, n)
+            if lo <= -reach + 1e-6 or hi >= reach - 1e-6:
+                continue
+            if all(kernel.distance_between(piece, c) < 1e-6
+                   for c in cutters):
+                between.append(piece)
+        if not between:
+            raise FeatureError(
+                "%s: the profile does not run between those two%s"
+                % (self.name, "" if self.extend_face else
+                   "; tick Extend Face if one stops short"))
+        return between[0] if len(between) == 1 else kernel.fuse_all(between)
+
+    def _from_distance(self, ctx: BuildContext, profile: TopoDS_Shape,
+                       normal: Sequence[float], depth: float,
+                       taper: float) -> TopoDS_Shape:
+        """A distance from a flat face or a plane rather than the sketch,
+        Inventor's From.  Square to the extrusion the profile simply moves
+        there; on a tilt both ends of it take the slope."""
+        kind, target, _face = self._target(ctx, self.from_ref,
+                                           self.from_plane, "starts from")
+        if kind != "plane":
+            raise FeatureError("%s: it starts from a flat face or a plane"
+                               % self.name)
+        n = _unit(normal)
+        m = _unit(target.normal)
+        facing = sum(n[i] * m[i] for i in range(3))
+        if abs(facing) < 1e-6:
+            raise FeatureError("%s: the face it starts from runs alongside "
+                               "it" % self.name)
+        centre = kernel.shape_centre(profile)
+        # along the normal from the profile to where it starts
+        t = sum((target.origin[i] - centre[i]) * m[i]
+                for i in range(3)) / facing
+        if abs(abs(facing) - 1.0) < 1e-9:
+            moved = kernel.translate(profile, [n[i] * t for i in range(3)])
+            return kernel.extrude(moved, n, depth, taper)
+        if abs(taper) > 1e-9:
+            raise FeatureError("%s: a taper needs the face it starts from "
+                               "square to it" % self.name)
+        box = kernel.bounding_box(profile)
+        size = (math.dist(box[:3], box[3:]) + abs(t) + abs(depth)) * 2.0 \
+            + 10.0
+        run = kernel.extrude(
+            kernel.translate(profile, [n[i] * (t - size) for i in range(3)]),
+            n, 2.0 * size, 0.0)
+        start = [centre[i] + n[i] * t for i in range(3)]
+        end = [start[i] + n[i] * depth for i in range(3)]
+        middle = [start[i] + n[i] * depth / 2.0 for i in range(3)]
+        tool = kernel.boolean(run, kernel.half_box(start, m, middle, size * 4),
+                              "intersect")
+        return kernel.boolean(tool, kernel.half_box(end, m, middle, size * 4),
+                              "intersect")
+
+    # -- Match Shape --------------------------------------------------------
+
+    def _open_profile(self, ctx: BuildContext):
+        """(region, plane, square) for Match Shape: the sketch plane on the
+        chosen side of the open profile."""
+        sketch = ctx.sketches.get(self.sketch_id) if self.sketch_id else None
+        if sketch is None:
+            raise FeatureError("%s: Match Shape needs the sketch with the "
+                               "open profile" % self.name)
+        wire = kernel.open_chain_wire(sketch)
+        if wire is None:
+            raise FeatureError("%s: the sketch has no open profile to match"
+                               % self.name)
+        if ctx.shape is None:
+            raise FeatureError("%s: Match Shape needs a solid for the profile "
+                               "to meet" % self.name)
+        try:
+            region, square = kernel.match_region(
+                wire, sketch.plane.origin, sketch.plane.normal, ctx.shape,
+                self.match_flip)
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+        return region, sketch.plane, square
+
+    def _thin_profile(self, ctx: BuildContext):
+        """(the wall, its plane): the chosen regions given a wall along
+        their edges, or, with no region chosen, the sketch's open profile
+        given one."""
+        t = ctx.evaluate(self.thickness, "%s thickness" % self.name)
+        if t <= 0:
+            raise FeatureError("%s: the wall thickness must be more than 0"
+                               % self.name)
+        side = self.thin_side if self.thin_side in (
+            "one", "other", "middle") else "one"
+        try:
+            if len(self.profiles):
+                region, plane = resolve_profile(ctx, self.profiles,
+                                                self.name, self.sketch_id)
+                walls = [kernel.thin_region(face, t, side) for face in
+                         kernel.explore(region, kernel.TopAbs_FACE)]
+                return (walls[0] if len(walls) == 1
+                        else kernel.compound(walls)), plane
+            sid = self.sketch_id or next(iter(self.profiles.sketch_ids()),
+                                         0)
+            sketch = ctx.sketches.get(sid) if sid else None
+            if sketch is None:
+                raise FeatureError("%s: pick a profile, or a sketch with an "
+                                   "open one" % self.name)
+            wire = kernel.open_chain_wire(sketch)
+            if wire is not None:
+                return kernel.thin_open(wire, t, side), sketch.plane
+            region, plane = resolve_profile(ctx, self.profiles, self.name,
+                                            sid)
+            walls = [kernel.thin_region(face, t, side) for face in
+                     kernel.explore(region, kernel.TopAbs_FACE)]
+            return (walls[0] if len(walls) == 1
+                    else kernel.compound(walls)), plane
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+
+    def _matched(self, ctx: BuildContext, tool: TopoDS_Shape,
+                 square: TopoDS_Shape,
+                 normal: Sequence[float]) -> TopoDS_Shape:
+        """What a cut takes is everything on the profile's side; what a
+        join adds is only what the profile and the part close in between
+        them, nothing open to the outside."""
+        if self.operation in (CUT, INTERSECT):
+            return tool
+        box = kernel.bounding_box(kernel.compound([ctx.shape, tool]))
+        sides = kernel.walls(square, _unit(normal),
+                             2.0 * math.dist(box[:3], box[3:]) + 10.0)
+        pieces = kernel.explore(kernel.boolean(tool, ctx.shape, "cut"),
+                                kernel.TopAbs_SOLID)
+        kept = [p for p in pieces if kernel.distance_between(p, sides) > 1e-6]
+        if not kept:
+            raise FeatureError("%s: the profile and the part close nothing in "
+                               "on that side; try the other side" % self.name)
+        return kept[0] if len(kept) == 1 else kernel.fuse_all(kept)
+
+    def _to_plane(self, ctx: BuildContext, profile: TopoDS_Shape,
+                  normal: Sequence[float], target: SketchPlane,
+                  label: str) -> TopoDS_Shape:
+        """Run the profile along its normal until it meets a plane.
+
+        A plane square to the extrude is simply a distance.  A tilted one
+        cuts the end off at its own angle, the way Inventor's To does: the
+        prism is run out past it and trimmed back to it.
+        """
+        n = _unit(normal)
+        nt = _unit(target.normal)
+        facing = sum(n[i] * nt[i] for i in range(3))
+        if abs(facing) < 1e-6:
+            raise FeatureError("%s: %s runs alongside the extrude, so it "
+                               "never meets it" % (self.name, label))
+
+        def reach(point) -> float:
+            """How far along the normal from a point to the target plane."""
+            return sum(nt[i] * (target.origin[i] - point[i])
+                       for i in range(3)) / facing
+
+        xmin, ymin, zmin, xmax, ymax, zmax = kernel.bounding_box(profile)
+        corners = [(x, y, z) for x in (xmin, xmax) for y in (ymin, ymax)
+                   for z in (zmin, zmax)]
+        reaches = [reach(c) for c in corners]
+        if min(reaches) < -1e-6 and max(reaches) > 1e-6:
+            raise FeatureError("%s: %s passes through the profile itself"
+                               % (self.name, label))
+        sign = 1.0 if sum(reaches) > 0 else -1.0
+        far = max(abs(r) for r in reaches)
+        if far < 1e-6:
+            raise FeatureError("%s: the profile already lies on %s"
+                               % (self.name, label))
+        if abs(abs(facing) - 1.0) < 1e-9:
+            return kernel.extrude(profile, n, sign * far, 0.0)
+
+        # tilted: run past the plane, then keep only the near side of it
+        tool = kernel.extrude(profile, n, sign * (far * 1.5 + 1.0), 0.0)
+        centre = kernel.shape_centre(profile)
+        size = 4.0 * (far + max(xmax - xmin, ymax - ymin, zmax - zmin)) + 10.0
+        keep = kernel.half_box(target.origin, nt, centre, size)
+        try:
+            return kernel.boolean(tool, keep, "intersect")
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+
+    def summary(self) -> str:
+        def end(ref, name):
+            return ("a picked %s" % ref.refs[0].kind if len(ref)
+                    else name or "?")
+
+        if self.extent == "to_plane":
+            what = "to %s" % end(self.to_ref, self.to_plane)
+        elif self.extent == "to_next":
+            what = "to next"
+        elif self.extent == "from_to":
+            what = "from %s to %s" % (end(self.from_ref, self.from_plane),
+                                      end(self.to_ref, self.to_plane))
+        elif self.extent == "through_all":
+            what = "through all"
+        elif self.extent == "symmetric":
+            what = "%s symmetric" % self.distance
+        elif self.extent == "asymmetric":
+            what = "%s and %s" % (self.distance, self.distance2)
+        else:
+            what = self.distance
+        profiles = ("%d profile(s)" % len(self.profiles) if self.profiles
+                    else "no profile selected")
+        return "%s: %s, %s, %s" % (self.name, what, profiles, self.output_summary())
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {
+            "sketch_id": self.sketch_id,
+            "profiles": self.profiles.to_list(),
+            "distance": self.distance,
+            "extent": self.extent,
+            "operation": self.operation, "body_name": self.body_name,
+            "reversed": self.reversed,
+            "taper": self.taper,
+            "to_plane": self.to_plane,
+            "to_ref": self.to_ref.to_list(),
+            "extend_face": self.extend_face,
+            "from_plane": self.from_plane,
+            "from_ref": self.from_ref.to_list(),
+            "distance2": self.distance2,
+            "taper2": self.taper2,
+            "match_shape": self.match_shape,
+            "match_flip": self.match_flip,
+            **({"thin": True, "thickness": self.thickness,
+                "thin_side": self.thin_side} if self.thin else {}),
+        }
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.sketch_id = int(data.get("sketch_id", 0))
+        self.profiles = ProfileSelection.from_list(data.get("profiles"))
+        self.distance = str(data.get("distance", "10"))
+        self.to_plane = str(data.get("to_plane", ""))
+        self.extent = data.get("extent", "distance")
+        self.operation = data.get("operation", JOIN)
+        self.body_name = str(data.get("body_name", ""))
+        self.reversed = bool(data.get("reversed", False))
+        self.taper = str(data.get("taper", "0"))
+        self.to_ref = RefSet.from_list(data.get("to_ref", []))
+        self.extend_face = bool(data.get("extend_face", False))
+        self.from_plane = str(data.get("from_plane", ""))
+        self.from_ref = RefSet.from_list(data.get("from_ref", []))
+        self.distance2 = str(data.get("distance2", "5"))
+        self.taper2 = str(data.get("taper2", "0"))
+        self.match_shape = bool(data.get("match_shape", False))
+        self.match_flip = bool(data.get("match_flip", False))
+        self.thin = bool(data.get("thin", False))
+        self.thickness = str(data.get("thickness", "2"))
+        self.thin_side = str(data.get("thin_side", "one"))
+
+
+def _through_all_reach(shape: Optional[TopoDS_Shape], plane: SketchPlane) -> float:
+    """A distance guaranteed to clear the whole body in either direction."""
+    if shape is None:
+        return 100.0
+    xmin, ymin, zmin, xmax, ymax, zmax = kernel.bounding_box(shape)
+    corners = [(x, y, z) for x in (xmin, xmax) for y in (ymin, ymax)
+               for z in (zmin, zmax)]
+    reach = max(abs(plane.distance_to(c)) for c in corners)
+    return max(reach * 1.5 + 10.0, 10.0)
+
+
+@dataclass
+class ProfileSelection:
+    """The closed regions a feature consumes, wherever they came from.
+
+    A profile is identified by its sketch and by where its centre sits in
+    that sketch's coordinates, so editing the sketch keeps the selection
+    pointing at the same loop even as entity ids and face ordering change.
+    Nothing is selected by default: a feature has to be told which regions
+    it uses, rather than quietly swallowing a whole sketch.
+    """
+
+    items: List[Tuple[int, float, float]] = field(default_factory=list)
+    tolerance: float = 2.0
+
+    def __bool__(self) -> bool:
+        return bool(self.items)
+
+    def __len__(self) -> int:
+        return len(self.items)
+
+    def __iter__(self):
+        return iter(self.items)
+
+    def add(self, sketch_id: int, centre: Tuple[float, float]) -> None:
+        if not self.contains(sketch_id, centre):
+            self.items.append((int(sketch_id), float(centre[0]),
+                               float(centre[1])))
+
+    def remove(self, sketch_id: int, centre: Tuple[float, float]) -> bool:
+        for entry in list(self.items):
+            if entry[0] == sketch_id and math.dist(centre,
+                                                   entry[1:]) < self.tolerance:
+                self.items.remove(entry)
+                return True
+        return False
+
+    def toggle(self, sketch_id: int, centre: Tuple[float, float]) -> None:
+        if not self.remove(sketch_id, centre):
+            self.add(sketch_id, centre)
+
+    def contains(self, sketch_id: int, centre: Tuple[float, float]) -> bool:
+        return any(entry[0] == sketch_id
+                   and math.dist(centre, entry[1:]) < self.tolerance
+                   for entry in self.items)
+
+    def sketch_ids(self) -> List[int]:
+        seen: List[int] = []
+        for sketch_id, _u, _v in self.items:
+            if sketch_id not in seen:
+                seen.append(sketch_id)
+        return seen
+
+    def to_list(self) -> List[List[float]]:
+        return [[e[0], e[1], e[2]] for e in self.items]
+
+    @classmethod
+    def from_list(cls, data) -> "ProfileSelection":
+        out = cls()
+        for entry in (data or []):
+            if len(entry) >= 3:
+                out.items.append((int(entry[0]), float(entry[1]),
+                                  float(entry[2])))
+        return out
+
+
+def collect_regions(ctx: BuildContext) -> List[Dict[str, Any]]:
+    """Every closed region in every sketch built so far."""
+    found: List[Dict[str, Any]] = []
+    for sketch_id, sketch in ctx.sketches.items():
+        try:
+            regions = kernel.sketch_regions(sketch)
+        except Exception:
+            continue
+        for region in regions:
+            entry = dict(region)
+            entry["sketch_id"] = sketch_id
+            entry["sketch"] = sketch
+            found.append(entry)
+    return found
+
+
+def resolve_profile(ctx: BuildContext, profiles: ProfileSelection,
+                    name: str, sketch_id: int = 0
+                    ) -> Tuple[TopoDS_Shape, SketchPlane]:
+    """The shape a feature works on, plus the plane it was drawn on.
+
+    ``sketch_id`` is the older whole-sketch form: files written before
+    profiles existed, and scripts that build a feature without picking
+    regions, fall back to using every region of that sketch.  The editor
+    never sets it - a feature created in the UI starts with nothing
+    selected and says so.
+    """
+    if not profiles:
+        # The whole-sketch form keeps its original meaning - outer loops
+        # minus the loops inside them - rather than the region partition,
+        # so a plate drawn with a hole still extrudes with the hole.
+        sketch = ctx.sketches.get(sketch_id) if sketch_id else None
+        if sketch is not None:
+            try:
+                return kernel.sketch_profile(sketch), sketch.plane
+            except kernel.KernelError as exc:
+                raise FeatureError("%s: %s" % (name, exc)) from exc
+        raise FeatureError("%s: no profile selected - pick one or more "
+                           "closed regions" % name)
+
+    available = collect_regions(ctx)
+
+    chosen: List[Dict[str, Any]] = []
+    for wanted_sketch, u, v in profiles:
+        best, best_distance = None, math.inf
+        for region in available:
+            if region["sketch_id"] != wanted_sketch:
+                continue
+            distance = math.dist((u, v), region["centre"])
+            # a large region's identity point can travel a long way when a
+            # parameter changes; a small one must not be mistaken for its
+            # neighbour, so the allowance follows the region's own size
+            allowed = max(profiles.tolerance,
+                          math.sqrt(max(region["area"], 1.0)) * 0.5)
+            if distance < min(best_distance, allowed):
+                best, best_distance = region, distance
+        if best is not None and best not in chosen:
+            chosen.append(best)
+
+    if not chosen:
+        raise FeatureError(
+            "%s: the profiles it used no longer exist - reselect them" % name)
+
+    plane = chosen[0]["sketch"].plane
+    faces = [region["face"] for region in chosen]
+    if len(faces) == 1:
+        return faces[0], plane
+    # Regions that share an edge become a single face, so extruding them
+    # gives one solid with one top rather than two prisms glued together
+    # with a seam down the middle.  Islands that do not touch stay separate
+    # inside the result, which is what lets one extrude cover several.
+    merged = kernel.fuse_all(faces)
+    if merged is None:
+        raise FeatureError("%s: the chosen profiles produced nothing" % name)
+    return kernel.unify(merged), plane
+
+
+def _drill_direction(shape: Optional[TopoDS_Shape], plane: SketchPlane,
+                     flip: bool) -> Tuple[float, float, float]:
+    """Which way a hole should be drilled: into the material by default.
+
+    Sketch planes can sit on either side of a body - the bottom face of a box
+    has its normal pointing away from the solid - so picking the direction
+    from the geometry beats picking it from the plane's normal.  ``flip``
+    reverses whatever that comes out to be.
+    """
+    n = plane.normal
+    direction = tuple(-c for c in n)
+
+    if shape is not None:
+        xmin, ymin, zmin, xmax, ymax, zmax = kernel.bounding_box(shape)
+        corners = [(x, y, z) for x in (xmin, xmax) for y in (ymin, ymax)
+                   for z in (zmin, zmax)]
+        offsets = [plane.distance_to(c) for c in corners]
+        above = sum(o for o in offsets if o > 0)
+        below = -sum(o for o in offsets if o < 0)
+        if above > below:
+            direction = n
+
+    return tuple(-c for c in direction) if flip else direction
+
+
+@dataclass
+class RevolveFeature(Feature):
+    type_name: str = "revolve"
+    icon: str = "revolve"
+    name: str = "Revolve"
+    sketch_id: int = 0
+    profiles: "ProfileSelection" = field(
+        default_factory=lambda: ProfileSelection())
+    angle: str = "360"
+    operation: str = JOIN
+    body_name: str = ""
+    # X / Y of the sketch plane, "entity" for a sketch line, or
+    # "axis:<name>" for an origin or work axis
+    axis: str = "X"
+    axis_entity: int = 0     # sketch entity id when axis == "entity"
+    reversed: bool = False
+
+    def depends_on(self) -> List[int]:
+        ids = self.profiles.sketch_ids()
+        return ids or ([self.sketch_id] if self.sketch_id else [])
+
+    def build(self, ctx: BuildContext) -> None:
+        profile, plane = resolve_profile(ctx, self.profiles, self.name,
+                                        self.sketch_id)
+        angle = ctx.evaluate(self.angle, "%s angle" % self.name)
+        if self.reversed:
+            angle = -angle
+
+        # the axis is expressed in the sketch the profile came from
+        ids = self.profiles.sketch_ids() or ([self.sketch_id]
+                                             if self.sketch_id else [])
+        sketch = ctx.sketches.get(ids[0]) if ids else None
+        if self.axis.startswith(AXIS_PREFIX):
+            named = ctx.axes.get(self.axis[len(AXIS_PREFIX):])
+            if named is None:
+                raise FeatureError("%s: axis %s no longer exists"
+                                   % (self.name,
+                                      self.axis[len(AXIS_PREFIX):]))
+            origin, axis_dir = named.origin, named.direction
+        else:
+            origin, axis_dir = (self._axis(sketch) if sketch is not None
+                                else (plane.origin, plane.xdir))
+        try:
+            tool, hist = kernel.revolve_h(profile, origin, axis_dir, angle)
+        except KernelError as exc:
+            raise FeatureError("%s: %s (does the profile cross the axis?)"
+                               % (self.name, exc)) from exc
+        tags = None
+        if provenance.ENABLED:
+            try:
+                tags = provenance.tag_prism(tool, hist, profile, self.id,
+                                            sketch, plane)
+            except Exception:
+                tags = None
+        ctx.apply(tool, self.operation, self.id, name=self.body_name,
+                  targets=self.solids, tool_tags=tags)
+
+    def _axis(self, sketch: Sketch) -> Tuple[Sequence[float], Sequence[float]]:
+        plane = sketch.plane
+        if self.axis == "entity" and self.axis_entity in sketch.entities:
+            ent = sketch.entities[self.axis_entity]
+            if ent.kind == "line" and len(ent.points) >= 2:
+                a = sketch.points[ent.points[0]]
+                b = sketch.points[ent.points[1]]
+                p1 = plane.to_3d(a.x, a.y)
+                p2 = plane.to_3d(b.x, b.y)
+                d = tuple(p2[i] - p1[i] for i in range(3))
+                if math.sqrt(sum(c * c for c in d)) > 1e-9:
+                    return p1, d
+        if self.axis == "Y":
+            return plane.origin, plane.ydir
+        return plane.origin, plane.xdir
+
+    def summary(self) -> str:
+        about = (self.axis[len(AXIS_PREFIX):]
+                 if self.axis.startswith(AXIS_PREFIX) else self.axis)
+        return "%s: %s deg about %s, %s" % (self.name, self.angle, about,
+                                            self.output_summary())
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {
+            "sketch_id": self.sketch_id,
+            "profiles": self.profiles.to_list(),
+            "angle": self.angle,
+            "operation": self.operation, "body_name": self.body_name,
+            "axis": self.axis,
+            "axis_entity": self.axis_entity,
+            "reversed": self.reversed,
+        }
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.sketch_id = int(data.get("sketch_id", 0))
+        self.profiles = ProfileSelection.from_list(data.get("profiles"))
+        self.angle = str(data.get("angle", "360"))
+        self.operation = data.get("operation", JOIN)
+        self.body_name = str(data.get("body_name", ""))
+        self.axis = data.get("axis", "X")
+        self.axis_entity = int(data.get("axis_entity", 0))
+        self.reversed = bool(data.get("reversed", False))
+
+
+# how a coil's size is given, as Inventor's Coil Size tab: two of pitch,
+# turns and height, or a flat spiral of a pitch and turns
+COIL_METHODS = (("pitch_turns", "Pitch and Revolution"),
+                ("turns_height", "Revolution and Height"),
+                ("pitch_height", "Pitch and Height"),
+                ("spiral", "Spiral"))
+
+
+@dataclass
+class CoilFeature(RevolveFeature):
+    """A profile wound round an axis: a spring, a thread, a helical
+    groove, or a flat spiral.  The profile and its axis are picked as for
+    a Revolve; the size is two of pitch, turns and height."""
+
+    type_name: str = "coil"
+    icon: str = "coil"
+    name: str = "Coil"
+    method: str = "pitch_turns"
+    pitch: str = "10"
+    turns: str = "5"
+    height: str = "50"
+    taper: str = "0"
+    left_hand: bool = False
+
+    def size(self, ctx: BuildContext) -> Tuple[float, float]:
+        """(pitch, turns) as the method gives them."""
+        method = self.method if self.method in dict(COIL_METHODS) \
+            else "pitch_turns"
+        pitch = turns = height = 0.0
+        if method != "turns_height":
+            pitch = ctx.evaluate(self.pitch, "%s pitch" % self.name)
+        if method != "pitch_height":
+            turns = ctx.evaluate(self.turns, "%s revolutions" % self.name)
+        if method in ("turns_height", "pitch_height"):
+            height = ctx.evaluate(self.height, "%s height" % self.name)
+        if method == "turns_height" and turns > 0:
+            pitch = height / turns
+        elif method == "pitch_height" and pitch > 0:
+            turns = height / pitch
+        if pitch <= 0 or turns <= 0:
+            raise FeatureError("%s: the pitch, revolutions and height must "
+                               "be more than 0" % self.name)
+        return pitch, turns
+
+    def build(self, ctx: BuildContext) -> None:
+        profile, plane = resolve_profile(ctx, self.profiles, self.name,
+                                        self.sketch_id)
+        pitch, turns = self.size(ctx)
+        taper = ctx.evaluate(self.taper or "0", "%s taper" % self.name)
+        ids = self.profiles.sketch_ids() or ([self.sketch_id]
+                                             if self.sketch_id else [])
+        sketch = ctx.sketches.get(ids[0]) if ids else None
+        if self.axis.startswith(AXIS_PREFIX):
+            named = ctx.axes.get(self.axis[len(AXIS_PREFIX):])
+            if named is None:
+                raise FeatureError("%s: axis %s no longer exists"
+                                   % (self.name,
+                                      self.axis[len(AXIS_PREFIX):]))
+            origin, axis_dir = named.origin, named.direction
+        else:
+            origin, axis_dir = (self._axis(sketch) if sketch is not None
+                                else (plane.origin, plane.xdir))
+        if self.reversed:
+            axis_dir = tuple(-c for c in axis_dir)
+        try:
+            tool = kernel.coil(profile, origin, axis_dir, pitch, turns,
+                               taper, self.left_hand,
+                               spiral=self.method == "spiral")
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+        ctx.apply(tool, self.operation, self.id, name=self.body_name,
+                  targets=self.solids)
+
+    def summary(self) -> str:
+        about = (self.axis[len(AXIS_PREFIX):]
+                 if self.axis.startswith(AXIS_PREFIX) else self.axis)
+        if self.method == "spiral":
+            size = "spiral, %s a turn, %s turns" % (self.pitch, self.turns)
+        elif self.method == "turns_height":
+            size = "%s turns in %s" % (self.turns, self.height)
+        elif self.method == "pitch_height":
+            size = "pitch %s, %s high" % (self.pitch, self.height)
+        else:
+            size = "pitch %s, %s turns" % (self.pitch, self.turns)
+        return "%s: %s about %s%s, %s" % (
+            self.name, size, about, ", left hand" if self.left_hand else "",
+            self.output_summary())
+
+    def field_dict(self) -> Dict[str, Any]:
+        out = super().field_dict()
+        out.pop("angle", None)
+        out.update(method=self.method, pitch=self.pitch, turns=self.turns,
+                   height=self.height, taper=self.taper,
+                   left_hand=self.left_hand)
+        return out
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        super().load_fields(data)
+        self.method = str(data.get("method", "pitch_turns"))
+        self.pitch = str(data.get("pitch", "10"))
+        self.turns = str(data.get("turns", "5"))
+        self.height = str(data.get("height", "50"))
+        self.taper = str(data.get("taper", "0"))
+        self.left_hand = bool(data.get("left_hand", False))
+
+
+@dataclass
+class SweepFeature(Feature):
+    """Drag a profile along a path drawn in another sketch."""
+
+    type_name: str = "sweep"
+    icon: str = "sweep"
+    name: str = "Sweep"
+    sketch_id: int = 0
+    profiles: "ProfileSelection" = field(
+        default_factory=lambda: ProfileSelection())
+    path_id: int = 0
+    # The path as Inventor picks it: curves clicked in the view, each as
+    # [sketch id, entity id], from as many sketches as it runs through;
+    # joined end to end.  Empty: the whole of the sketch path_id names,
+    # as a sweep made before it could be picked.
+    path: List[List[int]] = field(default_factory=list)
+    operation: str = JOIN
+    body_name: str = ""
+
+    def depends_on(self) -> List[int]:
+        ids = self.profiles.sketch_ids()
+        ids = ids or ([self.sketch_id] if self.sketch_id else [])
+        if self.path:
+            return ids + sorted({sid for sid, _e in self.path})
+        return ids + [self.path_id]
+
+    def path_wire(self, ctx: BuildContext):
+        if self.path:
+            edges = []
+            for sid, eid in self.path:
+                sketch = ctx.sketches.get(sid)
+                edge = kernel._sketch_edge(sketch, eid) \
+                    if sketch is not None and eid in sketch.entities \
+                    else None
+                if edge is None:
+                    raise FeatureError("%s: a curve of its path is gone"
+                                       % self.name)
+                edges.append(edge)
+            return kernel.chain_wire(edges)
+        path_sketch = ctx.sketches.get(self.path_id)
+        if path_sketch is None:
+            raise FeatureError("%s: pick the curves of its path" % self.name)
+        if self.path_id in self.profiles.sketch_ids():
+            raise FeatureError("%s: the path must be a different sketch from "
+                               "the profile" % self.name)
+        return kernel.sketch_path_wire(path_sketch)
+
+    def build(self, ctx: BuildContext) -> None:
+        profile, _plane = resolve_profile(ctx, self.profiles, self.name,
+                                          self.sketch_id)
+        try:
+            path = self.path_wire(ctx)
+            tool, hist = kernel.sweep_h(profile, path)
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+        tags = None
+        if provenance.ENABLED:
+            try:
+                ids = self.profiles.sketch_ids() or (
+                    [self.sketch_id] if self.sketch_id else [])
+                tags = provenance.tag_prism(
+                    tool, hist, profile, self.id,
+                    ctx.sketches.get(ids[0]) if ids else None, _plane)
+            except Exception:
+                tags = None
+        ctx.apply(tool, self.operation, self.id, name=self.body_name,
+                  targets=self.solids, tool_tags=tags)
+
+    def summary(self) -> str:
+        return "%s: along a path, %s" % (self.name, self.output_summary())
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"sketch_id": self.sketch_id, "path_id": self.path_id,
+                "path": [list(p) for p in self.path],
+                "profiles": self.profiles.to_list(),
+                "operation": self.operation, "body_name": self.body_name}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.sketch_id = int(data.get("sketch_id", 0))
+        self.profiles = ProfileSelection.from_list(data.get("profiles"))
+        self.path_id = int(data.get("path_id", 0))
+        self.path = [[int(p[0]), int(p[1])] for p in data.get("path") or []
+                     if isinstance(p, (list, tuple)) and len(p) >= 2]
+        self.operation = data.get("operation", JOIN)
+        self.body_name = str(data.get("body_name", ""))
+
+
+@dataclass
+class LoftFeature(Feature):
+    """Blend between two or more sketch profiles."""
+
+    type_name: str = "loft"
+    icon: str = "loft"
+    name: str = "Loft"
+    sections: List[int] = field(default_factory=list)
+    # Inventor's Loft: each section a profile clicked in the view, in the
+    # order clicked.  Empty: the whole sketches ``sections`` names, as a
+    # loft made before profiles could be picked.
+    profiles: "ProfileSelection" = field(
+        default_factory=lambda: ProfileSelection())
+    operation: str = JOIN
+    body_name: str = ""
+    ruled: bool = False
+    closed: bool = True
+
+    def depends_on(self) -> List[int]:
+        if self.profiles:
+            out: List[int] = []
+            for sid, _u, _v in self.profiles:
+                if sid not in out:
+                    out.append(sid)
+            return out
+        return list(self.sections)
+
+    def build(self, ctx: BuildContext) -> None:
+        profiles = []
+        for sid, u, v in (self.profiles if self.profiles else []):
+            one = ProfileSelection()
+            one.tolerance = self.profiles.tolerance
+            one.items.append((sid, u, v))
+            face, _plane = resolve_profile(ctx, one, self.name)
+            profiles.append(face)
+        for sid in ([] if self.profiles else self.sections):
+            sketch = ctx.sketches.get(sid)
+            if sketch is None:
+                raise FeatureError("%s: one of its sections is missing"
+                                   % self.name)
+            profiles.append(kernel.sketch_profile(sketch))
+        if len(profiles) < 2:
+            raise FeatureError("%s: pick at least two sections" % self.name)
+
+        if not self.closed and self.operation != NEW_BODY:
+            raise FeatureError(
+                "%s: closed=false makes an open surface, which cannot %s a "
+                "solid; set closed=true (the default) to cap the ends"
+                % (self.name, self.operation))
+
+        try:
+            tool, hist = kernel.loft_h(profiles, self.closed, self.ruled)
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+        tags = None
+        if provenance.ENABLED:
+            try:
+                first = ctx.sketches.get(self.sections[0])
+                tags = provenance.tag_prism(tool, hist, profiles[0], self.id,
+                                            first, first.plane)
+            except Exception:
+                tags = None
+        ctx.apply(tool, self.operation, self.id, name=self.body_name,
+                  targets=self.solids, tool_tags=tags)
+
+    def summary(self) -> str:
+        return "%s: %d sections, %s" % (self.name, len(self.sections),
+                                        self.output_summary())
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"sections": list(self.sections),
+                "profiles": self.profiles.to_list(),
+                "operation": self.operation, "body_name": self.body_name,
+                "ruled": self.ruled, "closed": self.closed}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.sections = [int(i) for i in data.get("sections", [])]
+        self.profiles = ProfileSelection.from_list(data.get("profiles"))
+        self.operation = data.get("operation", JOIN)
+        self.body_name = str(data.get("body_name", ""))
+        self.ruled = bool(data.get("ruled", False))
+        self.closed = bool(data.get("closed", True))
+
+
+@dataclass
+class HoleFeature(Feature):
+    """Holes placed at the circle centres of a sketch."""
+
+    type_name: str = "hole"
+    icon: str = "hole"
+    name: str = "Hole"
+    sketch_id: int = 0
+    diameter: str = "5"
+    depth: str = "10"
+    through: bool = True
+    hole_type: str = "simple"      # simple / counterbore / countersink
+    cb_diameter: str = "10"
+    cb_depth: str = "4"
+    cs_angle: str = "90"
+    flip: bool = False
+    # the sketch points drilled, by id; none picked: every one it offers
+    # unasked, its circles' centres and the points placed on their own
+    points: List[int] = field(default_factory=list)
+
+    def depends_on(self) -> List[int]:
+        return [self.sketch_id]
+
+    def centres(self, sketch) -> List[int]:
+        """The point ids drilled in that sketch."""
+        offered = hole_centres(sketch)
+        if self.points:
+            return [pid for pid in self.points if pid in offered]
+        return [pid for pid, kind in offered.items() if kind != "arc"]
+
+    def build(self, ctx: BuildContext) -> None:
+        body = ctx.require_shape(self.name)
+        sketch = ctx.sketches.get(self.sketch_id)
+        if sketch is None:
+            raise FeatureError("%s: its sketch is missing or suppressed" % self.name)
+
+        pids = self.centres(sketch)
+        centres = [sketch.points[pid] for pid in pids]
+        parts: list = []
+        if not centres:
+            raise FeatureError("%s: place points or circles in the sketch to "
+                               "mark hole centres" % self.name)
+
+        dia = ctx.evaluate(self.diameter, "%s diameter" % self.name)
+        if dia <= 0:
+            raise FeatureError("%s: diameter must be positive" % self.name)
+
+        plane = sketch.plane
+        drill = _drill_direction(body, plane, self.flip)
+        reach = _through_all_reach(body, plane)
+
+        if self.through:
+            depth = reach * 2.0
+            back = reach
+        else:
+            depth = ctx.evaluate(self.depth, "%s depth" % self.name)
+            if depth <= 0:
+                raise FeatureError("%s: depth must be positive" % self.name)
+            back = 0.0
+
+        tools = []
+        for c in centres:
+            base = plane.to_3d(c.x, c.y)
+            # a through hole starts well clear of the body on the near side
+            start = tuple(base[i] - drill[i] * back for i in range(3))
+            tool = kernel.cylinder(dia / 2.0, depth, start, drill)
+
+            # The head recess overlaps the shaft, so it has to be fused into
+            # one solid - a compound of overlapping tools cuts unreliably.
+            head = None
+            if self.hole_type == "counterbore":
+                cbd = ctx.evaluate(self.cb_diameter, "%s c'bore diameter" % self.name)
+                cbz = ctx.evaluate(self.cb_depth, "%s c'bore depth" % self.name)
+                if cbd > dia and cbz > 0:
+                    head = kernel.cylinder(cbd / 2.0, cbz, base, drill)
+            elif self.hole_type == "countersink":
+                cbd = ctx.evaluate(self.cb_diameter, "%s c'sink diameter" % self.name)
+                ang = ctx.evaluate(self.cs_angle, "%s c'sink angle" % self.name)
+                if cbd > dia and 0 < ang < 180:
+                    h = (cbd - dia) / 2.0 / math.tan(math.radians(ang / 2.0))
+                    head = kernel.cone(cbd / 2.0, dia / 2.0, max(h, 1e-3),
+                                       base, drill)
+            if head is not None:
+                tool = kernel.boolean(tool, head, "join")
+            tools.append(tool)
+            if provenance.ENABLED:
+                try:
+                    pid = pids[len(tools) - 1]
+                    parts.append(_hole_roles(
+                        tool, self.id, pid, dia / 2.0,
+                        self._head_radius(ctx),
+                        plane, drill, base))
+                except Exception:
+                    pass
+
+        # separate holes do not touch, so a compound is fine here
+        combined = kernel.compound(tools) if len(tools) > 1 else tools[0]
+        tags = None
+        if parts:
+            tags = provenance.FaceTags(combined)
+            for part in parts:
+                tags.absorb(part)
+        targets = list(self.solids)
+        if not targets and len(ctx.live) > 1:
+            # none picked: every solid a hole goes into, not just the one,
+            # a sketch of holes over two plates drills both
+            targets = [b.name for b in ctx.live
+                       if any(_overlaps(b.shape, t) for t in tools)]
+        ctx.apply(combined, "cut", self.id, targets=targets, tool_tags=tags)
+
+    def _head_radius(self, ctx: BuildContext) -> float:
+        """The radius of the counterbore or countersink, 0 for neither."""
+        if self.hole_type not in ("counterbore", "countersink"):
+            return 0.0
+        try:
+            return ctx.evaluate(self.cb_diameter, "%s head" % self.name) / 2.0
+        except FeatureError:
+            return 0.0
+
+    def summary(self) -> str:
+        depth = "through" if self.through else self.depth
+        return "%s: %s dia %s, %s" % (self.name, self.diameter, depth,
+                                      self.hole_type)
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {
+            "sketch_id": self.sketch_id, "diameter": self.diameter,
+            "depth": self.depth, "through": self.through,
+            "hole_type": self.hole_type, "cb_diameter": self.cb_diameter,
+            "cb_depth": self.cb_depth, "cs_angle": self.cs_angle,
+            "flip": self.flip, "points": list(self.points),
+        }
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.sketch_id = int(data.get("sketch_id", 0))
+        self.diameter = str(data.get("diameter", "5"))
+        self.depth = str(data.get("depth", "10"))
+        self.through = bool(data.get("through", True))
+        self.hole_type = data.get("hole_type", "simple")
+        self.cb_diameter = str(data.get("cb_diameter", "10"))
+        self.cb_depth = str(data.get("cb_depth", "4"))
+        self.cs_angle = str(data.get("cs_angle", "90"))
+        self.flip = bool(data.get("flip", False))
+        self.points = [int(p) for p in data.get("points") or []]
+
+
+def _hole_roles(tool: TopoDS_Shape, fid: int, pid: int, radius: float,
+                head_radius: float, plane: SketchPlane, drill,
+                base) -> "provenance.FaceTags":
+    """The faces of one hole's tool: its bore, its counterbore, the shoulder
+    between them, the cone of a countersink, and the floor of a blind one,
+    each named for the sketch point the hole is at."""
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    from OCP.GeomAbs import GeomAbs_SurfaceType as S
+    from . import provenance as prov
+
+    tags = prov.FaceTags(tool)
+    along = []
+    for f in kernel.faces(tool):
+        surface = BRepAdaptor_Surface(f)
+        kind = surface.GetType()
+        if kind == S.GeomAbs_Cylinder:
+            r = surface.Cylinder().Radius()
+            if abs(r - radius) < 1e-6 * max(1.0, radius):
+                tags.add(f, prov.role_name(fid, "wall:p%d" % pid))
+            elif head_radius and abs(r - head_radius) < 1e-6 * max(
+                    1.0, head_radius):
+                tags.add(f, prov.role_name(fid, "cbore:p%d" % pid))
+        elif kind == S.GeomAbs_Cone:
+            tags.add(f, prov.role_name(fid, "csink:p%d" % pid))
+        elif kind == S.GeomAbs_Plane:
+            centre = kernel.shape_centre(f)
+            depth = sum((centre[i] - base[i]) * drill[i] for i in range(3))
+            along.append((depth, f))
+    if along:
+        # the plane the furthest in is the floor of a blind hole; one in
+        # between is the shoulder of a counterbore
+        along.sort(key=lambda a: a[0])
+        far = along[-1]
+        tags.add(far[1], prov.role_name(fid, "floor:p%d" % pid))
+        for depth, f in along[:-1]:
+            if depth > 1e-6:
+                tags.add(f, prov.role_name(fid, "shoulder:p%d" % pid))
+    return tags
+
+
+def hole_centres(sketch) -> Dict[int, str]:
+    """Where a Hole can go in a sketch, point id to what it is: "circle"
+    for a circle's centre, "point" for a sketch point on its own, "arc" for
+    an arc's centre, which is offered but not taken unasked: a slot's ends
+    are arcs too."""
+    out: Dict[int, str] = {}
+    held = set()
+    for e in sketch.entities.values():
+        held.update(e.points)
+    for e in sketch.entities.values():
+        if e.construction or not e.points:
+            continue
+        if e.kind == "circle":
+            out[e.points[0]] = "circle"
+    for e in sketch.entities.values():
+        if e.kind == "arc" and e.points and e.points[0] not in out:
+            out[e.points[0]] = "arc"
+    for pid, p in sketch.points.items():
+        if pid not in held and not p.origin and pid not in out:
+            out[pid] = "point"
+    return out
+
+
+@dataclass
+class PrimitiveFeature(Feature):
+    type_name: str = "primitive"
+    icon: str = "box"
+    name: str = "Box"
+    kind: str = "box"           # box / cylinder / sphere / cone / torus
+    a: str = "40"
+    b: str = "30"
+    c: str = "20"
+    operation: str = JOIN
+    body_name: str = ""
+    centred: bool = False
+    origin: Tuple[str, str, str] = ("0", "0", "0")
+
+    def build(self, ctx: BuildContext) -> None:
+        a = ctx.evaluate(self.a, "%s size" % self.name)
+        b = ctx.evaluate(self.b, "%s size" % self.name)
+        c = ctx.evaluate(self.c, "%s size" % self.name)
+        o = tuple(ctx.evaluate(v, "%s origin" % self.name) for v in self.origin)
+
+        if self.kind == "box":
+            tool = kernel.box(a, b, c, o, self.centred)
+        elif self.kind == "cylinder":
+            org = (o[0], o[1], o[2] - (b / 2.0 if self.centred else 0.0))
+            tool = kernel.cylinder(a, b, org)
+        elif self.kind == "sphere":
+            tool = kernel.sphere(a, o)
+        elif self.kind == "cone":
+            tool = kernel.cone(a, b, c, o)
+        elif self.kind == "torus":
+            tool = kernel.torus(a, b, o)
+        else:
+            raise FeatureError("%s: unknown primitive %r" % (self.name, self.kind))
+
+        ctx.apply(tool, self.operation, self.id, name=self.body_name,
+                  targets=self.solids)
+
+    def summary(self) -> str:
+        return "%s: %s (%s, %s, %s)" % (self.name, self.kind, self.a, self.b,
+                                        self.c)
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"kind": self.kind, "a": self.a, "b": self.b, "c": self.c,
+                "operation": self.operation, "body_name": self.body_name, "centred": self.centred,
+                "origin": list(self.origin)}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.kind = data.get("kind", "box")
+        self.a = str(data.get("a", "40"))
+        self.b = str(data.get("b", "30"))
+        self.c = str(data.get("c", "20"))
+        self.operation = data.get("operation", JOIN)
+        self.body_name = str(data.get("body_name", ""))
+        self.centred = bool(data.get("centred", False))
+        self.origin = tuple(str(v) for v in data.get("origin", ("0", "0", "0")))
+
+
+@dataclass
+class ImportFeature(Feature):
+    """A STEP/IGES/BREP body brought in as the base of the model."""
+
+    type_name: str = "import"
+    icon: str = "import"
+    name: str = "Imported Body"
+    path: str = ""
+    operation: str = JOIN
+    body_name: str = ""
+    # how much bigger than the file says it is, about the origin: what
+    # keeping a part's numbers through a change of unit does to a body
+    # that has no numbers of its own (see rescale.py)
+    scale: float = 1.0
+    _cache: Optional[TopoDS_Shape] = None
+    _scaled: Optional[Tuple[float, TopoDS_Shape]] = None
+
+    def build(self, ctx: BuildContext) -> None:
+        from . import fileio
+
+        if self._cache is None:
+            if not self.path:
+                raise FeatureError("%s: no file path" % self.name)
+            try:
+                self._cache = fileio.read_shape(
+                    self.resolved(ctx.base_dir))
+            except Exception as exc:
+                raise FeatureError("%s: %s" % (self.name, exc)) from exc
+        # The body read from the file, as it is, not a copy of it. Copying
+        # 15 000 faces on every rebuild cost most of a second, and worse,
+        # every copy is new geometry nothing has meshed, so the whole
+        # import was meshed again after every command. Nothing downstream
+        # changes a shape in place, so there is nothing to protect it from.
+        # A scaled one is made once and kept, for the same reason.
+        shape = self._cache
+        if abs(self.scale - 1.0) > 1e-12:
+            if self._scaled is None or self._scaled[0] != self.scale:
+                self._scaled = (self.scale, kernel.scale(shape, self.scale))
+            shape = self._scaled[1]
+        ctx.apply(shape, self.operation, self.id,
+                  name=self.body_name, targets=self.solids)
+
+    def resolved(self, base_dir: str = "") -> str:
+        """The file, found beside the part when its path is relative.
+
+        A STEP file opened as an assembly writes each part's geometry next
+        to the part, and names it from there, so the whole folder can be
+        moved or sent without every part losing its body.
+        """
+        import os
+        if not self.path or os.path.isabs(self.path) or not base_dir:
+            return self.path
+        return os.path.normpath(os.path.join(base_dir, self.path))
+
+    def summary(self) -> str:
+        import os
+        text = "%s: %s" % (self.name, os.path.basename(self.path) or "(none)")
+        if abs(self.scale - 1.0) > 1e-12:
+            text += ", scaled %.6g times" % self.scale
+        return text
+
+    def field_dict(self) -> Dict[str, Any]:
+        d = {"path": self.path, "operation": self.operation, "body_name": self.body_name}
+        if abs(self.scale - 1.0) > 1e-12:
+            # written only when it is not 1, so an ordinary import reads,
+            # and fingerprints, exactly as it always did
+            d["scale"] = self.scale
+        return d
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.path = data.get("path", "")
+        self.operation = data.get("operation", JOIN)
+        self.body_name = str(data.get("body_name", ""))
+        self.scale = float(data.get("scale", 1.0) or 1.0)
+
+
+# ==========================================================================
+# modifier features
+# ==========================================================================
+
+
+def _rounded(ctx: BuildContext, old, hist, result: TopoDS_Shape,
+             edge_list, fid: int):
+    """Tags after a fillet or chamfer: what was there is carried over, and
+    the face made from each edge is ``face:<k>`` for the k-th edge."""
+    tags = ctx.carry(old, hist, result)
+    if tags is None:
+        return None
+    try:
+        for k, edge in enumerate(edge_list):
+            between = provenance.edge_key(old, edge)
+            for face in hist.generated(edge):
+                if face.ShapeType() == TopAbs_FACE:
+                    tags.add(face, provenance.role_name(fid, "face:%d" % k))
+                    if between:
+                        # named for the edge it rounds, by the faces it lay
+                        # between: unlike "the k-th edge", that does not
+                        # move when a feature before it adds an edge
+                        tags.add(face, provenance.role_name(
+                            fid, "edge:" + between))
+    except Exception:
+        pass
+    return tags
+
+
+def _queried_edges(body: TopoDS_Shape, query: Any, name: str) -> list:
+    """The edges an edge query finds on the body as it is now."""
+    from . import edgequery
+
+    try:
+        return edgequery.edges(body, query)
+    except edgequery.QueryError as exc:
+        raise FeatureError("%s: %s" % (name, exc)) from exc
+
+
+def _query_text(query: Any) -> str:
+    """A query in a few words, for the browser's tooltip."""
+    parts = query if isinstance(query, list) else [query]
+    words = []
+    for q in parts:
+        if isinstance(q, dict):
+            words.append(" ".join("%s %s" % (k, v) for k, v in q.items()))
+        else:
+            words.append(str(q))
+    return "edges where " + "; or ".join(words)
+
+
+@dataclass
+class FilletFeature(Feature):
+    type_name: str = "fillet"
+    icon: str = "fillet"
+    name: str = "Fillet"
+    radius: str = "2"
+    refs: RefSet = field(default_factory=RefSet)
+    all_edges: bool = False
+    # edges picked by a rule rather than a click; see edgequery
+    query: Any = None
+
+    def build(self, ctx: BuildContext) -> None:
+        body = ctx.require_shape(self.name)
+        r = ctx.evaluate(self.radius, "%s radius" % self.name)
+
+        if self.all_edges:
+            targets = kernel.edges(body)
+        elif self.query is not None:
+            targets = _queried_edges(body, self.query, self.name)
+        else:
+            targets, lost = self.refs.resolve_all(body)
+            if lost and not targets:
+                raise FeatureError("%s: its edges no longer exist" % self.name)
+            if lost:
+                ctx.log.append("%s: %d edge(s) could not be found"
+                               % (self.name, len(lost)))
+        if not targets:
+            raise FeatureError("%s: no edges selected" % self.name)
+
+        try:
+            # a modifying feature belongs to whichever body owns the edges
+            # it was pointed at, not to "the" body
+            for owner, mine in ctx.by_owner(targets, self.name):
+                old = ctx.tags_of(owner)
+                edge_list = [TopoDS.Edge_s(e) for e in mine]
+                result, hist = kernel.fillet_h(owner.shape, edge_list, r)
+                owner.tags = _rounded(ctx, old, hist, result, edge_list,
+                                      self.id)
+                owner.shape = result
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+        if not self.all_edges:
+            ctx.edge_ops[self.id] = ("fillet", r, list(targets))
+
+    def summary(self) -> str:
+        n = ("all edges" if self.all_edges else _query_text(self.query)
+             if self.query is not None else "%d edge(s)" % len(self.refs))
+        return "%s: R%s on %s" % (self.name, self.radius, n)
+
+    def field_dict(self) -> Dict[str, Any]:
+        out = {"radius": self.radius, "refs": self.refs.to_list(),
+               "all_edges": self.all_edges}
+        if self.query is not None:
+            out["query"] = self.query
+        return out
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.radius = str(data.get("radius", "2"))
+        self.refs = RefSet.from_list(data.get("refs", []))
+        self.all_edges = bool(data.get("all_edges", False))
+        self.query = data.get("query")
+
+
+@dataclass
+class ChamferFeature(Feature):
+    type_name: str = "chamfer"
+    icon: str = "chamfer"
+    name: str = "Chamfer"
+    distance: str = "1"
+    refs: RefSet = field(default_factory=RefSet)
+    all_edges: bool = False
+    # edges picked by a rule rather than a click; see edgequery
+    query: Any = None
+
+    def build(self, ctx: BuildContext) -> None:
+        body = ctx.require_shape(self.name)
+        d = ctx.evaluate(self.distance, "%s distance" % self.name)
+
+        if self.all_edges:
+            targets = kernel.edges(body)
+        elif self.query is not None:
+            targets = _queried_edges(body, self.query, self.name)
+        else:
+            targets, lost = self.refs.resolve_all(body)
+            if lost:
+                ctx.log.append("%s: %d edge(s) could not be found"
+                               % (self.name, len(lost)))
+        if not targets:
+            raise FeatureError("%s: no edges selected" % self.name)
+
+        try:
+            for owner, mine in ctx.by_owner(targets, self.name):
+                old = ctx.tags_of(owner)
+                edge_list = [TopoDS.Edge_s(e) for e in mine]
+                result, hist = kernel.chamfer_h(owner.shape, edge_list, d)
+                owner.tags = _rounded(ctx, old, hist, result, edge_list,
+                                      self.id)
+                owner.shape = result
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+        if not self.all_edges:
+            ctx.edge_ops[self.id] = ("chamfer", d, list(targets))
+
+    def summary(self) -> str:
+        n = ("all edges" if self.all_edges else _query_text(self.query)
+             if self.query is not None else "%d edge(s)" % len(self.refs))
+        return "%s: %s on %s" % (self.name, self.distance, n)
+
+    def field_dict(self) -> Dict[str, Any]:
+        out = {"distance": self.distance, "refs": self.refs.to_list(),
+               "all_edges": self.all_edges}
+        if self.query is not None:
+            out["query"] = self.query
+        return out
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.distance = str(data.get("distance", "1"))
+        self.refs = RefSet.from_list(data.get("refs", []))
+        self.all_edges = bool(data.get("all_edges", False))
+        self.query = data.get("query")
+
+
+@dataclass
+class ShellFeature(Feature):
+    type_name: str = "shell"
+    icon: str = "shell"
+    name: str = "Shell"
+    thickness: str = "2"
+    refs: RefSet = field(default_factory=RefSet)
+
+    def build(self, ctx: BuildContext) -> None:
+        body = ctx.require_shape(self.name)
+        t = ctx.evaluate(self.thickness, "%s thickness" % self.name)
+        targets, lost = self.refs.resolve_all(body)
+        if lost:
+            ctx.log.append("%s: %d face(s) could not be found"
+                           % (self.name, len(lost)))
+        try:
+            owner = ctx.require_body(self.name,
+                                     targets[0] if targets else None)
+            owner.shape = kernel.shell(
+                owner.shape, [TopoDS.Face_s(f) for f in targets], t)
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+
+    def summary(self) -> str:
+        return "%s: %s wall, %d open face(s)" % (self.name, self.thickness,
+                                                 len(self.refs))
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"thickness": self.thickness, "refs": self.refs.to_list()}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.thickness = str(data.get("thickness", "2"))
+        self.refs = RefSet.from_list(data.get("refs", []))
+
+
+def replay_edge_op(ctx: BuildContext, entry, move: Callable,
+                   name: str) -> bool:
+    """Round or chamfer, on a copy, the edges a fillet or chamfer did.
+
+    The edges are moved the way the copy was, and the copy's own edges
+    under them are the ones worked on.  False when none are there, a copy
+    that landed where it cut nothing, say.
+    """
+    kind, size, edges = entry
+    found = kernel.edges_along(ctx.shape, [move(e) for e in edges])
+    if not found:
+        return False
+    try:
+        if len(ctx.live) > 1:
+            # on the body the copied edges are on, which stays a body of
+            # its own
+            work = kernel.fillet if kind == "fillet" else kernel.chamfer
+            for owner, mine in ctx.by_owner(found, name):
+                owner.shape = work(owner.shape, mine, size)
+        elif kind == "fillet":
+            ctx.shape = kernel.fillet(ctx.shape, found, size)
+        else:
+            ctx.shape = kernel.chamfer(ctx.shape, found, size)
+    except KernelError as exc:
+        raise FeatureError("%s: the %s on a copy failed: %s"
+                           % (name, kind, exc)) from exc
+    return True
+
+
+def remember_tools(ctx: BuildContext, feature_id: int, made) -> None:
+    """Keep the copies a pattern or mirror applied, as its tool.
+
+    What a feature dialog's preview shows, every copy see-through, and
+    what lets a pattern or a mirror be patterned or mirrored in turn.
+    Copies that cut and copies that add are kept as one tool, under the
+    operation most of them had.
+    """
+    if not made:
+        return
+    ops = [op for _shape, op in made]
+    op = max(set(ops), key=ops.count)
+    shapes = [shape for shape, _op in made]
+    ctx.tools[feature_id] = (shapes[0] if len(shapes) == 1
+                             else kernel.compound(shapes), op)
+
+
+@dataclass
+class MirrorFeature(Feature):
+    type_name: str = "mirror"
+    icon: str = "mirror"
+    name: str = "Mirror"
+    plane: str = "XY"
+    scope: str = "body"          # body (solids) / features
+    parents: List[int] = field(default_factory=list)
+    # a flat face of the part as the mirror plane, which wins when set
+    plane_ref: RefSet = field(default_factory=RefSet)
+    # the solids mirrored, by name; none means the whole part, as before
+    solids: List[str] = field(default_factory=list)
+
+    def depends_on(self) -> List[int]:
+        return list(self.parents) if self.scope == "features" else []
+
+    def mirror_plane(self, ctx: BuildContext):
+        if len(self.plane_ref):
+            found, _lost = self.plane_ref.resolve_all(ctx.shape)
+            plane = plane_from_face(found[0]) if found else None
+            if plane is None:
+                raise FeatureError("%s: the face it mirrors about is gone "
+                                   "or not flat" % self.name)
+            return plane
+        plane = ctx.planes.get(self.plane)
+        if plane is None:
+            raise FeatureError("%s: plane %s no longer exists"
+                               % (self.name, self.plane))
+        return plane
+
+    def build(self, ctx: BuildContext) -> None:
+        body = ctx.require_shape(self.name)
+        plane = self.mirror_plane(ctx)
+
+        if self.scope == "body" and self.solids:
+            made = []
+            for name in self.solids:
+                solid = ctx.body(name)
+                if solid is None or not solid.valid:
+                    raise FeatureError("%s: the solid %s no longer exists"
+                                       % (self.name, name))
+                copy = kernel.mirror(solid.shape, plane)
+                solid.shape = kernel.combine(solid.shape, copy, JOIN)
+                made.append((copy, JOIN))
+            remember_tools(ctx, self.id, made)
+            return
+        if self.scope == "body":
+            copy = kernel.mirror(body, plane)
+            result, hist = kernel.boolean_h(body, copy, "join")
+            whole = provenance.for_shape(body)
+            extra = ctx.copy_tags(whole, copy, "%d" % self.id)
+            ctx.reshape(result, hist, [extra] if extra is not None else [])
+            remember_tools(ctx, self.id, [(copy, JOIN)])
+            return
+
+        made = []
+        replayed = False
+        for fid in self.parents:
+            edge_op = ctx.edge_ops.get(fid)
+            if edge_op is not None:
+                # a fillet or chamfer has no solid to copy: it is done
+                # again on the mirrored edges
+                replayed |= replay_edge_op(
+                    ctx, edge_op, lambda s: kernel.mirror(s, plane),
+                    self.name)
+                continue
+            entry = ctx.tools.get(fid)
+            if entry is None:
+                continue
+            tool, op = entry
+            copy = kernel.mirror(tool, plane)
+            ctx.copies_onto(fid, [copy], op, into=self.id,
+                            suffixes=["%d" % self.id])
+            made.append((copy, op))
+        if not made and not replayed:
+            raise FeatureError("%s: no source features to mirror" % self.name)
+        remember_tools(ctx, self.id, made)
+
+    def summary(self) -> str:
+        about = "a face" if len(self.plane_ref) else self.plane
+        what = ("features" if self.scope == "features" else
+                ", ".join(self.solids) if self.solids else "the part")
+        return "%s: %s about %s" % (self.name, what, about)
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"plane": self.plane, "scope": self.scope,
+                "parents": list(self.parents),
+                "plane_ref": self.plane_ref.to_list(),
+                "solids": list(self.solids)}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.plane = data.get("plane", "XY")
+        self.scope = data.get("scope", "body")
+        self.parents = [int(i) for i in data.get("parents", [])]
+        self.plane_ref = RefSet.from_list(data.get("plane_ref", []))
+        self.solids = [str(n) for n in (data.get("solids") or []) if n]
+
+
+def axis_from_shape(shape) -> Optional[WorkAxis]:
+    """A line from something picked: a straight edge runs along itself, a
+    round edge or face turns about its centre line, a flat face points out
+    of itself.  None for anything else."""
+    from .constraints3d import AXIS, PLANE, frame_from_shape
+    from OCP.BRepAdaptor import BRepAdaptor_Curve
+    from OCP.GeomAbs import GeomAbs_CurveType
+    from OCP.TopAbs import TopAbs_EDGE
+
+    if shape is None:
+        return None
+    if shape.ShapeType() == TopAbs_EDGE:
+        try:
+            curve = BRepAdaptor_Curve(TopoDS.Edge_s(shape))
+            if curve.GetType() == GeomAbs_CurveType.GeomAbs_Line:
+                start = curve.Value(curve.FirstParameter())
+                end = curve.Value(curve.LastParameter())
+                d = (end.X() - start.X(), end.Y() - start.Y(),
+                     end.Z() - start.Z())
+                return WorkAxis((start.X(), start.Y(), start.Z()),
+                                _unit(d), "edge")
+        except Exception:
+            return None
+    frame = frame_from_shape(shape)
+    if frame is not None and frame.kind in (AXIS, PLANE):
+        return WorkAxis(tuple(frame.origin), _unit(frame.direction),
+                        frame.label)
+    return None
+
+
+@dataclass
+class CombineFeature(Feature):
+    """Inventor's Combine: solids already made, joined, cut or intersected.
+
+    The base solid keeps its name and takes the result; the tool solids
+    are used up, unless Keep Toolbody says they stay as they were.
+    """
+
+    type_name: str = "combine"
+    icon: str = "combine"
+    name: str = "Combine"
+    base: str = ""
+    tools: List[str] = field(default_factory=list)
+    operation: str = JOIN            # join / cut / intersect
+    keep_tools: bool = False
+
+    def build(self, ctx: BuildContext) -> None:
+        if not self.base:
+            raise FeatureError("%s: pick the base solid" % self.name)
+        if not self.tools:
+            raise FeatureError("%s: pick the solids to combine with it"
+                               % self.name)
+        base = ctx.body(self.base)
+        if base is None or not base.valid:
+            raise FeatureError("%s: the solid %s is gone"
+                               % (self.name, self.base))
+        if self.operation not in (JOIN, CUT, INTERSECT):
+            raise FeatureError("%s: no such operation %s"
+                               % (self.name, self.operation))
+        used = []
+        for name in self.tools:
+            if name == self.base:
+                continue
+            tool = ctx.body(name)
+            if tool is None or not tool.valid:
+                raise FeatureError("%s: the solid %s is gone"
+                                   % (self.name, name))
+            try:
+                base.shape = kernel.combine(base.shape, tool.shape,
+                                            self.operation)
+            except KernelError as exc:
+                raise FeatureError("%s: %s" % (self.name, exc)) from exc
+            used.append(tool)
+        if not kernel.is_valid(base.shape):
+            raise FeatureError("%s: nothing is left of %s"
+                               % (self.name, self.base))
+        if not self.keep_tools:
+            ctx.bodies = [b for b in ctx.bodies if b not in used]
+
+    def summary(self) -> str:
+        return "%s: %s %s %s" % (self.name, self.base,
+                                 OPERATION_LABELS.get(self.operation,
+                                                      self.operation).lower(),
+                                 ", ".join(self.tools) or "nothing")
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"base": self.base, "tools": list(self.tools),
+                "operation": self.operation, "keep_tools": self.keep_tools}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.base = str(data.get("base", ""))
+        self.tools = [str(t) for t in data.get("tools") or [] if t]
+        self.operation = data.get("operation", JOIN)
+        self.keep_tools = bool(data.get("keep_tools", False))
+
+
+@dataclass
+class SplitFeature(Feature):
+    """Inventor's Split: faces, or whole solids, cut along a plane.
+
+    The tool is an origin or work plane by name, or a flat face of the part
+    picked in the view, which wins when there is one.  Split Faces leaves
+    the solid whole with the picked faces, or all of them, divided where
+    the plane crosses them, ready to be coloured or drafted apart.  Split
+    Solid cuts each chosen solid in two; the half on the side the plane
+    faces keeps the name, the other becomes a body of its own.
+    """
+
+    type_name: str = "split"
+    icon: str = "split"
+    name: str = "Split"
+    mode: str = "solid"              # solid / faces
+    plane: str = "XY"
+    tool: RefSet = field(default_factory=RefSet)      # a flat face
+    faces: RefSet = field(default_factory=RefSet)     # for Split Faces
+    all_faces: bool = False
+    solids: List[str] = field(default_factory=list)   # empty: every one
+    # Split Solid: both halves kept, each a solid ("both"), or only the
+    # half on the side the tool faces ("front") or the other ("back"),
+    # the rest thrown away, as Inventor's Trim Solid does
+    keep: str = "both"
+
+    def tool_plane(self, ctx: BuildContext):
+        """(origin, normal) of what cuts."""
+        if len(self.tool):
+            found, _lost = self.tool.resolve_all(ctx.shape)
+            plane = plane_from_face(found[0]) if found else None
+            if plane is None:
+                raise FeatureError("%s: the face it cuts with is gone or "
+                                   "not flat" % self.name)
+            return plane.origin, plane.normal
+        plane = ctx.planes.get(self.plane)
+        if plane is None:
+            raise FeatureError("%s: plane %s no longer exists"
+                               % (self.name, self.plane))
+        return plane.origin, plane.normal
+
+    def build(self, ctx: BuildContext) -> None:
+        ctx.require_shape(self.name)
+        origin, normal = self.tool_plane(ctx)
+        try:
+            if self.mode == "faces":
+                self._split_faces(ctx, origin, normal)
+            else:
+                self._split_solids(ctx, origin, normal)
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+
+    def _split_faces(self, ctx, origin, normal) -> None:
+        if self.all_faces:
+            owners = list(ctx.live)
+            chosen = {id(b): kernel.faces(b.shape) for b in owners}
+        else:
+            found, lost = self.faces.resolve_all(ctx.shape)
+            if lost:
+                ctx.log.append("%s: %d face(s) could not be found"
+                               % (self.name, len(lost)))
+            if not found:
+                raise FeatureError("%s: pick the faces to split, or All "
+                                   "Faces" % self.name)
+            owners, chosen = [], {}
+            for face in found:
+                body = ctx.owner_of(face) or ctx.require_body(self.name)
+                if id(body) not in chosen:
+                    owners.append(body)
+                    chosen[id(body)] = []
+                chosen[id(body)].append(face)
+        cut = 0
+        for body in owners:
+            body.shape, lines = kernel.split_faces(
+                body.shape, chosen[id(body)], origin, normal)
+            cut += lines
+        if not cut:
+            raise FeatureError("%s: the plane does not cross those faces"
+                               % self.name)
+
+    def _split_solids(self, ctx, origin, normal) -> None:
+        wanted = set(self.solids)
+        targets = [b for b in ctx.live if not wanted or b.name in wanted]
+        if wanted and not targets:
+            raise FeatureError("%s: the solids it splits are gone"
+                               % self.name)
+        split = 0
+        for body in targets:
+            pieces = kernel.split_solid(body.shape, origin, normal)
+            if len(pieces) < 2:
+                continue
+            split += 1
+            if self.keep in ("front", "back"):
+                def side(piece):
+                    c = kernel.shape_centre(piece)
+                    return sum((c[i] - origin[i]) * normal[i]
+                               for i in range(3))
+                kept = [p for p in pieces
+                        if (side(p) > 0) == (self.keep == "front")]
+                if not kept:
+                    continue
+                # what is left of it stays this body, all in one
+                body.shape = kept[0] if len(kept) == 1 \
+                    else kernel.compound(kept)
+                continue
+            body.shape = pieces[0]
+            for piece in pieces[1:]:
+                ctx.bodies.append(Body(ctx.next_name(), piece))
+        if not split:
+            raise FeatureError("%s: the plane does not cross the solid"
+                               % self.name)
+
+    def summary(self) -> str:
+        what = ("all faces" if self.all_faces else
+                "%d face(s)" % len(self.faces)) if self.mode == "faces" \
+            else ("solids %s" % ", ".join(self.solids) if self.solids
+                  else "the solid")
+        tool = "a face" if len(self.tool) else self.plane
+        kept = {"front": ", keeping the side it faces",
+                "back": ", keeping the other side"}.get(
+            self.keep, "") if self.mode != "faces" else ""
+        return "%s: %s along %s%s" % (self.name, what, tool, kept)
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"mode": self.mode, "plane": self.plane,
+                "tool": self.tool.to_list(), "faces": self.faces.to_list(),
+                "all_faces": self.all_faces, "solids": list(self.solids),
+                "keep": self.keep}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.mode = "faces" if data.get("mode") == "faces" else "solid"
+        self.keep = data.get("keep") if data.get("keep") in (
+            "front", "back") else "both"
+        self.plane = str(data.get("plane", "XY"))
+        self.tool = RefSet.from_list(data.get("tool", []))
+        self.faces = RefSet.from_list(data.get("faces", []))
+        self.all_faces = bool(data.get("all_faces", False))
+        self.solids = [str(n) for n in (data.get("solids") or []) if n]
+
+
+@dataclass
+class PatternFeature(Feature):
+    """Rectangular or circular pattern of earlier features."""
+
+    type_name: str = "pattern"
+    icon: str = "pattern"
+    name: str = "Pattern"
+    mode: str = "rectangular"       # rectangular / circular
+    parents: List[int] = field(default_factory=list)
+    count1: str = "3"
+    spacing1: str = "20"
+    dir1: str = "X"
+    count2: str = "1"
+    spacing2: str = "20"
+    dir2: str = "Y"
+    axis: str = "Z"
+    angle: str = "360"
+    full_circle: bool = True
+    # what is patterned: earlier features (Inventor's default), or whole
+    # solid bodies, by name; and whether the copies of a body join it or
+    # each become a body of their own
+    of: str = "features"            # features / bodies
+    bodies: List[str] = field(default_factory=list)
+    copies: str = JOIN              # join / new
+    # a straight edge, a round edge or face, or a flat face picked in the
+    # view for a direction or the axis; each wins over its name when set
+    dir1_ref: RefSet = field(default_factory=RefSet)
+    dir2_ref: RefSet = field(default_factory=RefSet)
+    axis_ref: RefSet = field(default_factory=RefSet)
+    # Inventor's flip buttons: the first direction (or the turn) and the
+    # second the other way
+    flip1: bool = False
+    flip2: bool = False
+
+    def depends_on(self) -> List[int]:
+        return list(self.parents) if self.of == "features" else []
+
+    def build(self, ctx: BuildContext) -> None:
+        ctx.require_shape(self.name)
+        if self.of == "bodies":
+            self._pattern_bodies(ctx)
+            return
+        # in the order of the tree, so a hole is cut on each copy before
+        # the fillet round it is done again
+        sources = [(fid, ctx.tools.get(fid), ctx.edge_ops.get(fid))
+                   for fid in self.parents
+                   if fid in ctx.tools or fid in ctx.edge_ops]
+        if not sources:
+            raise FeatureError("%s: select one or more features to pattern"
+                               % self.name)
+
+        placements = (self._rect_placements(ctx) if self.mode == "rectangular"
+                      else self._circ_placements(ctx))
+        if len(placements) <= 1:
+            return
+
+        # Feature by feature, every copy of each at once: the copies of a
+        # hole go in as one cut, and a fillet round it is then done again
+        # on each.  One boolean per copy, on a body that grew each time,
+        # is what made a hundred teeth take minutes; see boolean_many.
+        made = []
+        missed = 0
+        for _fid, entry, edge_op in sources:
+            if edge_op is not None:
+                for transform in placements[1:]:
+                    if not replay_edge_op(ctx, edge_op, transform, self.name):
+                        missed += 1
+                continue
+            tool, op = entry
+            moved = [transform(tool) for transform in placements[1:]]
+            ctx.copies_onto(_fid, moved, op, into=self.id,
+                            suffixes=["%d.%d" % (self.id, k)
+                                      for k in range(1, len(moved) + 1)])
+            made.extend((copy, op) for copy in moved)
+        if missed:
+            ctx.log.append("%s: %d copied fillet(s) or chamfer(s) found no "
+                           "edges to work on" % (self.name, missed))
+        remember_tools(ctx, self.id, made)
+
+    def _pattern_bodies(self, ctx: BuildContext) -> None:
+        """Copies of whole solids, joined to each or made bodies of their own.
+
+        A body is everything that has been done to it so far, fillets and
+        all, which is the point: patterning the features that made it
+        would replay each one, and some of them, a fillet on an edge that
+        only the original has, cannot be replayed.
+        """
+        if not self.bodies:
+            raise FeatureError("%s: select one or more solid bodies to "
+                               "pattern" % self.name)
+        sources = []
+        for name in self.bodies:
+            body = ctx.body(name)
+            if body is None or not body.valid:
+                raise FeatureError("%s: the solid %s no longer exists"
+                                   % (self.name, name))
+            sources.append(body)
+        placements = (self._rect_placements(ctx) if self.mode == "rectangular"
+                      else self._circ_placements(ctx))
+        for body in sources:
+            original = body.shape
+            copies = [transform(original) for transform in placements[1:]]
+            if self.copies == NEW_BODY:
+                for n, copy in enumerate(copies, start=2):
+                    ctx.bodies.append(Body(_copy_name(ctx, body.name, n),
+                                           copy))
+                continue
+            body.shape = kernel.unify(
+                kernel.boolean_many(original, copies, JOIN))
+
+    def _axis(self, ctx: BuildContext, name: str,
+              ref: Optional[RefSet] = None, flip: bool = False) -> WorkAxis:
+        """An origin axis or a work axis, by name, or what was picked.
+
+        Directions and the rotation axis used to be X, Y or Z only, which
+        are the origin axes' own names, so files written then still read.
+        """
+        if ref is not None and len(ref):
+            found, _lost = ref.resolve_all(ctx.shape)
+            axis = axis_from_shape(found[0]) if found else None
+            if axis is None:
+                raise FeatureError("%s: the edge or face it runs along is "
+                                   "gone" % self.name)
+        else:
+            axis = ctx.axes.get(name)
+            if axis is None:
+                raise FeatureError("%s: axis %s no longer exists"
+                                   % (self.name, name))
+        if flip:
+            axis = WorkAxis(axis.origin, tuple(-c for c in axis.direction),
+                            axis.name)
+        return axis
+
+    def _rect_placements(self, ctx: BuildContext) -> List[Callable]:
+        n1 = max(1, int(round(ctx.evaluate(self.count1, "%s count" % self.name))))
+        n2 = max(1, int(round(ctx.evaluate(self.count2, "%s count" % self.name))))
+        s1 = ctx.evaluate(self.spacing1, "%s spacing" % self.name)
+        s2 = ctx.evaluate(self.spacing2, "%s spacing" % self.name)
+        d1 = _unit(self._axis(ctx, self.dir1, self.dir1_ref,
+                              self.flip1).direction)
+        d2 = (_unit(self._axis(ctx, self.dir2, self.dir2_ref,
+                               self.flip2).direction) if n2 > 1 else d1)
+
+        out = []
+        for i in range(n1):
+            for j in range(n2):
+                dx = tuple(d1[k] * s1 * i + d2[k] * s2 * j for k in range(3))
+                out.append(lambda shape, dx=dx: kernel.translate(shape, dx))
+        return out
+
+    def _circ_placements(self, ctx: BuildContext) -> List[Callable]:
+        n = max(1, int(round(ctx.evaluate(self.count1, "%s count" % self.name))))
+        total = 360.0 if self.full_circle else ctx.evaluate(
+            self.angle, "%s angle" % self.name)
+        # round the axis itself, wherever it is, not round the origin
+        about = self._axis(ctx, self.axis, self.axis_ref, self.flip1)
+        origin, axis = about.origin, _unit(about.direction)
+        step = total / n if self.full_circle else (total / max(1, n - 1))
+
+        out = []
+        for i in range(n):
+            ang = step * i
+            out.append(lambda shape, a=ang: kernel.rotate(shape, origin,
+                                                          axis, a))
+        return out
+
+    def summary(self) -> str:
+        what = (" of %s" % ", ".join(self.bodies)
+                if self.of == "bodies" and self.bodies else "")
+        if self.mode == "rectangular":
+            return "%s: %s x %s rectangular%s" % (self.name, self.count1,
+                                                 self.count2, what)
+        return "%s: %s circular about %s%s" % (self.name, self.count1,
+                                               self.axis, what)
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {
+            "mode": self.mode, "parents": list(self.parents),
+            "count1": self.count1, "spacing1": self.spacing1, "dir1": self.dir1,
+            "count2": self.count2, "spacing2": self.spacing2, "dir2": self.dir2,
+            "axis": self.axis, "angle": self.angle,
+            "full_circle": self.full_circle,
+            "of": self.of, "bodies": list(self.bodies),
+            "copies": self.copies,
+            "dir1_ref": self.dir1_ref.to_list(),
+            "dir2_ref": self.dir2_ref.to_list(),
+            "axis_ref": self.axis_ref.to_list(),
+            "flip1": self.flip1, "flip2": self.flip2,
+        }
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.mode = data.get("mode", "rectangular")
+        self.parents = [int(i) for i in data.get("parents", [])]
+        self.count1 = str(data.get("count1", "3"))
+        self.spacing1 = str(data.get("spacing1", "20"))
+        self.dir1 = data.get("dir1", "X")
+        self.count2 = str(data.get("count2", "1"))
+        self.spacing2 = str(data.get("spacing2", "20"))
+        self.dir2 = data.get("dir2", "Y")
+        self.axis = data.get("axis", "Z")
+        self.angle = str(data.get("angle", "360"))
+        self.full_circle = bool(data.get("full_circle", True))
+        self.of = "bodies" if data.get("of") == "bodies" else "features"
+        self.bodies = [str(n) for n in (data.get("bodies") or []) if n]
+        self.copies = NEW_BODY if data.get("copies") == NEW_BODY else JOIN
+        self.dir1_ref = RefSet.from_list(data.get("dir1_ref", []))
+        self.dir2_ref = RefSet.from_list(data.get("dir2_ref", []))
+        self.axis_ref = RefSet.from_list(data.get("axis_ref", []))
+        self.flip1 = bool(data.get("flip1", False))
+        self.flip2 = bool(data.get("flip2", False))
+
+
+@dataclass
+class MoveFeature(Feature):
+    """Translate / rotate the whole body."""
+
+    type_name: str = "move"
+    icon: str = "move"
+    name: str = "Move Body"
+    dx: str = "0"
+    dy: str = "0"
+    dz: str = "0"
+    rx: str = "0"
+    ry: str = "0"
+    rz: str = "0"
+
+    def build(self, ctx: BuildContext) -> None:
+        body = ctx.require_shape(self.name)
+        d = [ctx.evaluate(v, self.name) for v in (self.dx, self.dy, self.dz)]
+        r = [ctx.evaluate(v, self.name) for v in (self.rx, self.ry, self.rz)]
+        def moved(shape):
+            for i, axis in enumerate(((1, 0, 0), (0, 1, 0), (0, 0, 1))):
+                if abs(r[i]) > 1e-9:
+                    shape = kernel.rotate(shape, (0, 0, 0), axis, r[i])
+            if any(abs(v) > 1e-9 for v in d):
+                shape = kernel.translate(shape, d)
+            return shape
+
+        live = ctx.live
+        if len(live) > 1:
+            # every solid moves, and each stays a solid of its own
+            for solid in live:
+                solid.shape = moved(solid.shape)
+            return
+        ctx.shape = moved(body)
+
+    def summary(self) -> str:
+        return "%s: (%s, %s, %s)" % (self.name, self.dx, self.dy, self.dz)
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"dx": self.dx, "dy": self.dy, "dz": self.dz,
+                "rx": self.rx, "ry": self.ry, "rz": self.rz}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        for k in ("dx", "dy", "dz", "rx", "ry", "rz"):
+            setattr(self, k, str(data.get(k, "0")))
+
+
+@dataclass
+class DirectEditFeature(Feature):
+    """Inventor's Direct Edit, on any solid, a STEP body with no history
+    included: faces picked in the view, then
+
+    move:   a hole, pocket or boss moved by (dx, dy, dz): its faces taken
+            away and the gap closed, then put back where it is moved to.
+            A single flat face that bounds the part moves along its own
+            normal instead, by as much of the move as lies that way;
+    rotate: the same, turned about an axis through the middle of the
+            picked faces, parallel to X, Y or Z;
+    size:   the faces pushed out of the solid by a distance, or in when it
+            is negative: a hole made bigger, a wall made thicker;
+    delete: the faces taken away and the gap closed by the faces round it.
+
+    Each is a feature in the tree, so it can be changed afterwards.
+    """
+
+    type_name: str = "direct"
+    icon: str = "free_move"
+    name: str = "Direct Edit"
+    mode: str = "move"              # move / rotate / size / delete
+    refs: RefSet = field(default_factory=RefSet)
+    dx: str = "0"
+    dy: str = "0"
+    dz: str = "0"
+    axis: str = "Z"
+    angle: str = "0"
+    distance: str = "1"
+
+    def build(self, ctx: BuildContext) -> None:
+        body = ctx.require_shape(self.name)
+        faces, lost = self.refs.resolve_all(body)
+        if lost:
+            ctx.log.append("%s: %d face(s) could not be found"
+                           % (self.name, len(lost)))
+        if not faces:
+            raise FeatureError("%s: pick the faces to edit" % self.name)
+        owner = ctx.require_body(self.name, faces[0])
+        faces = [TopoDS.Face_s(f) for f in faces]
+        try:
+            owner.shape = self._edit(ctx, owner.shape, faces)
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+
+    def _edit(self, ctx, shape, faces):
+        if self.mode == "delete":
+            return kernel.remove_faces(shape, faces)
+        if self.mode == "size":
+            d = ctx.evaluate(self.distance, "%s distance" % self.name)
+            return kernel.offset_faces(shape, faces, d)
+        if self.mode == "rotate":
+            angle = ctx.evaluate(self.angle, "%s angle" % self.name)
+            if abs(angle) < 1e-12:
+                return shape
+            centre = kernel.shape_centre(kernel.compound(faces))
+            axis = {"X": (1, 0, 0), "Y": (0, 1, 0)}.get(self.axis,
+                                                         (0, 0, 1))
+            return kernel.move_faces(
+                shape, faces,
+                lambda piece: kernel.rotate(piece, centre, axis, angle))
+        move = [ctx.evaluate(v, "%s move" % self.name)
+                for v in (self.dx, self.dy, self.dz)]
+        if all(abs(v) < 1e-12 for v in move):
+            return shape
+        try:
+            return kernel.move_faces(
+                shape, faces, lambda piece: kernel.translate(piece, move))
+        except KernelError:
+            # a face that bounds the part has nothing round it to close
+            # the gap: it moves along its own normal instead
+            normals = [kernel.face_normal(f) for f in faces]
+            if any(n is None for n in normals):
+                raise
+            along = sum(move[i] * normals[0][i] for i in range(3))
+            return kernel.offset_faces(shape, faces, along)
+
+    def summary(self) -> str:
+        what = {"move": "moved (%s, %s, %s)" % (self.dx, self.dy, self.dz),
+                "rotate": "turned %s deg about %s" % (self.angle, self.axis),
+                "size": "pushed out %s" % self.distance,
+                "delete": "taken away"}.get(self.mode, self.mode)
+        return "%s: %d face(s) %s" % (self.name, len(self.refs), what)
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"mode": self.mode, "refs": self.refs.to_list(),
+                "dx": self.dx, "dy": self.dy, "dz": self.dz,
+                "axis": self.axis, "angle": self.angle,
+                "distance": self.distance}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.mode = data.get("mode") if data.get("mode") in (
+            "move", "rotate", "size", "delete") else "move"
+        self.refs = RefSet.from_list(data.get("refs", []))
+        for key in ("dx", "dy", "dz", "angle"):
+            setattr(self, key, str(data.get(key, "0")))
+        self.axis = str(data.get("axis", "Z") or "Z")
+        self.distance = str(data.get("distance", "1"))
+
+
+@dataclass
+class DeleteBodyFeature(Feature):
+    """Inventor's Delete Solid Body: solids of a multibody part taken out,
+    as a step in the tree, so they can be had back by deleting the step."""
+
+    type_name: str = "delete_body"
+    icon: str = "delete"
+    name: str = "Delete Body"
+
+    def build(self, ctx: BuildContext) -> None:
+        wanted = set(self.solids)
+        if not wanted:
+            raise FeatureError("%s: pick the solids to delete" % self.name)
+        before = len(ctx.bodies)
+        ctx.bodies = [b for b in ctx.bodies if b.name not in wanted]
+        if len(ctx.bodies) == before:
+            raise FeatureError("%s: the solids it deletes are gone"
+                               % self.name)
+
+    def summary(self) -> str:
+        return "%s: %s" % (self.name, ", ".join(self.solids) or "nothing")
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        pass
+
+
+@dataclass
+class CodeFeature(Feature):
+    """A feature whose solid is whatever a short script builds.
+
+    A parameter can make a box wider. It cannot decide that a staircase
+    has fourteen steps rather than twelve and put a baluster on each one,
+    because that is a structure rather than a size, and a structure is a
+    loop. This is the loop: a script with the geometry toolkit to hand,
+    whose answer is joined to, cut from or added beside the part like any
+    other feature's, and rebuilt with it whenever a parameter moves.
+
+    The script hands back its solid by calling ``result(solid)``, or by
+    leaving it in a variable called ``body``.
+
+    It does not run on a document nobody has trusted. A feature is part of
+    the file, so a part someone sent you would otherwise run their code
+    the moment it was opened.
+    """
+
+    type_name: str = "code"
+    icon: str = "code"
+    name: str = "Code"
+    source: str = ""
+    operation: str = NEW_BODY
+    body_name: str = ""
+
+    def build(self, ctx: BuildContext) -> None:
+        from .rules import WAITING_FOR_TRUST, code_trusted, run_code
+        # trusted with its document, or on its own by the hash of this
+        # exact source (an agent's feature, say), never by the file
+        if not ctx.code_allowed and not code_trusted(self.source):
+            raise FeatureError(
+                "%s %s: it is code, and code does not run until this "
+                "document, or this feature's source, is trusted.  Allow it "
+                "from the icLogic panel." % (self.name, WAITING_FOR_TRUST))
+
+        self.output = ""
+        solid, self.output = run_code(self.source, ctx.scope, self.name)
+        if solid is None:
+            raise FeatureError("%s built nothing: call result(solid), or "
+                               "leave the solid in a variable called body"
+                               % self.name)
+        ctx.apply(solid, self.operation, self.id, name=self.body_name,
+                  targets=self.solids)
+
+    def summary(self) -> str:
+        lines = [ln for ln in self.source.splitlines() if ln.strip()]
+        first = lines[0].strip() if lines else "(empty)"
+        return "%s: %d line(s), %s - %s" % (self.name, len(lines),
+                                            self.output_summary(), first[:60])
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"source": self.source, "operation": self.operation,
+                "body_name": self.body_name}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.source = str(data.get("source", ""))
+        self.operation = data.get("operation", NEW_BODY)
+        self.body_name = str(data.get("body_name", ""))
+
+
+@dataclass
+class EmbossFeature(Feature):
+    """Inventor's Emboss: a profile, text most often, raised out of a face
+    of the part or engraved into it, flat or curved (GitHub #12).
+
+    The profile is cast onto the face along the sketch's normal, so it
+    keeps its shape seen from the sketch; with Wrap to Face it goes round
+    a cylindrical face instead, its widths becoming lengths round it.  The
+    face is the first one the profile meets unless one is picked.
+    """
+
+    type_name: str = "emboss"
+    icon: str = "emboss"
+    name: str = "Emboss"
+    sketch_id: int = 0
+    profiles: "ProfileSelection" = field(
+        default_factory=lambda: ProfileSelection())
+    mode: str = "emboss"             # emboss / engrave
+    depth: str = "1"
+    reversed: bool = False           # towards the part the other way
+    face: RefSet = field(default_factory=RefSet)      # empty: the first met
+    wrap: bool = False
+
+    MODES = ("emboss", "engrave")
+
+    def depends_on(self) -> List[int]:
+        ids = self.profiles.sketch_ids()
+        return ids or ([self.sketch_id] if self.sketch_id else [])
+
+    def build(self, ctx: BuildContext) -> None:
+        profile, plane = resolve_profile(ctx, self.profiles, self.name,
+                                        self.sketch_id)
+        depth = ctx.evaluate(self.depth, "%s depth" % self.name)
+        if depth <= 0:
+            raise FeatureError("%s: the depth must be more than 0"
+                               % self.name)
+        if ctx.shape is None or not kernel.is_valid(ctx.shape):
+            raise FeatureError("%s: there is no part yet to %s"
+                               % (self.name, self.mode))
+        centre = kernel.shape_centre(profile)
+        normal = [float(c) for c in plane.normal]
+        towards = [-c for c in normal] if not self.reversed else normal
+
+        face = None
+        if len(self.face):
+            found = self.face.resolve_all(ctx.shape)[0]
+            if not found:
+                raise FeatureError("%s: the face it was on is gone"
+                                   % self.name)
+            face = found[0]
+            if not kernel.ray_hits(face, centre, towards):
+                if kernel.ray_hits(face, centre, [-c for c in towards]):
+                    towards = [-c for c in towards]
+        else:
+            hit = kernel.first_hit(ctx.shape, centre, towards)
+            if hit is None:
+                # the sketch may lie inside the part, or past it
+                other = [-c for c in towards]
+                hit = kernel.first_hit(ctx.shape, centre, other)
+                if hit is not None:
+                    towards = other
+            if hit is None:
+                raise FeatureError("%s: the profile does not meet the part "
+                                   "- pick the face" % self.name)
+            face = hit[0]
+        try:
+            tool = kernel.emboss_tool(profile, plane, face, depth,
+                                      self.mode == "engrave", towards,
+                                      wrap=self.wrap)
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+        ctx.apply(tool, CUT if self.mode == "engrave" else JOIN, self.id,
+                  targets=self.solids)
+
+    def summary(self) -> str:
+        what = "engraved" if self.mode == "engrave" else "embossed"
+        return "%s: %s %s%s, %s" % (self.name, what, self.depth,
+                                    ", wrapped" if self.wrap else "",
+                                    self.output_summary())
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"sketch_id": self.sketch_id,
+                "profiles": self.profiles.to_list(),
+                "mode": self.mode, "depth": self.depth,
+                "reversed": self.reversed, "face": self.face.to_list(),
+                "wrap": self.wrap}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.sketch_id = int(data.get("sketch_id", 0))
+        self.profiles = ProfileSelection.from_list(data.get("profiles"))
+        self.mode = data.get("mode", "emboss")
+        if self.mode not in self.MODES:
+            self.mode = "emboss"
+        self.depth = str(data.get("depth", "1"))
+        self.reversed = bool(data.get("reversed", False))
+        self.face = RefSet.from_list(data.get("face", []))
+        self.wrap = bool(data.get("wrap", False))
+
+
+@dataclass
+class SheetFaceFeature(Feature):
+    """Sheet metal's Face: a closed profile given the sheet's thickness.
+
+    Inventor's first sheet metal feature, an Extrude whose distance is
+    always the thickness, out of the sketch or, flipped, into it.
+    """
+
+    type_name: str = "sheet_face"
+    icon: str = "sm_face"
+    name: str = "Face"
+    sketch_id: int = 0
+    profiles: "ProfileSelection" = field(
+        default_factory=lambda: ProfileSelection())
+    thickness: str = "Thickness"
+    reversed: bool = False
+
+    def depends_on(self) -> List[int]:
+        ids = self.profiles.sketch_ids()
+        return ids or ([self.sketch_id] if self.sketch_id else [])
+
+    def build(self, ctx: BuildContext) -> None:
+        profile, plane = resolve_profile(ctx, self.profiles, self.name,
+                                        self.sketch_id)
+        t = ctx.evaluate(self.thickness, "%s thickness" % self.name)
+        if t <= 0:
+            raise FeatureError("%s: the thickness must be more than 0"
+                               % self.name)
+        normal = [float(c) for c in plane.normal]
+        if self.reversed:
+            normal = [-c for c in normal]
+        try:
+            tool = kernel.extrude(profile, normal, t)
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+        ctx.apply(tool, JOIN, self.id, targets=self.solids)
+
+    def summary(self) -> str:
+        return "%s: %s thick, %s" % (self.name, self.thickness,
+                                     self.output_summary())
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"sketch_id": self.sketch_id,
+                "profiles": self.profiles.to_list(),
+                "thickness": self.thickness, "reversed": self.reversed}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.sketch_id = int(data.get("sketch_id", 0))
+        self.profiles = ProfileSelection.from_list(data.get("profiles"))
+        self.thickness = str(data.get("thickness", "Thickness"))
+        self.reversed = bool(data.get("reversed", False))
+
+
+@dataclass
+class FlangeFeature(Feature):
+    """Sheet metal's Flange, as Inventor makes one: a bend up from each
+    picked edge and a wall to a height.
+
+    The height is measured along the wall from where the outer faces of
+    the sheet and the wall would meet, Inventor's default; the bend sits
+    inside the base face's extents (the wall's outside lines up with the
+    edge) or, with ``position`` "adjacent", starts at the edge.  Several
+    edges in one Flange stop short of each other at a shared corner.
+    """
+
+    type_name: str = "flange"
+    icon: str = "sm_flange"
+    name: str = "Flange"
+    edges: RefSet = field(default_factory=RefSet)
+    height: str = "10"
+    angle: str = "90"
+    bend_radius: str = "BendRadius"
+    thickness: str = "Thickness"
+    flipped: bool = False
+    position: str = "inside"
+    # Inventor's Corner Defaults: edges picked together meet at their
+    # shared corners (auto-mitering) with this gap ("" is the thickness),
+    # and the 2-bend relief cut where their bends meet, of this size
+    # ("" is the bend's flat length)
+    automiter: bool = True
+    miter_gap: str = ""
+    relief: str = "trim"
+    relief_size: str = ""
+
+    def build(self, ctx: BuildContext) -> None:
+        from . import sheetmetal
+        body = ctx.require_shape(self.name)
+        edges, lost = self.edges.resolve_all(body)
+        if lost and not edges:
+            raise FeatureError("%s: its edges no longer exist" % self.name)
+        if not edges:
+            raise FeatureError("%s: no edges selected" % self.name)
+        t = ctx.evaluate(self.thickness, "%s thickness" % self.name)
+        r = ctx.evaluate(self.bend_radius, "%s bend radius" % self.name)
+        h = ctx.evaluate(self.height, "%s height" % self.name)
+        a = ctx.evaluate(self.angle, "%s angle" % self.name)
+        gap = ctx.evaluate(self.miter_gap, "%s miter gap" % self.name) \
+            if self.miter_gap.strip() else None
+        size = ctx.evaluate(self.relief_size, "%s relief size"
+                            % self.name) if self.relief_size.strip() \
+            else None
+        try:
+            owner = ctx.require_body(self.name, edges[0])
+            owner.shape = sheetmetal.flanges(
+                owner.shape, [TopoDS.Edge_s(e) for e in edges], t, r, a, h,
+                self.flipped, self.position, gap,
+                "meet" if self.automiter else "square", self.relief, size,
+                getattr(ctx, "k_factor", 0.44))
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+
+    def summary(self) -> str:
+        return "%s: %s high at %s deg on %d edge(s)" % (
+            self.name, self.height, self.angle, len(self.edges))
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"edges": self.edges.to_list(), "height": self.height,
+                "angle": self.angle, "bend_radius": self.bend_radius,
+                "thickness": self.thickness, "flipped": self.flipped,
+                "position": self.position,
+                **({"automiter": False} if not self.automiter else {}),
+                **({"miter_gap": self.miter_gap} if self.miter_gap else {}),
+                **({"relief": self.relief} if self.relief != "trim" else {}),
+                **({"relief_size": self.relief_size}
+                   if self.relief_size else {})}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.edges = RefSet.from_list(data.get("edges", []))
+        self.height = str(data.get("height", "10"))
+        self.angle = str(data.get("angle", "90"))
+        self.bend_radius = str(data.get("bend_radius", "BendRadius"))
+        self.thickness = str(data.get("thickness", "Thickness"))
+        self.flipped = bool(data.get("flipped", False))
+        self.position = data.get("position", "inside")
+        if self.position not in ("inside", "adjacent"):
+            self.position = "inside"
+        self.automiter = bool(data.get("automiter", True))
+        self.miter_gap = str(data.get("miter_gap", "") or "")
+        self.relief = data.get("relief", "trim")
+        if self.relief not in ("trim", "round", "square", "tear"):
+            self.relief = "trim"
+        self.relief_size = str(data.get("relief_size", "") or "")
+
+
+def _edge_set(ctx: BuildContext, refs: RefSet, name: str):
+    body = ctx.require_shape(name)
+    edges, lost = refs.resolve_all(body)
+    if lost and not edges:
+        raise FeatureError("%s: its edges no longer exist" % name)
+    if not edges:
+        raise FeatureError("%s: no edges selected" % name)
+    return [TopoDS.Edge_s(e) for e in edges]
+
+
+@dataclass
+class HemFeature(Feature):
+    """Inventor's Hem: the edge of the sheet folded back over its face.
+
+    Single and Double take a gap and a length, Teardrop and Rolled a
+    radius and an angle (``first`` and ``second``), as Inventor's own
+    dialog does; built to its measured shapes, see sheetmetal.hem_steps.
+    """
+
+    type_name: str = "hem"
+    icon: str = "sm_hem"
+    name: str = "Hem"
+    edges: RefSet = field(default_factory=RefSet)
+    kind: str = "single"
+    first: str = "Thickness * 0.5"
+    second: str = "Thickness * 4"
+    thickness: str = "Thickness"
+    flipped: bool = False
+
+    def build(self, ctx: BuildContext) -> None:
+        from . import sheetmetal
+        edges = _edge_set(ctx, self.edges, self.name)
+        t = ctx.evaluate(self.thickness, "%s thickness" % self.name)
+        a = ctx.evaluate(self.first, "%s %s" % (self.name, self.labels()[0]))
+        b = ctx.evaluate(self.second, "%s %s" % (self.name, self.labels()[1]))
+        try:
+            owner = ctx.require_body(self.name, edges[0])
+            made = [sheetmetal.hem_tools(owner.shape, e, self.kind, t, a, b,
+                                         self.flipped) for e in edges]
+            body = kernel.boolean(owner.shape, kernel.fuse_all(
+                [c for c, _t in made]) if len(made) > 1 else made[0][0],
+                "cut")
+            owner.shape = kernel.boolean(body, kernel.fuse_all(
+                [t2 for _c, t2 in made]) if len(made) > 1 else made[0][1],
+                "join")
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+
+    def labels(self) -> Tuple[str, str]:
+        return (("gap", "length") if self.kind in ("single", "double")
+                else ("radius", "angle"))
+
+    def summary(self) -> str:
+        first, second = self.labels()
+        return "%s: %s, %s %s, %s %s, %d edge(s)" % (
+            self.name, self.kind.title(), first, self.first, second,
+            self.second, len(self.edges))
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"edges": self.edges.to_list(), "kind": self.kind,
+                "first": self.first, "second": self.second,
+                "thickness": self.thickness, "flipped": self.flipped}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.edges = RefSet.from_list(data.get("edges", []))
+        self.kind = data.get("kind", "single")
+        if self.kind not in ("single", "double", "teardrop", "rolled"):
+            self.kind = "single"
+        self.first = str(data.get("first", "Thickness * 0.5"))
+        self.second = str(data.get("second", "Thickness * 4"))
+        self.thickness = str(data.get("thickness", "Thickness"))
+        self.flipped = bool(data.get("flipped", False))
+
+
+@dataclass
+class FoldFeature(Feature):
+    """Inventor's Fold: the sheet bent along a line sketched on its face,
+    the line the bend's centre, so the flat pattern is the sheet as it
+    was."""
+
+    type_name: str = "fold"
+    icon: str = "sm_fold"
+    name: str = "Fold"
+    sketch_id: int = 0
+    line: int = 0                       # the sketch line it folds along
+    angle: str = "90"
+    bend_radius: str = "BendRadius"
+    thickness: str = "Thickness"
+    flip_side: bool = False
+    flip_direction: bool = False
+
+    def depends_on(self) -> List[int]:
+        return [self.sketch_id] if self.sketch_id else []
+
+    def build(self, ctx: BuildContext) -> None:
+        from . import sheetmetal
+        sketch = ctx.sketches.get(self.sketch_id)
+        if sketch is None:
+            raise FeatureError("%s: its sketch is gone" % self.name)
+        entity = sketch.entities.get(self.line)
+        if entity is None or entity.kind != "line":
+            lines = [e for e in sketch.entities.values()
+                     if e.kind == "line" and not e.construction]
+            if len(lines) != 1:
+                raise FeatureError("%s: pick the line to fold along"
+                                   % self.name)
+            entity = lines[0]
+        plane = sketch.plane
+        a = sketch.points[entity.points[0]]
+        b = sketch.points[entity.points[1]]
+        p0, p1 = plane.to_3d(a.x, a.y), plane.to_3d(b.x, b.y)
+        t = ctx.evaluate(self.thickness, "%s thickness" % self.name)
+        r = ctx.evaluate(self.bend_radius, "%s bend radius" % self.name)
+        angle = ctx.evaluate(self.angle, "%s angle" % self.name)
+        body = ctx.require_shape(self.name)
+        middle = tuple((p0[i] + p1[i]) / 2 for i in range(3))
+        try:
+            owner = None
+            for candidate in ctx.live:
+                box = kernel.bounding_box(candidate.shape)
+                if all(box[i] - t <= middle[i] <= box[i + 3] + t
+                       for i in range(3)):
+                    owner = candidate
+                    break
+            owner = owner or ctx.require_body(self.name, None)
+            owner.shape = sheetmetal.fold(
+                owner.shape, plane.origin, plane.normal, p0, p1, t, r, angle,
+                getattr(ctx, "k_factor", 0.44), self.flip_side,
+                self.flip_direction)
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+
+    def summary(self) -> str:
+        return "%s: %s deg along a sketch line" % (self.name, self.angle)
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"sketch_id": self.sketch_id, "line": self.line,
+                "angle": self.angle, "bend_radius": self.bend_radius,
+                "thickness": self.thickness, "flip_side": self.flip_side,
+                "flip_direction": self.flip_direction}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.sketch_id = int(data.get("sketch_id", 0))
+        self.line = int(data.get("line", 0))
+        self.angle = str(data.get("angle", "90"))
+        self.bend_radius = str(data.get("bend_radius", "BendRadius"))
+        self.thickness = str(data.get("thickness", "Thickness"))
+        self.flip_side = bool(data.get("flip_side", False))
+        self.flip_direction = bool(data.get("flip_direction", False))
+
+
+def _path_points(sketch: Sketch) -> List[Tuple[float, float, float]]:
+    """The corners of a sketch's longest open chain of lines, in order."""
+    _closed, chains = kernel._chains(sketch)
+    if not chains:
+        raise KernelError("the sketch has no open path")
+    chain = max(chains, key=len)
+    if any(sketch.entities[e].kind != "line" for e in chain):
+        raise KernelError("a contour flange's path is lines only, for now")
+    ends = [tuple(sketch.entities[e].points[:2]) for e in chain]
+    if len(ends) == 1:
+        order = list(ends[0])
+    else:
+        a, b = ends[0]
+        c, d = ends[1]
+        order = [b, a] if a in (c, d) else [a, b]
+        for p, q in ends[1:]:
+            order.append(q if p == order[-1] else p)
+    plane = sketch.plane
+    return [plane.to_3d(sketch.points[p].x, sketch.points[p].y)
+            for p in order]
+
+
+@dataclass
+class ContourFlangeFeature(Feature):
+    """Inventor's Contour Flange: an open path of lines, the inside of
+    the sheet, given the thickness, bent at its corners at the bend radius
+    and run a width along its sketch's normal."""
+
+    type_name: str = "contour_flange"
+    icon: str = "sm_contour"
+    name: str = "Contour Flange"
+    sketch_id: int = 0
+    width: str = "50"
+    direction: str = "positive"         # positive, negative, symmetric
+    bend_radius: str = "BendRadius"
+    thickness: str = "Thickness"
+    flipped: bool = False
+
+    def depends_on(self) -> List[int]:
+        return [self.sketch_id] if self.sketch_id else []
+
+    def build(self, ctx: BuildContext) -> None:
+        from . import sheetmetal
+        sketch = ctx.sketches.get(self.sketch_id)
+        if sketch is None:
+            raise FeatureError("%s: its sketch is gone" % self.name)
+        t = ctx.evaluate(self.thickness, "%s thickness" % self.name)
+        r = ctx.evaluate(self.bend_radius, "%s bend radius" % self.name)
+        w = ctx.evaluate(self.width, "%s width" % self.name)
+        try:
+            points = _path_points(sketch)
+            if len(points) == 2:
+                raise KernelError("a contour flange needs a path with a "
+                                  "corner")
+            # contour_flange runs the width along the normal its path's
+            # first corner turns about; the width belongs to the sketch's
+            # own normal, so a path turning the other way round is given
+            # the other direction
+            from .sheetmetal import _cross, _dot, _sub, _unit
+            d0 = _unit(_sub(points[1], points[0]))
+            d1 = _unit(_sub(points[2], points[1]))
+            direction = self.direction
+            if _dot(_cross(d0, d1), sketch.plane.normal) < 0:
+                direction = {"positive": "negative",
+                             "negative": "positive"}.get(direction,
+                                                         direction)
+            tool = sheetmetal.contour_flange(points, w, t, r, self.flipped,
+                                             direction)
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+        ctx.apply(tool, JOIN, self.id, targets=self.solids)
+
+    def summary(self) -> str:
+        return "%s: %s wide, %s" % (self.name, self.width,
+                                    self.output_summary())
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"sketch_id": self.sketch_id, "width": self.width,
+                "direction": self.direction,
+                "bend_radius": self.bend_radius,
+                "thickness": self.thickness, "flipped": self.flipped}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.sketch_id = int(data.get("sketch_id", 0))
+        self.width = str(data.get("width", "50"))
+        self.direction = data.get("direction", "positive")
+        if self.direction not in ("positive", "negative", "symmetric"):
+            self.direction = "positive"
+        self.bend_radius = str(data.get("bend_radius", "BendRadius"))
+        self.thickness = str(data.get("thickness", "Thickness"))
+        self.flipped = bool(data.get("flipped", False))
+
+
+@dataclass
+class CornerSeamFeature(Feature):
+    """Inventor's Corner Seam: two flanges made apart, closed at the
+    corner they share as one Flange on both edges would have it."""
+
+    type_name: str = "corner_seam"
+    icon: str = "sm_corner"
+    name: str = "Corner Seam"
+    edges: RefSet = field(default_factory=RefSet)
+    gap: str = "Thickness"
+    bend_radius: str = "BendRadius"
+    thickness: str = "Thickness"
+    # the 2-bend relief, as Flange's Corner Defaults: trim, round, square,
+    # tear; the size "" is the bend's flat length
+    relief: str = "trim"
+    relief_size: str = ""
+
+    def build(self, ctx: BuildContext) -> None:
+        from . import sheetmetal
+        edges = _edge_set(ctx, self.edges, self.name)
+        if len(edges) != 2:
+            raise FeatureError("%s: pick the two edges, one on each wall, "
+                               "that face each other across the corner"
+                               % self.name)
+        t = ctx.evaluate(self.thickness, "%s thickness" % self.name)
+        r = ctx.evaluate(self.bend_radius, "%s bend radius" % self.name)
+        g = ctx.evaluate(self.gap, "%s gap" % self.name)
+        size = ctx.evaluate(self.relief_size, "%s relief size"
+                            % self.name) if self.relief_size.strip() \
+            else None
+        try:
+            owner = ctx.require_body(self.name, edges[0])
+            owner.shape = sheetmetal.corner_seam(owner.shape, edges[0],
+                                                 edges[1], t, r, g,
+                                                 self.relief, size,
+                                                 getattr(ctx, "k_factor",
+                                                         0.44))
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+
+    def summary(self) -> str:
+        return "%s: gap %s" % (self.name, self.gap)
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"edges": self.edges.to_list(), "gap": self.gap,
+                "bend_radius": self.bend_radius, "thickness": self.thickness,
+                **({"relief": self.relief} if self.relief != "trim" else {}),
+                **({"relief_size": self.relief_size}
+                   if self.relief_size else {})}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.edges = RefSet.from_list(data.get("edges", []))
+        self.gap = str(data.get("gap", "Thickness"))
+        self.bend_radius = str(data.get("bend_radius", "BendRadius"))
+        self.thickness = str(data.get("thickness", "Thickness"))
+        self.relief = data.get("relief", "trim")
+        if self.relief not in ("trim", "round", "square", "tear"):
+            self.relief = "trim"
+        self.relief_size = str(data.get("relief_size", "") or "")
+
+
+@dataclass
+class FrameMemberFeature(Feature):
+    """A frame member's part: its profile run its length along Z.
+
+    Written by the Frame Generator, which keeps it at the length of the
+    skeleton line it lies on; the profile's sizes are kept here as well as
+    which family and size they came from, so the part builds on its own.
+    """
+
+    type_name: str = "frame_member"
+    icon: str = "frame_member"
+    name: str = "Frame Member"
+    family: str = ""
+    size: str = ""
+    kind: str = "angle"
+    dims: Dict[str, float] = field(default_factory=dict)
+    length: str = "100"
+    mirror: bool = False
+    source: str = ""
+    # what the end treatments leave: how far each end runs past the line
+    # (start, end), the planes it is cut off at ([point, normal], the side
+    # the normal points to taken away), and the members notched out of it
+    extend_a: float = 0.0
+    extend_b: float = 0.0
+    cuts: List[List[float]] = field(default_factory=list)
+    notches: List[Dict[str, Any]] = field(default_factory=list)
+
+    def build(self, ctx: BuildContext) -> None:
+        from . import frames
+        length = ctx.evaluate(self.length, "%s length" % self.name)
+        if length <= 0:
+            raise FeatureError("%s: the length must be more than 0"
+                               % self.name)
+        try:
+            tool = frames.member_solid(
+                self.kind, self.dims, self.source, self.mirror, length,
+                self.extend_a, self.extend_b, self.cuts, self.notches)
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+        ctx.apply(tool, JOIN, self.id, targets=self.solids)
+
+    def summary(self) -> str:
+        return "%s: %s, %s long" % (self.name, self.size, self.length)
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"family": self.family, "size": self.size, "kind": self.kind,
+                "dims": dict(self.dims), "length": self.length,
+                "mirror": self.mirror, "source": self.source,
+                "extend_a": self.extend_a, "extend_b": self.extend_b,
+                "cuts": [list(c) for c in self.cuts],
+                "notches": [dict(n) for n in self.notches]}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.family = str(data.get("family", ""))
+        self.size = str(data.get("size", ""))
+        self.kind = str(data.get("kind", "angle"))
+        self.dims = {str(k): float(v)
+                     for k, v in (data.get("dims") or {}).items()}
+        self.length = str(data.get("length", "100"))
+        self.mirror = bool(data.get("mirror", False))
+        self.source = str(data.get("source", ""))
+        self.extend_a = float(data.get("extend_a", 0.0))
+        self.extend_b = float(data.get("extend_b", 0.0))
+        self.cuts = [[float(c) for c in cut] for cut in data.get("cuts", [])]
+        self.notches = [dict(n) for n in data.get("notches", [])]
+
+
+@dataclass
+class FrameEndsFeature(Feature):
+    """A frame member's ends, as the end treatments leave them: the
+    planes it is cut off at and the members notched out of it.
+
+    The member itself is the sketch and extrusion before this, as
+    Inventor makes one; this is where the Frame Generator keeps what the
+    member is (family, size, how long, how far each end runs on), which is
+    how it knows the part for one of its own and what to bring up to date.
+    """
+
+    type_name: str = "frame_ends"
+    icon: str = "frame_miter"
+    name: str = "End Treatments"
+    family: str = ""
+    size: str = ""
+    kind: str = "angle"
+    dims: Dict[str, float] = field(default_factory=dict)
+    length: str = "100"
+    mirror: bool = False
+    source: str = ""
+    extend_a: float = 0.0
+    extend_b: float = 0.0
+    cuts: List[List[float]] = field(default_factory=list)
+    notches: List[Dict[str, Any]] = field(default_factory=list)
+    # the member's profile sketch and its extrusion
+    sketch_id: int = 0
+    extrude_id: int = 0
+
+    def depends_on(self) -> List[int]:
+        return [i for i in (self.extrude_id,) if i]
+
+    def build(self, ctx: BuildContext) -> None:
+        from . import frames
+        if not self.cuts and not self.notches:
+            return
+        if ctx.shape is None or ctx.shape.IsNull():
+            raise FeatureError("%s: there is no member to cut" % self.name)
+        try:
+            tools = [frames.half_space(c) for c in self.cuts] \
+                + [frames.notch_tool(n) for n in self.notches]
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+        for tool in tools:
+            ctx.apply(tool, CUT, self.id, targets=self.solids)
+
+    def summary(self) -> str:
+        n = len(self.cuts) + len(self.notches)
+        return "%s: %s, %d cut%s" % (self.name, self.size, n,
+                                      "" if n == 1 else "s")
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"family": self.family, "size": self.size, "kind": self.kind,
+                "dims": dict(self.dims), "length": self.length,
+                "mirror": self.mirror, "source": self.source,
+                "extend_a": self.extend_a, "extend_b": self.extend_b,
+                "cuts": [list(c) for c in self.cuts],
+                "notches": [dict(n) for n in self.notches],
+                "sketch_id": self.sketch_id, "extrude_id": self.extrude_id}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        FrameMemberFeature.load_fields(self, data)
+        self.sketch_id = int(data.get("sketch_id", 0))
+        self.extrude_id = int(data.get("extrude_id", 0))
+
+
+@dataclass
+class PipeRunFeature(Feature):
+    """A pipe run's tube, or its insulation: a ring section swept along
+    the run's corner points, bent at each corner to the radius.
+
+    Written by the Frame Generator from the skeleton lines the run lies
+    on; the route and section are kept here, so the part builds on its
+    own.
+    """
+
+    type_name: str = "pipe_run"
+    icon: str = "sweep"
+    name: str = "Pipe Run"
+    family: str = ""
+    size: str = ""
+    role: str = "pipe"          # or "insulation"
+    d: float = 22.0             # outside diameter
+    t: float = 1.0              # wall, or the insulation's thickness
+    radius: float = 66.0        # bend radius, to the tube's centre line
+    points: List[List[float]] = field(default_factory=list)
+
+    def build(self, ctx: BuildContext) -> None:
+        from . import piping
+        if len(self.points) < 2:
+            raise FeatureError("%s: the run has no length" % self.name)
+        try:
+            tool = piping.tube_solid(self.points, self.d, self.t,
+                                     self.radius)
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+        ctx.apply(tool, JOIN, self.id, targets=self.solids)
+
+    def summary(self) -> str:
+        bends = max(0, len(self.points) - 2)
+        return "%s: %s, %d bend%s" % (self.name, self.size, bends,
+                                       "" if bends == 1 else "s")
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"family": self.family, "size": self.size, "role": self.role,
+                "d": self.d, "t": self.t, "radius": self.radius,
+                "points": [list(p) for p in self.points]}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.family = str(data.get("family", ""))
+        self.size = str(data.get("size", ""))
+        self.role = str(data.get("role", "pipe"))
+        self.d = float(data.get("d", 22.0))
+        self.t = float(data.get("t", 1.0))
+        self.radius = float(data.get("radius", 66.0))
+        self.points = [[float(c) for c in p]
+                       for p in data.get("points", [])]
+
+
+@dataclass
+class PipeFittingFeature(Feature):
+    """A pipe fitting: an elbow, tee, coupling or reducer, made to its
+    sockets' sizes.  Put in by Insert Pipe where pipes meet."""
+
+    type_name: str = "pipe_fitting"
+    icon: str = "sweep"
+    name: str = "Pipe Fitting"
+    kind: str = "elbow90"
+    sockets: List[Dict[str, float]] = field(default_factory=list)
+
+    def build(self, ctx: BuildContext) -> None:
+        from . import piping_fittings
+        if not self.sockets:
+            raise FeatureError("%s: it has no sizes" % self.name)
+        try:
+            tool = piping_fittings.solid(self.kind, self.sockets)
+        except KernelError as exc:
+            raise FeatureError("%s: %s" % (self.name, exc)) from exc
+        ctx.apply(tool, JOIN, self.id, targets=self.solids)
+
+    def summary(self) -> str:
+        return "%s: %s" % (self.name, " x ".join(
+            "%g" % s.get("d", 0) for s in self.sockets))
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"kind": self.kind, "sockets": [dict(s) for s in self.sockets]}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.kind = str(data.get("kind", "elbow90"))
+        self.sockets = [{str(k): float(v) for k, v in s.items()}
+                        for s in data.get("sockets", [])]
+
+
+@dataclass
+class ThreadFeature(Feature):
+    """Inventor's Thread: a cosmetic thread on round faces, shafts or
+    holes.  The solid is left as it is; the thread is drawn over the face,
+    and the size, pitch and hand are kept for drawings and the BOM.
+
+    The size is matched to the face when it is picked (a 16 mm face is
+    M16) and can be changed, or made Custom at any diameter, for tube that
+    is not quite a standard size and is tapped anyway.  A thread with no
+    faces picked keeps the marks it was given: that is how the standard
+    parts library puts threads on its bolts and nuts.
+    """
+
+    type_name: str = "thread"
+    icon: str = "thread"
+    name: str = "Thread"
+    refs: "RefSet" = field(default_factory=lambda: RefSet())
+    standard: str = "ISO Metric"
+    designation: str = ""
+    diameter: float = 0.0
+    pitch: float = 0.0
+    left_hand: bool = False
+    full_length: bool = True
+    length: str = "10"
+    offset: str = "0"
+    marks: List[List[float]] = field(default_factory=list)
+
+    def build(self, ctx: BuildContext) -> None:
+        from . import threads
+        if not len(self.refs):
+            return                  # given its marks, by the library
+        body = ctx.require_shape(self.name)
+        targets, lost = self.refs.resolve_all(body)
+        if lost and not targets:
+            raise FeatureError("%s: its faces no longer exist" % self.name)
+        offset = ctx.evaluate(self.offset, "%s offset" % self.name)
+        length = None if self.full_length else ctx.evaluate(
+            self.length, "%s length" % self.name)
+        marks = []
+        for face in targets:
+            m = threads.mark_for_face(face, offset, length,
+                                      self.pitch or 1.0, self.left_hand)
+            if m is None:
+                raise FeatureError("%s: a thread goes on a round face"
+                                   % self.name)
+            marks.append(m.to_list())
+        self.marks = marks
+
+    def summary(self) -> str:
+        hand = " LH" if self.left_hand else ""
+        return "%s: %s%s" % (self.name, self.designation or "thread", hand)
+
+    def field_dict(self) -> Dict[str, Any]:
+        return {"refs": self.refs.to_list(), "standard": self.standard,
+                "designation": self.designation, "diameter": self.diameter,
+                "pitch": self.pitch, "left_hand": self.left_hand,
+                "full_length": self.full_length, "length": self.length,
+                "offset": self.offset,
+                "marks": [list(m) for m in self.marks]}
+
+    def load_fields(self, data: Dict[str, Any]) -> None:
+        self.refs = RefSet.from_list(data.get("refs", []))
+        self.standard = str(data.get("standard", "ISO Metric"))
+        self.designation = str(data.get("designation", ""))
+        self.diameter = float(data.get("diameter", 0.0))
+        self.pitch = float(data.get("pitch", 0.0))
+        self.left_hand = bool(data.get("left_hand", False))
+        self.full_length = bool(data.get("full_length", True))
+        self.length = str(data.get("length", "10"))
+        self.offset = str(data.get("offset", "0"))
+        self.marks = [[float(c) for c in m] for m in data.get("marks", [])]
+
+
+FEATURE_TYPES: Dict[str, type] = {
+    cls.type_name: cls for cls in (
+        SketchFeature, WorkPlaneFeature, WorkAxisFeature,
+        ExtrudeFeature, RevolveFeature,
+        SweepFeature, LoftFeature, HoleFeature, PrimitiveFeature,
+        CoilFeature, ImportFeature, FilletFeature, ChamferFeature, ShellFeature,
+        MirrorFeature, PatternFeature, MoveFeature, CodeFeature,
+        SplitFeature, EmbossFeature, SheetFaceFeature, FlangeFeature,
+        HemFeature, FoldFeature, ContourFlangeFeature, CornerSeamFeature,
+        FrameMemberFeature, FrameEndsFeature, CombineFeature,
+        PipeRunFeature, PipeFittingFeature, ThreadFeature,
+        DirectEditFeature, DeleteBodyFeature,
+    )
+}

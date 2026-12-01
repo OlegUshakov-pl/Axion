@@ -1,0 +1,62 @@
+# Third-party notices
+
+The MIT licence in `LICENSE` covers DATUM's own source. A built and
+installed DATUM also ships the libraries below, each unmodified, and each
+under its own terms.
+
+| Library | Used for | Licence |
+| --- | --- | --- |
+| Qt, via **PySide6** | The interface, the drawing painter, PDF and SVG output, printing | LGPL-3.0 |
+| OpenCASCADE, via **cadquery-ocp** | The geometry kernel: every solid, boolean, fillet and hidden-line projection | LGPL-2.1 with the OCCT exception |
+| **VTK** | Nothing, directly. OpenCASCADE's Python binding links it, so it has to be present or the kernel will not load at all | BSD 3-clause |
+| **NumPy** | The least-squares solver behind sketches and assembly constraints | BSD 3-clause |
+| **cryptography** | Verifying that an update really came from IITEG | Apache-2.0 / BSD 3-clause |
+| **mcp** (Model Context Protocol SDK) | Optional: the MCP server that lets AI agents drive InventCraft | MIT |
+| **Python** | The runtime DATUM is written in | PSF |
+
+## On the LGPL libraries
+
+Qt and OpenCASCADE are LGPL, which asks that anybody who receives a binary
+can replace those libraries with their own build.
+
+A DATUM installation is one folder, and every one of these arrives as its
+own file inside it rather than being linked into `DATUM.exe`:
+
+```
+DATUM.exe
+_internal/
+    PySide6/            Qt
+    cadquery_ocp.libs/  OpenCASCADE
+    vtk.libs/           VTK
+    OCP/
+```
+
+Replacing any of them is a matter of swapping the files, so the
+requirement is met by the layout rather than by a promise.
+
+The exact versions are recorded in the `*.dist-info` folders under
+`_internal/`. Each project publishes its own source; if you would rather
+have it from us, write to <ic@iiteg.com>.
+
+## The standard parts library
+
+The fastener, bearing and profile tables in `datum/stdlib` are not
+DATUM's own code and are not under its MIT licence. Each file names its
+source and licence; `datum/stdlib/README.md` lists them, and the full
+texts are in `datum/stdlib/LICENSES/`.
+
+| Source | What came from it | Licence |
+| --- | --- | --- |
+| **FreeCAD Fasteners Workbench** (shaise and contributors) | Bolt, screw, nut, washer, pin and retaining ring dimensions | LGPL-2.1-or-later |
+| **FreeCAD BIM profiles** (the FreeCAD project) | Steel profile sizes and thicknesses | LGPL-2.1-or-later |
+| **cq_warehouse** (Gumyr) | Ball bearing bore, outside diameter and width | Apache-2.0 |
+
+The tables are plain CSV files beside the program, so they can be read,
+changed or replaced like any other file. None of them was taken from a
+commercial CAD program's library.
+
+## Trademarks
+
+Autodesk, Inventor, SolidWorks and Windows belong to their respective
+owners and are referred to only to describe what DATUM is like. DATUM is
+not affiliated with, endorsed by, or derived from any of them.
