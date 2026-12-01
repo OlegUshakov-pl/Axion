@@ -2,7 +2,7 @@
 
 Source commit: `local`
 
-**1739 checks passed; zero failed.**
+**1751 checks passed; zero failed.**
 
 | Suite | Passed | Failed |
 |---|---:|---:|
@@ -10,7 +10,7 @@ Source commit: `local`
 | acis-interop-results | 7 | 0 |
 | acis-results | 41 | 0 |
 | advanced-browser-results | 8 | 0 |
-| browser-results | 70 | 0 |
+| browser-results | 73 | 0 |
 | constraints-browser-results | 13 | 0 |
 | constraints-results | 70 | 0 |
 | core-results | 63 | 0 |
@@ -52,18 +52,19 @@ Source commit: `local`
 | native-curves-results | 49 | 0 |
 | native-edit-browser-results | 6 | 0 |
 | native-edit-results | 33 | 0 |
-| part-browser-results | 6 | 0 |
+| part-browser-results | 7 | 0 |
 | part-document-results | 8 | 0 |
 | part-face-pick-browser-results | 3 | 0 |
 | part-features-results | 7 | 0 |
 | part-model-results | 9 | 0 |
-| part-naming-results | 5 | 0 |
+| part-naming-results | 8 | 0 |
 | part-persistence-results | 3 | 0 |
 | part-sketch-editor-browser-results | 2 | 0 |
 | part-sketch-results | 8 | 0 |
 | part-sketch-ui-results | 2 | 0 |
 | part-sketches-results | 5 | 0 |
-| part-ui-results | 4 | 0 |
+| part-sweep-loft-results | 3 | 0 |
+| part-ui-results | 6 | 0 |
 | polar-block-browser-results | 15 | 0 |
 | polar-block-interop-results | 5 | 0 |
 | polar-block-native-results | 3 | 0 |
