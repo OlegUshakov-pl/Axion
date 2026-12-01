@@ -1136,6 +1136,10 @@
                 this._generateBOM();
                 return;
             }
+            if (id === 'generate-balloon') {
+                this._addBalloon();
+                return;
+            }
             if (id === 'add-rigid-joint') {
                 this._addRigidJoint();
                 return;
@@ -3207,6 +3211,39 @@
             this.log('BOM', `BOM generated: ${bomRows.length} part(s), ${totalQuantity} total components`);
             this.invalidate();
             return bomRows;
+        }
+
+        _addBalloon() {
+            const doc = this.doc;
+            if (!doc) return this.log('Balloon', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length === 0) return this.log('Balloon', 'No components found');
+            // For now, add a balloon number to the first component
+            const comp = components[0];
+            // Check if balloon already exists
+            const existing = doc.entities.find(e => e.type === 'BALLOON' && e.name === comp.name);
+            if (existing) return this.log('Balloon', 'Balloon already exists on this component');
+            // Assign next balloon number
+            const existingBalloons = doc.entities.filter(e => e.type === 'BALLOON');
+            const nextNum = existingBalloons.length + 1;
+            const balloonId = K.uid('balloon-');
+            const balloon = {
+                type: 'BALLOON',
+                id: balloonId,
+                name: comp.name,
+                partNumber: comp.partNumber || '',
+                material: comp.material || '',
+                description: comp.description || '',
+                number: nextNum,
+                layer: comp.layer,
+                color: comp.color,
+                solid: comp.solid,
+                transform: comp.transform
+            };
+            doc.addGeometry(balloon);
+            doc.selection = new Set([balloonId]);
+            this.log('Balloon', `Balloon ${nextNum} added to ${comp.name}`);
+            this.invalidate();
         }
 
         angularPointsFromLines(id1, id2, pick1, pick2) {
