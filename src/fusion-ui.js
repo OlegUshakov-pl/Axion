@@ -79,7 +79,7 @@
     });
     U.groups.PART = [
         { name: 'SKETCH', large: ['part-sketch', 'part-sketch-edit'], columns: [['part-workplane', 'part-workaxis'], ['part-new', 'part-parameters']] },
-        { name: 'CREATE', large: ['part-extrude', 'part-revolve'], columns: [['part-hole'], ['part-pattern', 'part-mirror']] },
+        { name: 'CREATE', large: ['part-extrude', 'part-revolve'], columns: [['part-hole'], ['part-pattern', 'part-mirror'], ['part-sweep', 'part-loft']] },
         { name: 'MODIFY', large: ['part-fillet', 'part-chamfer'], columns: [['part-shell', 'part-rebuild'], ['part-undo', 'part-redo']] },
         { name: 'SELECT', columns: [['part-select-body', 'part-select-face'], ['part-select-edge', 'part-select-vertex']] }
     ];

@@ -14,6 +14,8 @@
         ['part-shell', 'Shell', 'PARTSHELL', 'Hollow a part body by removing faces', 'box'],
         ['part-pattern', 'Pattern', 'PARTPATTERN', 'Rectangular or circular feature/body pattern', 'array'],
         ['part-mirror', 'Mirror', 'PARTMIRROR', 'Mirror a part body about a plane', 'mirror'],
+        ['part-sweep', 'Sweep', 'PARTSWEEP', 'Sweep a closed profile along a path sketch', 'section'],
+        ['part-loft', 'Loft', 'PARTLOFT', 'Loft through ordered sketch profiles', 'extrude'],
         ['part-workplane', 'Work plane', 'PARTWORKPLANE', 'Store a reusable construction plane', 'surface'],
         ['part-workaxis', 'Work axis', 'PARTWORKAXIS', 'Store a reusable construction axis', 'centerline'],
         ['part-rebuild', 'Rebuild part', 'PARTREBUILD', 'Rebuild all features through the local kernel', 'speed'],
@@ -40,6 +42,11 @@
         'part-fillet': [['radius', 'Fillet radius', 'number', '2'], ['edges', 'Edge ids or indices', 'text', '']],
         'part-chamfer': [['distance', 'Chamfer distance', 'number', '2'], ['edges', 'Edge ids or indices', 'text', '']],
         'part-shell': [['thickness', 'Thickness (negative = inward)', 'number', '-2'], ['faces', 'Face ids or indices', 'text', '']],
+        'part-sweep': [['profile', 'Profile index', 'number', '0'], ['pathSketch', 'Path sketch', 'text', ''],
+            ['operation', 'Operation', 'select', 'new,join,cut,intersect']],
+        'part-loft': [['profile', 'First profile index', 'number', '0'], ['sections', 'Ordered sketches CSV', 'text', ''],
+            ['closed', 'Solid loft', 'select', 'true,false'], ['ruled', 'Ruled', 'select', 'false,true'],
+            ['operation', 'Operation', 'select', 'new,join,cut,intersect']],
         'part-pattern': [['type', 'Pattern type', 'select', 'rectangular,circular'], ['countX', 'Columns / instances', 'number', '2'],
             ['countY', 'Rows', 'number', '1'], ['spacingX', 'Spacing X', 'number', '70'],
             ['spacingY', 'Spacing Y', 'number', '50'], ['operation', 'Operation', 'select', 'new,join,cut']],
@@ -49,7 +56,7 @@
     };
     const LABELS = { 'part-extrude': 'Extrude', 'part-revolve': 'Revolve', 'part-hole': 'Hole',
         'part-fillet': 'Fillet', 'part-chamfer': 'Chamfer', 'part-shell': 'Shell',
-        'part-pattern': 'Pattern', 'part-mirror': 'Mirror', 'part-workplane': 'Work plane' };
+        'part-pattern': 'Pattern', 'part-mirror': 'Mirror', 'part-workplane': 'Work plane', 'part-sweep': 'Sweep', 'part-loft': 'Loft' };
     const xyz = s => String(s || '').split(',').map(v => Number(v.trim()));
 
     K.installPartUI = function (App) {
@@ -244,7 +251,8 @@
         };
         const FEATURE_KIND = { extrude: 'part-extrude', revolve: 'part-revolve', hole: 'part-hole',
             fillet: 'part-fillet', chamfer: 'part-chamfer', shell: 'part-shell', pattern: 'part-pattern',
-            mirror: 'part-mirror', workplane: 'part-workplane', workaxis: 'part-workplane' };
+            mirror: 'part-mirror', workplane: 'part-workplane', workaxis: 'part-workplane',
+            sweep: 'part-sweep', loft: 'part-loft' };
         proto.partSnapshot = function () {
             const part = this.ensurePart();
             this.partHistory ||= { undo: [], redo: [] };

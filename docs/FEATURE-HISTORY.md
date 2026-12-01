@@ -34,8 +34,8 @@ Editing a feature parameter uses `partSnapshot()` + one `doc.transaction`, and
 `tools/part_model.py` rebuilds following features before commit.
 
 Supported feature types currently mirror `tools/part_model.py`:
-`box`, `extrude`, `cut`, `revolve`, `fillet`, `chamfer`, `shell`, `sketch`,
-`workplane`, `workaxis`, `hole`, `pattern`, `mirror`.
+`box`, `extrude`, `cut`, `revolve`, `sweep`, `loft`, `fillet`, `chamfer`,
+`shell`, `sketch`, `workplane`, `workaxis`, `hole`, `pattern`, `mirror`.
 
 ## Timeline / tree
 
@@ -72,7 +72,8 @@ not available until rebuild.
 
 ## Limitations (current Phase 2 step 1)
 
-This step does not add sweep/loft yet. Face/edge references are
+Sweep/loft are implemented for sketch profiles (`PART SWEEP`, `PART LOFT`); other
+InventCraft-specific extents remain separate steps. Face/edge references are
 id/fingerprint with tolerant rematching and index only as last resort; reorder/
 resize stress tests cover common cases but arbitrary topological renaming is
 not a formal OCC persistent-name solution.

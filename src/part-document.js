@@ -4,8 +4,8 @@
 'use strict';
 const K=root.Kestrel||(root.Kestrel={});
 const MAX_FEATURES=256, MAX_PARAMETERS=128;
-const TYPES=new Set(['box','extrude','cut','revolve','fillet','chamfer','shell','sketch','workplane','workaxis','hole','pattern','mirror']);
-const METADATA=new Set(['id','type','name','operation','fingerprint','body','target']);
+const TYPES=new Set(['box','extrude','cut','revolve','fillet','chamfer','shell','sketch','workplane','workaxis','hole','pattern','mirror','sweep','loft']);
+const METADATA=new Set(['id','type','name','operation','fingerprint','body','target','sections']);
 const clone=value=>value==null?value:JSON.parse(JSON.stringify(value));
 const finite=value=>{if(typeof value!=='number'||!Number.isFinite(value)||Math.abs(value)>1e12)throw Error('Invalid parameter value.');return value;};
 

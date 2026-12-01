@@ -13,7 +13,10 @@ CadQuery kernel:
   changed feature") and an end-of-part rollback marker;
 - per-feature failure containment: a failed feature is reported and skipped
   while later features continue on the last good body;
-- volume-checked coplanar face unification after boolean joins.
+- volume-checked coplanar face unification after boolean joins;
+- sweep / loft feature ideas in `tools/part_features.py`, adapted from
+  InventCraft `datum/core/kernel.py` `sweep_h`/`loft_h` and
+  `datum/core/features.py` `SweepFeature`/`LoftFeature`.
 
 MIT License
 

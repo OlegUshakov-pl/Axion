@@ -16,9 +16,10 @@ edits only JSON: `src/part-document.js`, `src/part-sketches.js` and
   current body (stored by fingerprint, so it follows a resize). Sketches are
   solved with the existing solver: `PartDocument.solveSketch()` gives each sketch
   its own saved plane without changing solver math.
-- Features: `box`, `extrude`, `cut`, `revolve`, `hole` (simple / counterbore /
-  countersink), `fillet`, `chamfer`, `shell`, `rectangular` and `circular`
-  `pattern`, `mirror`, `workplane`, `workaxis`. Boolean choices on later solids
+- Features: `box`, `extrude`, `cut`, `revolve`, `sweep`, `loft`, `hole`
+  (simple / counterbore / countersink), `fillet`, `chamfer`, `shell`,
+  `rectangular` and `circular` `pattern`, `mirror`, `workplane`, `workaxis`.
+  Boolean choices on later solids
   are `new`, `join`, `cut`, `intersect`; the first solid has no boolean choice.
   A cut is applied to the body the tool actually meets; a modifier uses the
   body that owns the referenced topology.
@@ -73,8 +74,12 @@ local kernel.
   tessellation and applies only to native part bodies (not to imported generic
   meshes). Edge and vertex filters pick the nearest displayed edge/vertex of
   that body; topology references can also be typed as ids or indices.
-- Sweep, loft, threads, sheet metal, CAM, FEA and assembly features are out of
-  scope; the separate native-solid and mesh tools remain available.
+- Sweep (`PART SWEEP`) sweeps a closed profile along a path sketch; loft
+  (`PART LOFT`) builds through at least two ordered sketch profiles with
+  `ruled`/`closed` options. Both reuse the same parameter expressions and
+  `new/join/cut/intersect` operation as other native part features.
+- Threads, sheet metal, CAM, FEA and assembly features are out of scope; the
+  separate native-solid and mesh tools remain available.
 - The radial marking menu adds part commands to the text list; radial items are
   unchanged apart from the existing first-item-OK rule while a tool runs.
 - InventCraft (MIT) ideas for naming, prefix caching and failure containment are

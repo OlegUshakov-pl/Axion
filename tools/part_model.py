@@ -22,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kernel as N
 import part_sketch as S
+import part_features
 
 PART_VERSION = 1
 CACHE_VERSION = 1
@@ -189,7 +190,7 @@ def parameters(rows):
 
 
 METADATA_KEYS = frozenset(('id', 'type', 'name', 'operation', 'fingerprint', 'body', 'target',
-                          'units', 'kind', 'plane', 'source', 'owner', 'roles'))
+                          'units', 'kind', 'plane', 'source', 'owner', 'roles', 'sections'))
 
 
 def resolve(value, scope, key=None):
@@ -577,6 +578,12 @@ def apply_feature(state, feature, scope, sketches=()):
         raise ValueError('Feature parameters must be an object.')
     params = resolve(params, scope)
     name = str(feature.get('name') or feature.get('id'))
+    if kind in ('sweep', 'loft'):
+        builder = part_features.sweep if kind == 'sweep' else part_features.loft
+        tool = builder(params, sketches, scope, state, lambda value: resolve(value, scope))
+        operation = params.get('operation', 'new')
+        state.setdefault('tools', {})[feature['id']] = tool
+        return combine(state, tool, operation, params, name, feature['id'])
     if kind in ('box', 'extrude', 'cut', 'revolve'):
         if 'sketch' in params:
             profiles = S.profiles_for(params['sketch'], sketches, scope, state,
