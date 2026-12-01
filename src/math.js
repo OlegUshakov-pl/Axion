@@ -131,7 +131,7 @@
     }
     class Camera {
         constructor() { this.target = [0, 0, 0]; this.zoom = 1; this.yaw = -Math.PI / 2; this.pitch = Math.PI / 2; this.perspective = false; this.width = 1000; this.height = 700; this.revision = 0; this.update(); }
-        update() { const c = Math.cos(this.pitch), n = [Math.cos(this.yaw) * c, Math.sin(this.yaw) * c, Math.sin(this.pitch)]; this.right = [-Math.sin(this.yaw), Math.cos(this.yaw), 0]; this.up = V.cross(n, this.right); this.direction = n; const worldH = this.height / this.zoom; this.distance = worldH * 1.35; this.eye = V.add(this.target, V.mul(n, this.distance)); const r = this.right, u = this.up, e = this.eye; this.view = new Float64Array([r[0], u[0], n[0], 0, r[1], u[1], n[1], 0, r[2], u[2], n[2], 0, -V.dot(r, e), -V.dot(u, e), -V.dot(n, e), 1]); const w = this.width / this.zoom, h = worldH, near = Math.max(.00001, this.distance / 100000), far = this.distance * 100; this.projection = this.perspective ? M.perspective(40 * Math.PI / 180, this.width / this.height, near, far) : M.ortho(-w / 2, w / 2, -h / 2, h / 2, near, far); this.matrix = M.multiply(this.projection, this.view); this.inverse = M.inverse(this.matrix); this.revision++; }
+        update() { const c = Math.cos(this.pitch), n = [Math.cos(this.yaw) * c, Math.sin(this.yaw) * c, Math.sin(this.pitch)]; /* `rightOverride` (additive, sketch-on-plane): re-orthonormalize a requested horizontal axis against n. */ if (this.rightOverride && V.len(this.rightOverride) > 1e-9) { let r = V.norm(this.rightOverride); r = V.norm(V.sub(r, V.mul(n, V.dot(r, n)))); this.right = r; } else this.right = [-Math.sin(this.yaw), Math.cos(this.yaw), 0]; this.up = V.cross(n, this.right); this.direction = n; const worldH = this.height / this.zoom; this.distance = worldH * 1.35; this.eye = V.add(this.target, V.mul(n, this.distance)); const r = this.right, u = this.up, e = this.eye; this.view = new Float64Array([r[0], u[0], n[0], 0, r[1], u[1], n[1], 0, r[2], u[2], n[2], 0, -V.dot(r, e), -V.dot(u, e), -V.dot(n, e), 1]); const w = this.width / this.zoom, h = worldH, near = Math.max(.00001, this.distance / 100000), far = this.distance * 100; this.projection = this.perspective ? M.perspective(40 * Math.PI / 180, this.width / this.height, near, far) : M.ortho(-w / 2, w / 2, -h / 2, h / 2, near, far); this.matrix = M.multiply(this.projection, this.view); this.inverse = M.inverse(this.matrix); this.revision++; }
         resize(w, h) { if (w === this.width && h === this.height)
             return; this.width = w; this.height = h; this.update(); }
         project(p) { const m = this.matrix, x = p[0], y = p[1], z = p[2] || 0, w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w <= 0)
@@ -142,7 +142,7 @@
         pointOnView(x, y) { const ray = this.ray(x, y), den = V.dot(ray.direction, this.direction); return V.add(ray.origin, V.mul(ray.direction, V.dot(V.sub(this.target, ray.origin), this.direction) / den)); }
         pan(dx, dy) { const a = this.pointOnView(this.width / 2, this.height / 2), b = this.pointOnView(this.width / 2 + dx, this.height / 2 + dy); this.target = V.sub(this.target, V.sub(b, a)); this.update(); }
         zoomAt(factor, x = this.width / 2, y = this.height / 2) { const before = this.unproject(x, y, this.target[2]) || this.pointOnView(x, y); this.zoom = Math.max(1e-7, Math.min(1e7, this.zoom * factor)); this.update(); const after = this.unproject(x, y, this.target[2]) || this.pointOnView(x, y); this.target = V.add(this.target, V.sub(before, after)); this.update(); }
-        setView(name) { const views = { top: [-90, 90], bottom: [-90, -90], front: [-90, 0], back: [90, 0], right: [0, 0], left: [180, 0], iso: [-48, 32] }; const p = views[name] || views.iso; this.yaw = p[0] * Math.PI / 180; this.pitch = p[1] * Math.PI / 180; this.update(); }
+        setView(name) { const views = { top: [-90, 90], bottom: [-90, -90], front: [-90, 0], back: [90, 0], right: [0, 0], left: [180, 0], iso: [-48, 32] }; const p = views[name] || views.iso; this.yaw = p[0] * Math.PI / 180; this.pitch = p[1] * Math.PI / 180; this.rightOverride = null; this.update(); }
         fit(points, padding = 1.22) { if (!points.length) {
             this.target = [0, 0, 0];
             this.zoom = Math.min(this.width / 2000, this.height / 1400);
@@ -167,7 +167,7 @@
                so keep it inside the same bounds enforced by zoomAt(). */
             this.zoom = Math.max(1e-7, Math.min(1e7, this.zoom));
             this.perspective = !!s.perspective;
-        } this.update(); }
+        } this.rightOverride = null; this.update(); }
     }
     K.Math = { EPS, TAU, V, M, basis, angle, sweep, lineIntersection, segmentDistance, polygonArea, inside, faceNormal, triangulate };
     K.Camera = Camera;

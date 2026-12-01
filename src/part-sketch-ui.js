@@ -6,7 +6,8 @@
     if (!K.PartDocument) throw Error('part-document.js must load before part-sketch-ui.js');
     const clone = value => value == null ? value : JSON.parse(JSON.stringify(value));
     const DIMENSIONAL = new Set(['distance', 'distance-x', 'distance-y', 'radius', 'diameter', 'angle']);
-    const ORIGIN = { xy: [[0,0,0],[1,0,0],[0,1,0]], xz: [[0,0,0],[1,0,0],[0,0,1]], yz: [[0,0,0],[0,1,0],[0,0,1]] };
+    /* XZ origin plane normal is +Y (x=+X, local y=-Z); matches part-sketches + Python. */
+    const ORIGIN = { xy: [[0,0,0],[1,0,0],[0,1,0]], xz: [[0,0,0],[1,0,0],[0,0,-1]], yz: [[0,0,0],[0,1,0],[0,0,1]] };
     function frame(plane) {
         if (ORIGIN[plane.type]) { const [o,x,y] = ORIGIN[plane.type]; return { origin:o, x, y }; }
         const origin = Array.isArray(plane.origin) ? plane.origin : [0,0,0];

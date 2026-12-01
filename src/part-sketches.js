@@ -13,7 +13,8 @@ const PLANES=Object.freeze({
 function nextId(list,prefix){let number=1;const used=new Set(list.map(item=>item&&item.id));while(used.has(prefix+number))number++;return prefix+number;}
 function explicitPlane(plane){
   if(plane.origin&&plane.x&&plane.y)return {origin:clone(plane.origin),x:clone(plane.x),y:clone(plane.y)};
-  const frames={xy:[[0,0,0],[1,0,0],[0,1,0]],xz:[[0,0,0],[1,0,0],[0,0,1]],yz:[[0,0,0],[0,1,0],[0,0,1]]};
+  /* XZ origin plane: x=+X, local y=-Z so the right-handed normal is +Y (TASK-3). */
+  const frames={xy:[[0,0,0],[1,0,0],[0,1,0]],xz:[[0,0,0],[1,0,0],[0,0,-1]],yz:[[0,0,0],[0,1,0],[0,0,1]]};
   const frame=frames[plane.type];
   if(!frame)throw Error('Sketch plane needs explicit origin and axes for solving.');
   return {origin:frame[0],x:frame[1],y:frame[2]};

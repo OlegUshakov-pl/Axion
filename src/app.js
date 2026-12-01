@@ -662,7 +662,7 @@
             b.classList.toggle('active', (b.dataset.layout === 'sheet') === this.sheet); $('sheet-label').hidden = !this.sheet; this.refreshRibbon(); }
         setRibbon(tab) {
             const resolved = W.resolveTab(this.workspaceId, tab);
-            const chosen = tab === 'FINISH SKETCH' ? 'FINISH SKETCH' : (W.contains(this.workspaceId, resolved) ? resolved : W.config[this.workspaceId].defaultTab);
+            const chosen = (tab === 'FINISH SKETCH' || tab === 'PART SKETCH') ? tab : (W.contains(this.workspaceId, resolved) ? resolved : W.config[this.workspaceId].defaultTab);
             this.ribbonTab = chosen;
             $('ribbon').innerHTML = U.ribbon(chosen);
             document.querySelectorAll('#ribbon-tab-list [data-ribbon]').forEach(b => {
@@ -5045,7 +5045,7 @@
     K.installKernelUI?.(App); K.installConstraintsUI?.(App); K.installDynamicUI?.(App);
     K.installFontsUI?.(App); K.installSourceUI?.(App); K.installProductivityUI?.(App); K.installMTextUI?.(App); K.installSpatialUI?.(App); K.installAcisUI?.(App); K.installNativeAnalysisUI?.(App);
     K.installNativeCurvesUI?.(App); K.installFieldsUI?.(App); K.installTextSearchUI?.(App);
-    K.installPartUI?.(App); K.installPartSketchUI?.(App);
+    K.installPartUI?.(App); K.installPartSketchUI?.(App); K.installPartSketchMode?.(App); K.installPartSketchDraw?.(App);
     const app = new App();
     app.init().catch(error => { console.error(error); document.documentElement.dataset.ready = 'error'; const log = $('command-history'); if (log) {
         const row = document.createElement('div');

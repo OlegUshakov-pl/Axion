@@ -24,6 +24,8 @@ class PartDocument{
     this.parameters=clone(Array.isArray(data.parameters)?data.parameters:[]);
     if(!Array.isArray(this.parameters)||this.parameters.length>MAX_PARAMETERS)throw Error('Parameter limit is 128.');
     this.sketches=clone(Array.isArray(data.sketches)?data.sketches:[]);
+    /* Optional TASK-3 Origin (visibility + frame); old files omit it. */
+    this.origin=clone(data.origin!=null?data.origin:null);
     this.features=clone(Array.isArray(data.features)?data.features:[]);
     this.rollbackIndex=data.rollbackIndex==null?null:data.rollbackIndex;
     this.result=null;
@@ -111,7 +113,7 @@ class PartDocument{
     this.scope();
     return this;
   }
-  serialize(){return {version:1,name:this.name,partNumber:this.partNumber,material:this.material,description:this.description,bomTitle:this.bomTitle,bomLevel:this.bomLevel,parameters:clone(this.parameters),sketches:clone(this.sketches),features:clone(this.features),rollbackIndex:this.rollbackIndex};}
+  serialize(){return {version:1,name:this.name,partNumber:this.partNumber,material:this.material,description:this.description,bomTitle:this.bomTitle,bomLevel:this.bomLevel,parameters:clone(this.parameters),sketches:clone(this.sketches),features:clone(this.features),rollbackIndex:this.rollbackIndex,...(this.origin!=null?{origin:clone(this.origin)}:{})};}
   failedFeatures(){return (this.result&&this.result.features||[]).filter(item=>item.status==='error');}
   bodies(){return (this.result&&this.result.bodies)||[];}
   request(options={}){

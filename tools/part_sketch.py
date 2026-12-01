@@ -21,7 +21,8 @@ MAX_PROJECTED = 64
 TOLERANCE = 1e-5
 DIMENSION_TYPES = frozenset(('distance', 'distance-x', 'distance-y', 'radius', 'diameter', 'angle'))
 ORIGIN_PLANES = {'xy': ([0, 0, 0], [1, 0, 0], [0, 1, 0]),
-                 'xz': ([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+                 # XZ origin plane: x=+X, local y=-Z so right-handed normal is +Y (TASK-3).
+                 'xz': ([0, 0, 0], [1, 0, 0], [0, 0, -1]),
                  'yz': ([0, 0, 0], [0, 1, 0], [0, 0, 1])}
 
 
@@ -110,6 +111,9 @@ def entity_segments(entity, frame):
     """Flatten a saved sketch entity into 2D segments (circle is its own loop)."""
     kind = str(entity.get('type', '')).upper()
     identifier = str(entity.get('id', 'sketch entity'))
+    # TASK-3: construction geometry never contributes to profiles.
+    if entity.get('construction') or entity.get('reference'):
+        return []
     if kind == 'POINT':
         return []
     if kind == 'CIRCLE':

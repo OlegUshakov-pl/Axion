@@ -14,7 +14,7 @@ test('editor plane helpers round-trip local and world coordinates',()=>{
     for(let i=0;i<2;i++)assert.ok(Math.abs(back[i]-local[i])<1e-9,`${JSON.stringify(plane)} ${back}`);
   }
   assert.deepEqual(E.toWorld({type:'xy'},[3,4]),[3,4,0]);
-  assert.deepEqual(E.toWorld({type:'xz'},[3,4]),[3,0,4]);
+  assert.deepEqual(E.toWorld({type:'xz'},[3,4]),[3,0,-4]); /* XZ normal +Y */
   assert.deepEqual(E.toWorld({type:'yz'},[3,4]),[0,3,4]);
 });
 
