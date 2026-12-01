@@ -1132,6 +1132,10 @@
                 this._setGround();
                 return;
             }
+            if (id === 'generate-bom') {
+                this._generateBOM();
+                return;
+            }
             if (id === 'add-rigid-joint') {
                 this._addRigidJoint();
                 return;
@@ -3167,6 +3171,42 @@
             });
             this.log('Assembly', `Planar joint added between ${comp1.name} and ${comp2.name}`);
             this.invalidate();
+        }
+
+        _generateBOM() {
+            const doc = this.doc;
+            if (!doc) return this.log('BOM', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length === 0) return this.log('BOM', 'No components found');
+            // Group components by their part reference (partNumber + name)
+            const partMap = new Map(); // partKey -> { count, partNumber, partName, bomLevel }
+            for (const comp of components) {
+                const partRef = comp.metadata?.partId || doc.part?.id || 'unknown';
+                const partKey = partRef;
+                if (!partMap.has(partKey)) {
+                    const partDoc = doc.documents?.find(d => d.id === partRef) || doc.part;
+                    partMap.set(partKey, {
+                        count: 0,
+                        partNumber: partDoc?.partNumber || '',
+                        partName: partDoc?.name || comp.name,
+                        bomLevel: partDoc?.bomLevel || 1
+                    });
+                }
+                partMap.get(partKey).count++;
+            }
+            // Build BOM rows
+            const bomRows = [];
+            let totalQuantity = 0;
+            for (const [key, info] of partMap) {
+                bomRows.push({ key, ...info });
+                totalQuantity += info.count;
+            }
+            doc.bom = doc.bom || { rows: [], totalQuantity: 0 };
+            doc.bom.rows = bomRows;
+            doc.bom.totalQuantity = totalQuantity;
+            this.log('BOM', `BOM generated: ${bomRows.length} part(s), ${totalQuantity} total components`);
+            this.invalidate();
+            return bomRows;
         }
 
         angularPointsFromLines(id1, id2, pick1, pick2) {
