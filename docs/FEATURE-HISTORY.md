@@ -20,7 +20,8 @@ Feature rows are plain JSON objects:
 or numbers; numeric-looking strings are evaluated with `K.Expressions` using
 `part.parameters` (`[{name, expression}]`). Sketch/profile references live in
 `params`; face/edge references are `{id, fingerprint}` or raw-index fallback,
-see `docs/PART-MODELING.md` persistent naming.
+see `docs/PART-MODELING.md` persistent naming. Feature `id` is stable across
+rename, reorder, suppress, rollback; owner/role uses `id`, never display name.
 
 **Named parameters are not a second system.** `PART PARAMETERS`
 (`partParameterDialog()`) edits `part.parameters` and adds new named expressions
@@ -76,4 +77,9 @@ Sweep/loft are implemented for sketch profiles (`PART SWEEP`, `PART LOFT`); othe
 InventCraft-specific extents remain separate steps. Face/edge references are
 id/fingerprint with tolerant rematching and index only as last resort; reorder/
 resize stress tests cover common cases but arbitrary topological renaming is
-not a formal OCC persistent-name solution.
+not a formal OCC persistent-name solution. Sweep/loft store stable **sketch**
+references (`sketch`, `pathSketch`, `sections`, `profile`) and re-resolve
+profiles from saved sketch geometry; tests cover resize and feature insertion
+before sweep/loft. Reordering a feature can still change the geometry it is
+built on — references rematch if possible and a lost reference is an explicit
+error, not a silent wrong index.

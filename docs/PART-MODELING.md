@@ -45,13 +45,15 @@ edits only JSON: `src/part-document.js`, `src/part-sketches.js` and
 `tools/part_model.py` stores for every face and edge: surface/curve type,
 centroid, area/length, axis/normal, position inside the body bounding box, the
 owning feature id and a role string (`<feature id>:face|edge`), plus a short
-stable id derived from the fingerprint. A feature reference stores the id,
+stable id derived from the fingerprint; owner/role uses the stable feature
+`id`, never editable feature display name. A feature reference stores the id,
 fingerprint, owner, roles and the last known index. Rebinding order is:
 id → tolerant fingerprint/owner/role match → index only as a last resort. If no
 match is found the feature fails with an error naming the lost reference
 instead of silently rounding an index. Tests cover a plate resize 60 → 100 and
 inserting a feature earlier in the tree while keeping fillets and a
-sketch-on-face attachment.
+sketch-on-face attachment, plus sweep/loft sketch references after resize and
+feature insertion.
 
 ## Persistence and exchange
 
