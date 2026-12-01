@@ -60,7 +60,8 @@
         throw Error('Select a circle, ellipse, or polyline profile. Splines and arbitrary meshes require a separate conversion workflow.');
     }
     async function request(op,inputs=[],params={},tolerance=.1){
-        if(typeof location==='undefined'||!['127.0.0.1','localhost'].includes(location.hostname))throw Error('Native B-rep operations require the local server: install requirements-kernel.txt, then run python3 tools/serve.py. Stored bodies remain viewable on GitHub Pages.');
+        /* TASK-3 Phase 5 + hard rule 4: kernel optional; clear message offline. */
+        if(typeof location==='undefined'||!['127.0.0.1','localhost'].includes(location.hostname))throw Error('kernel unavailable: creating solids needs the native OpenCascade kernel; run python3 tools/serve.py (install requirements-kernel.txt). Sketching, planes and constraints work offline; saved bodies remain viewable.');
         const response=await fetch('/api/kernel',{method:'POST',headers:{'Content-Type':'application/json','X-Kestrel-Client':'1'},body:JSON.stringify({op,inputs,params,tolerance}),signal:AbortSignal.timeout(65000)});
         let data;try{data=await response.json();}catch{throw Error('Local B-rep bridge not found. Use tools/serve.py, not a generic static server.');}
         if(!response.ok||data.error)throw Error(data.error||'Native operation failed (HTTP '+response.status+').');

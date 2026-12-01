@@ -111,7 +111,7 @@
                     if (data.error || !data.result) throw Error(data.error || 'Invalid rebuild response.');
                     resolve(data.result);
                 });
-                send().catch(reject);
+                send().catch(e => reject(Error('kernel unavailable: creating solids needs the native OpenCascade kernel; run python3 tools/serve.py (install requirements-kernel.txt). Sketching, planes and constraints work offline; saved bodies remain viewable. ' + (e && e.message ? e.message : ''))));
             });
             part.result = result;
             if (previewOnly) {
