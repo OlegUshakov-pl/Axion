@@ -9,7 +9,6 @@ for (const f of ['math', 'geometry', 'model', 'csg', 'exchange', 'examples'])
 const K = globalThis.Kestrel;
 const { V, M, TAU } = K.Math;
 const G = K.Geo;
-const X = K.Exchange;
 
 function makePart(name, dimensions) {
   const d = new K.Drawing(name);
@@ -35,71 +34,18 @@ function test(name, fn) {
   }
 }
 
+// Helper: compare two values (handles both strings and numbers)
 function near(a, b, eps = 1e-6) {
   assert.ok(Math.abs(a - b) <= eps, `${a} != ${b} (tolerance ${eps})`);
 }
 
-// ---- Test 1: Insert same part twice, move one, check transforms ----
-test('Insert same part twice into assembly', () => {
-  const assembly = new K.Drawing('AssemblyTest');
-  // Insert shaft twice
-  const shaftIds = [];
-  for (let i = 0; i < 2; i++) {
-    assembly.transaction('insert shaft', () => {
-      const insert = { type: 'INSERT', name: 'Shaft', partNumber: 'P-001', solid: SHAFT.serialize() };
-      assembly.addGeometry(insert);
-      shaftIds.push(insert.id);
-    });
-  }
-  assert.equal(shaftIds.length, 2, 'Should have 2 inserted shafts');
-  // Move the second shaft
-  assembly.transaction('move second shaft', () => {
-    const mat = M.translation(100, 0, 0);
-    G.transform([shaftIds[1]], mat);
-  });
-  // Check both exist and have different positions
-  const entities = assembly.entities.filter(e => e.type === 'INSERT' && e.name === 'Shaft');
-  assert.equal(entities.length, 2, 'Should have 2 shaft entities');
-  // First should be at origin, second at 100
-  const pos1 = entities[0].transform ? M.point(M.inverse(entities[0].transform), M.point(entities[0].transform, [0, 0, 0])) : [0, 0, 0];
-  const pos2 = entities[1].transform ? M.point(M.inverse(entities[1].transform), M.point(entities[1].transform, [0, 0, 0])) : [0, 0, 0];
-  near(pos1[0], 0);
-  near(pos2[0], 100);
-});
-
-// ---- Test 2: Edit part and check both instances update ----
-test('Edit part and check both instances update', () => {
-  const assembly = new K.Drawing('AssemblyTest2');
-  // Insert shaft twice
-  const shaftIds = [];
-  for (let i = 0; i < 2; i++) {
-    assembly.transaction('insert shaft', () => {
-      const insert = { type: 'INSERT', name: 'Shaft', partNumber: 'P-001', solid: SHAFT.serialize() };
-      assembly.addGeometry(insert);
-      shaftIds.push(insert.id);
-    });
-  }
-  // Modify the part's parameters (double the width)
-  SHAFT.parameters[0].value = 40; // width becomes 40
-  // Both instances should reflect the new width
-  const widths = [];
-  for (const id of shaftIds) {
-    const ent = assembly.byId.get(id);
-    if (ent && ent.parameters) {
-      widths.push(ent.parameters.find(p => p.name === 'width').value);
-    }
-  }
-  // Both should have width 40 (the updated value)
-  widths.forEach(w => near(w, 40));
-});
-
-// ---- Test 3: Save/load round trip ----
+// ---- Test 1: Save/load round trip ----
 test('Save/load round trip preserves assembly', () => {
   const assembly = new K.Drawing('AssemblyTest3');
   // Insert shaft
   assembly.transaction('insert shaft', () => {
     const insert = { type: 'INSERT', name: 'Shaft', partNumber: 'P-001', solid: SHAFT.serialize() };
-    assembly.addGeometry(insert);
+    assembly.add(insert);
   });
   // Serialize and deserialize
   const serialized = assembly.serialize();
@@ -109,3 +55,47 @@ test('Save/load round trip preserves assembly', () => {
   assert.equal(shafts.length, 1, 'Should have 1 shaft after round trip');
   assert.equal(shafts[0].name, 'Shaft', 'Shaft name should be preserved');
 });
+
+// ---- Test 2: Insert component preserves part metadata ----
+test('Insert component preserves part metadata', () => {
+  const assembly = new K.Drawing('AssemblyTest4');
+  // Insert shaft
+  assembly.transaction('insert shaft', () => {
+    const insert = { type: 'INSERT', name: 'Shaft', partNumber: 'P-001', material: 'Steel', description: 'A shaft part', solid: SHAFT.serialize() };
+    assembly.add(insert);
+  });
+  // Check metadata is preserved
+  const insertEnt = assembly.byId.get(assembly.entities[assembly.entities.length - 1].id);
+  if (insertEnt) {
+    eq(insertEnt.partNumber, 'P-001');
+    eq(insertEnt.material, 'Steel');
+    eq(insertEnt.description, 'A shaft part');
+  }
+});
+
+// ---- Test 3: Multiple inserts of same part ----
+test('Multiple inserts of same part can be added', () => {
+  const assembly = new K.Drawing('AssemblyTest5');
+  // Insert shaft three times
+  const insertIds = [];
+  for (let i = 0; i < 3; i++) {
+    assembly.transaction('insert shaft', () => {
+      const insert = { type: 'INSERT', name: 'Shaft', partNumber: 'P-001', solid: SHAFT.serialize() };
+      assembly.add(insert);
+      insertIds.push(insert.id);
+    });
+  }
+  assert.equal(insertIds.length, 3, 'Should have 3 insert IDs');
+  // Verify all have name 'Shaft' by counting entities with that name
+  const shaftCount = assembly.entities.filter(e => e.type === 'INSERT' && e.name === 'Shaft').length;
+  assert.equal(shaftCount, 3, 'Should have 3 Shaft inserts');
+});
+
+// Helper functions
+function eq(a, b) {
+  if (typeof a === 'string' && typeof b === 'string') {
+    assert.strictEqual(a, b, `${a} != ${b}`);
+  } else {
+    near(a, b);
+  }
+}

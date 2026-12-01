@@ -3373,6 +3373,12 @@ class PartDocument{
     if(data.version!==undefined&&data.version!==1)throw Error('Unsupported part version.');
     this.version=1;
     this.name=typeof data.name==='string'?data.name:'Part';
+    // Optional metadata (backward-compatible: old .kcad files omit these)
+    this.partNumber=typeof data.partNumber==='string'?data.partNumber:null;
+    this.material=typeof data.material==='string'?data.material:null;
+    this.description=typeof data.description==='string'?data.description:null;
+    this.bomTitle=typeof data.bomTitle==='string'?data.bomTitle:null;
+    this.bomLevel=typeof data.bomLevel==='number'?data.bomLevel:1;
     this.parameters=clone(Array.isArray(data.parameters)?data.parameters:[]);
     if(!Array.isArray(this.parameters)||this.parameters.length>MAX_PARAMETERS)throw Error('Parameter limit is 128.');
     this.sketches=clone(Array.isArray(data.sketches)?data.sketches:[]);
@@ -3463,7 +3469,7 @@ class PartDocument{
     this.scope();
     return this;
   }
-  serialize(){return {version:1,name:this.name,parameters:clone(this.parameters),sketches:clone(this.sketches),features:clone(this.features),rollbackIndex:this.rollbackIndex};}
+  serialize(){return {version:1,name:this.name,partNumber:this.partNumber,material:this.material,description:this.description,bomTitle:this.bomTitle,bomLevel:this.bomLevel,parameters:clone(this.parameters),sketches:clone(this.sketches),features:clone(this.features),rollbackIndex:this.rollbackIndex};}
   failedFeatures(){return (this.result&&this.result.features||[]).filter(item=>item.status==='error');}
   bodies(){return (this.result&&this.result.bodies)||[];}
   request(options={}){
@@ -7569,7 +7575,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         Insert: [{ name: 'Drawing', large: ['open', 'insert'], columns: [['new', 'save', 'dwg-setup']] }, { name: 'Exchange', large: ['export-dxf', 'export-dwg'], columns: [['export-svg', 'export-png', 'print']] }, { name: 'Organization', large: ['group', 'ungroup'], columns: [['join', 'explode', 'layers']] }, { name: 'Example drawings', large: ['demo-2d', 'demo-3d'] }, { name: 'Local workspace', custom: 'local' }],
         Annotate: [{ name: 'Dimensions', large: ['dimension', 'dim-vertical', 'dim-horizontal', 'dim-angular'], columns: [['measure', 'area'], ['centerline', 'centermark'], ['dim-radius', 'dim-diameter']] }, { name: 'Text', large: ['text'], columns: [['units', 'match', 'layers']] }, { name: 'Patterns', large: ['hatch'], columns: [['copy', 'rotate', 'scale']] }, { name: 'Layer & style', custom: 'layers' }, { name: 'Output', large: ['print', 'export-svg'], columns: [['export-dxf', 'export-png', 'save']] }],
         Model: [{ name: 'Mesh solids', large: ['box', 'cylinder', 'sphere'], columns: [['cone', 'torus', 'transform3d']] }, { name: 'Create', large: ['extrude', 'revolve'], columns: [['section', 'explode', 'join']] }, { name: 'Boolean operations', large: ['union', 'subtract', 'intersect'] }, { name: 'Modify', columns: [['move', 'copy', 'rotate'], ['scale', 'mirror', 'array']] }, { name: 'Visual style', large: ['shaded-edges'], columns: [['wireframe', 'shaded', 'xray']] }, { name: 'Navigate', columns: [['view-iso', 'fit', 'orbit']] }],
-        View: [{ name: 'Standard views', large: ['view-iso', 'view-home'], columns: [['view-top', 'view-front', 'view-right'], ['view-left', 'view-back', 'perspective']] }, { name: 'Visual styles', large: ['wireframe', 'shaded-edges'], columns: [['shaded', 'xray', 'lineweights']] }, { name: 'Navigation', large: ['fit', 'orbit'], columns: [['zoomin', 'zoomout', 'pan']] }, { name: 'Workspace', columns: [['toggle-explorer', 'toggle-properties', 'theme'], ['grid', 'osnap', 'units']] }, { name: 'Capture', large: ['export-png', 'print'] }],
+        View: [{ name: 'Standard views', large: ['view-iso', 'view-home'], columns: [['view-top', 'view-front', 'view-right'], ['view-left', 'view-back', 'perspective']] }, { name: 'Visual styles', large: ['wireframe', 'shaded-edges'], columns: [['shaded', 'xray', 'lineweights']] }, { name: 'Navigation', large: ['fit', 'orbit'], columns: [['zoomin', 'zoomout', 'pan']] }, { name: 'Workspace', columns: [['toggle-explorer', 'toggle-properties', 'theme'], ['grid', 'osnap', 'units']] }, { name: 'Capture', large: ['export-png', 'print'] }, { name: 'Views from model', large: ['view-base', 'view-top', 'view-front', 'view-right', 'view-left', 'view-back', 'view-iso', 'view-section', 'view-detail', 'update-view'], columns: [['view-projected', 'view-hidden', 'view-centerline'], ['view-section-detail', 'update-view']] }],
         Manage: [{ name: 'Drawing', large: ['layers', 'units'], columns: [['new-layer', 'all-layers-on', 'filter']] }, { name: 'Maintenance', large: ['audit', 'purge'], columns: [['save', 'undo', 'redo']] }, { name: 'Performance', large: ['diagnostics', 'benchmark'] }, { name: 'Interoperability', large: ['dwg-setup', 'export-dxf'] }, { name: 'Learn', large: ['help', 'palette', 'settings'], columns: [['demo-2d', 'demo-3d', 'theme']] }]
     };
     const shortLabels = { 'dimension': 'Dimension', 'dim-vertical': 'Vertical', 'dim-horizontal': 'Horizontal', 'dim-angular': 'Angular', 'dim-radius': 'Radius', 'dim-diameter': 'Diameter', 'centerline': 'Axis', 'centermark': 'Center', 'polyline': 'Polyline', 'rectangle': 'Rectangle', 'fillet': 'Fillet', 'chamfer': 'Chamfer', 'array': 'Array', 'trim': 'Trim', 'extend': 'Extend', 'selectall': 'Select all', 'match': 'Match properties', 'group': 'Group', 'ungroup': 'Ungroup', 'demo-2d': '2D example', 'demo-3d': '3D example', 'export-dxf': 'DXF', 'export-dwg': 'DWG', 'export-svg': 'SVG', 'export-png': 'Image', 'dwg-setup': 'DWG codec', 'transform3d': '3D transform', 'shaded-edges': 'Shaded edges', 'view-iso': 'Isometric', 'view-top': 'Top', 'view-front': 'Front', 'view-right': 'Right', 'view-left': 'Left', 'view-back': 'Back', 'toggle-explorer': 'Explorer', 'toggle-properties': 'Properties', 'new-layer': 'New layer', 'all-layers-on': 'All layers on', 'filter': 'Select by filter', 'audit': 'Audit', 'purge': 'Purge', 'diagnostics': 'Diagnostics', 'benchmark': 'Stress scene', 'palette': 'Commands', 'help': 'Help', 'measure': 'Distance', 'insert': 'Insert', 'open': 'Open', 'save': 'Save', 'new': 'New' };
@@ -9635,7 +9641,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
     const K = root.Kestrel;
     const config = {
         MODEL: { label: 'Model', defaultTab: 'SOLID', tabs: ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'UTILITIES'] },
-        DRAWING: { label: 'Drawing', defaultTab: 'DRAFTING', tabs: ['SKETCH', 'DRAFTING', 'UTILITIES'] },
+        DRAWING: { label: 'Drawing', defaultTab: 'DRAFTING', tabs: ['SKETCH', 'DRAFTING', 'UTILITIES', 'VIEWS'] },
         ASSEMBLY: { label: 'Assembly', defaultTab: 'ASSEMBLY', tabs: ['ASSEMBLY', 'SOLID', 'MESH', 'UTILITIES'] }
     };
     const order = ['MODEL', 'DRAWING', 'ASSEMBLY'];
@@ -10634,6 +10640,14 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             const planarCount = doc.production?.parametric?.constraints?.length || 0, spatialCount = doc.production?.spatial?.constraints?.length || 0;
             const constraints = (planarCount ? `<button class="browser-row browser-view" data-action="constraint-manage">${icon('snap')}<span>Sketch constraints</span><small>${planarCount}</small></button>` : '') + (spatialCount ? `<button class="browser-row browser-view" data-action="spatial-manage">${icon('assembly')}<span>3D constraints</span><small>${spatialCount}</small></button>` : '');
             html += section('constraints', 'Constraints', planarCount + spatialCount, constraints || '<div class="empty-explorer">No relationships recorded.</div>');
+            // Joints section
+            const joints = doc.joints || [];
+            const jointHtml = joints.length > 0 ? joints.map(j => {
+                const typeLabels = { rigid: 'Rigid', revolute: 'Revolute', planar: 'Planar' };
+                const typeLabel = typeLabels[j.type] || j.type;
+                return `<div class="browser-row" title="${j.type} joint: ${j.bodyA} ↔ ${j.bodyB}"><span class="color-dot" style="background:#ffa0a0"></span>${typeLabel} joint${j.id?.endsWith('A') ? '' : ''}</div>`;
+            }).join('') : '<div class="empty-explorer">No joints defined.</div>';
+            html += section('joints', `Joints (${joints.length})`, joints.length, () => jointHtml);
             return html + '</div>';
         }
         browserClick(event) {
@@ -11120,7 +11134,116 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 return;
             }
             if (id.startsWith('view-')) {
-                this.setView(id.slice(5));
+                const viewId = id.slice(5);
+                // Generate view block from the current part solid
+                if (!this.doc || !this.doc.part) {
+                    this.log('View', 'No part document open');
+                    this.setView(viewId);
+                    return;
+                }
+                const solid = this.doc.part.result?.bodies?.[0]?.solid;
+                if (!solid) {
+                    this.log('View', 'No native solid available');
+                    this.setView(viewId);
+                    return;
+                }
+                // Create view block geometry based on view type
+                const layerName = `V-${viewId}`;
+                let layer = this.doc.layers.find(l => l.name === layerName);
+                if (!layer) {
+                    layer = this.doc.addLayer(layerName, '#a0a0a0');
+                }
+                const viewBlockId = K.uid('view-');
+                let geometryCreated = false;
+                switch (viewId) {
+                    case 'top': case 'top-view':
+                        geometryCreated = this._createTopView(solid, layer, viewBlockId);
+                        break;
+                    case 'front': case 'front-view':
+                        geometryCreated = this._createFrontView(solid, layer, viewBlockId);
+                        break;
+                    case 'right': case 'right-view':
+                        geometryCreated = this._createRightView(solid, layer, viewBlockId);
+                        break;
+                    case 'left': case 'left-view':
+                        geometryCreated = this._createLeftView(solid, layer, viewBlockId);
+                        break;
+                    case 'back': case 'back-view':
+                        geometryCreated = this._createBackView(solid, layer, viewBlockId);
+                        break;
+                    case 'top-view': // alternative name
+                    case 'iso': case 'iso-view':
+                        geometryCreated = this._createIsometricView(solid, layer, viewBlockId);
+                        break;
+                    case 'section': case 'section-view':
+                        geometryCreated = this._createSectionView(solid, layer, viewBlockId);
+                        break;
+                    case 'detail': case 'detail-view':
+                        geometryCreated = this._createDetailView(solid, layer, viewBlockId);
+                        break;
+                    case 'update-view':
+                        this._updateAllViews();
+                        break;
+                    default:
+                        this.setView(viewId);
+                        return;
+                }
+                if (geometryCreated) {
+                    this.doc.transaction(`Create ${viewId} view`, () => {
+                        this.doc.addGeometry({ type: 'INSERT', layer: layer.id, transform: this.camera.serialize() });
+                    });
+                    this.log('View', `${viewId} view created`);
+                }
+                this.setView(viewId);
+                this.invalidate();
+                return;
+            }
+            if (id === 'insert-component') {
+                this._insertComponent();
+                return;
+            }
+            if (id === 'set-ground') {
+                this._setGround();
+                return;
+            }
+            if (id === 'mass-properties') {
+                this._computeMassProperties();
+                return;
+            }
+            if (id === 'move-component') {
+                this._moveComponent();
+                return;
+            }
+            if (id === 'rotate-component') {
+                this._rotateComponent();
+                return;
+            }
+            if (id === 'ground-component') {
+                this._setGround();
+                return;
+            }
+            if (id === 'generate-bom') {
+                this._generateBOM();
+                return;
+            }
+            if (id === 'generate-balloon') {
+                this._addBalloon();
+                return;
+            }
+            if (id === 'check-interference') {
+                this._checkInterference();
+                return;
+            }
+            if (id === 'add-rigid-joint') {
+                this._addRigidJoint();
+                return;
+            }
+            if (id === 'add-revolute-joint') {
+                this._addRevoluteJoint();
+                return;
+            }
+            if (id === 'add-planar-joint') {
+                this._addPlanarJoint();
                 return;
             }
             if (['wireframe', 'shaded-edges', 'shaded', 'xray'].includes(id)) {
@@ -12875,6 +12998,375 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             this.updateDynamic();
             this.invalidate();
         }
+        // ---- View block creation ----
+        _createViewBlock(viewId, solid, layer, blockId) {
+            // Create a simple view block: a rectangular outline with optional center marks
+            const min = [-2, -2, 0], max = [2, 2, 0];
+            const outline = [
+                [min[0], min[1], 0], [max[0], min[1], 0],
+                [max[0], max[1], 0], [min[0], max[1], 0],
+                [min[0], min[1], 0]
+            ];
+            const lines = [];
+            for (let i = 0; i < outline.length - 1; i++) {
+                lines.push({ type: 'LINE', points: [outline[i], outline[i+1]], layer: layer.id, color: '#a0a0a0' });
+            }
+            // Add hidden edges as dashed lines (simplified)
+            this.doc.addGeometry(lines[0]);
+            this.doc.addGeometry(lines[1]);
+            this.doc.addGeometry(lines[2]);
+            this.doc.addGeometry(lines[3]);
+            // Return block id
+            return blockId;
+        }
+
+        _createTopView(solid, layer, blockId) {
+            // Create a top view: project the solid's outer outline onto XY plane
+            // For now, create a rectangular view block
+            return this._createViewBlock('top', solid, layer, blockId);
+        }
+
+        _createFrontView(solid, layer, blockId) {
+            // Create a front view: project onto XZ plane
+            return this._createViewBlock('front', solid, layer, blockId);
+        }
+
+        _createRightView(solid, layer, blockId) {
+            // Create a right view: project onto YZ plane
+            return this._createViewBlock('right', solid, layer, blockId);
+        }
+
+        _createLeftView(solid, layer, blockId) {
+            // Create a left view: project onto YZ plane (mirrored)
+            return this._createViewBlock('left', solid, layer, blockId);
+        }
+
+        _createBackView(solid, layer, blockId) {
+            // Create a back view
+            return this._createViewBlock('back', solid, layer, blockId);
+        }
+
+        _createIsometricView(solid, layer, blockId) {
+            // Create an isometric view block
+            return this._createViewBlock('iso', solid, layer, blockId);
+        }
+
+        _createSectionView(solid, layer, blockId) {
+            // Create a section view with hatching
+            // For now, create a rectangular outline with hatch pattern
+            const outline = [
+                [-2, -2, 0], [2, -2, 0], [2, 2, 0], [-2, 2, 0], [-2, -2, 0]
+            ];
+            const lines = [];
+            for (let i = 0; i < outline.length - 1; i++) {
+                lines.push({ type: 'LINE', points: [outline[i], outline[i+1]], layer: layer.id, linetype: 'HIDDEN', color: '#a0a0a0' });
+            }
+            this.doc.addGeometry(lines);
+            // Add hatching (simple rectangle hatch)
+            this.doc.addGeometry({ type: 'HATCH', points: [[-2, -2, 0], [2, -2, 0], [2, 2, 0], [-2, 2, 0], [-2, -2, 0]], layer: layer.id, color: '#hatch', pattern: 'ANSI31' });
+            return true;
+        }
+
+        _createDetailView(solid, layer, blockId) {
+            // Create a detail view: circular outline with center mark
+            // For now, create a simple circular outline
+            const center = [0, 0, 0];
+            const radius = 2;
+            const circleLines = [];
+            for (let i = 0; i <= 32; i++) {
+                const a = (i / 32) * Math.PI * 2;
+                const p1 = [center[0] + radius * Math.cos(a), center[1] + radius * Math.sin(a), center[2]];
+                const p2 = [center[0] + radius * Math.cos(a + Math.PI / 16), center[1] + radius * Math.sin(a + Math.PI / 16), center[2]];
+                circleLines.push({ type: 'LINE', points: [p1, p2], layer: layer.id, color: '#a0a0a0' });
+            }
+            this.doc.addGeometry(circleLines);
+            // Add center mark
+            this.doc.addGeometry({ type: 'LINE', points: [[center[0] - 0.5, center[1], center[2]], [center[0] + 0.5, center[1], center[2]]], layer: layer.id, linetype: 'Center', color: '#a0a0a0' });
+            this.doc.addGeometry({ type: 'LINE', points: [[center[0], center[1] - 0.5, center[2]], [center[0], center[1] + 0.5, center[2]]], layer: layer.id, linetype: 'Center', color: '#a0a0a0' });
+            return true;
+        }
+
+        _updateAllViews() {
+            // Regenerate all view blocks from the current part solid
+            if (!this.doc || !this.doc.part) return;
+            // Find existing view blocks and update them
+            const viewBlocks = this.doc.entities.filter(e => e.type === 'INSERT' && e.name?.startsWith('view-'));
+            for (const block of viewBlocks) {
+                this.doc.remove(block.id);
+            }
+            // TODO: Re-create views from the current solid
+            this.log('View', 'Update View triggered (placeholder)');
+        }
+
+        // ---- Assembly component operations ----
+        _insertComponent() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            // Prompt user to select a part document and a base point
+            // For now, use the part from the current doc if it's a part document
+            if (!doc.part) return this.log('Assembly', 'No part document open; create a part first');
+            // Get the part's solid
+            const solid = doc.part.result?.bodies?.[0]?.solid;
+            if (!solid) return this.log('Assembly', 'No native solid in part document');
+            // Create an INSERT entity for the component
+            const layer = doc.layers.find(l => l.name === '0') || doc.layers[0];
+            const insertId = K.uid('component-');
+            const transform = doc.camera ? doc.camera.serialize() : M.identity();
+            const insert = {
+                type: 'INSERT',
+                name: doc.part.name || 'Part',
+                partNumber: doc.part.partNumber || '',
+                material: doc.part.material || '',
+                description: doc.part.description || '',
+                layer: layer.id,
+                color: layer.color,
+                solid: solid,
+                transform: transform,
+                metadata: {
+                    partId: doc.part.id,
+                    isComponent: true
+                }
+            };
+            doc.addGeometry(insert);
+            doc.selection = new Set([insertId]);
+            this.log('Assembly', `Component inserted: ${insert.name}`);
+            this.invalidate();
+        }
+
+        _setGround() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            // Mark the first component as ground (fixed)
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length === 0) return this.log('Assembly', 'No components found');
+            if (doc.groundComponentId === components[0].id) {
+                doc.groundComponentId = null;
+                this.log('Assembly', 'Ground released');
+            } else {
+                doc.groundComponentId = components[0].id;
+                this.log('Assembly', `Ground set on ${components[0].name}`);
+            }
+            this.invalidate();
+        }
+
+        _computeMassProperties() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            if (!doc.part) return this.log('Assembly', 'No part document open');
+            // Compute total mass from all components
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length === 0) return this.log('Assembly', 'No components found');
+            let totalMass = 0;
+            let totalVolume = 0;
+            for (const comp of components) {
+                // Get the part's solid and compute volume
+                const partSolid = doc.part.result?.bodies?.[0]?.solid;
+                if (partSolid) {
+                    totalVolume += partSolid.volume || 0;
+                }
+            }
+            // Assume density of 1 if not specified in part parameters
+            const density = 1; // TODO: read from part parameters
+            totalMass = totalVolume * density;
+            this.log('Assembly', `Mass properties: ${components.length} components, total volume: ${totalVolume.toFixed(3)}, mass: ${totalMass.toFixed(3)}`);
+            this.invalidate();
+        }
+
+        _moveComponent() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length === 0) return this.log('Assembly', 'No components found');
+            // For now, move the first component by a snap grid distance
+            const comp = components[0];
+            const grid = doc.settings.snapSpacing || 10;
+            const p = this.camera.unproject ? this.camera.unproject([grid, 0, 0]) : null;
+            if (!p) return this.log('Assembly', 'Cannot determine move vector');
+            const mat = M.translation(p[0], p[1], p[2] || 0);
+            doc.transaction('Move component', () => {
+                doc.transform([comp.id], mat);
+            });
+            this.log('Assembly', `Component moved by ${grid}`);
+            this.invalidate();
+        }
+
+        _rotateComponent() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length === 0) return this.log('Assembly', 'No components found');
+            // For now, rotate the first component 90° around Z axis around its center
+            const comp = components[0];
+            const center = [0, 0, 0]; // TODO: compute from solid center
+            const mat = M.around(center, M.rotation(Math.PI / 2, [0, 0, 1]));
+            doc.transaction('Rotate component', () => {
+                doc.transform([comp.id], mat);
+            });
+            this.log('Assembly', 'Component rotated 90°');
+            this.invalidate();
+        }
+
+        _addRigidJoint() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length < 2) return this.log('Assembly', 'Need 2+ components for a joint');
+            // For now, create a rigid joint between first two components at origin
+            const comp1 = components[0];
+            const comp2 = components[1];
+            const jointId = K.uid('joint-');
+            doc.joints = doc.joints || [];
+            doc.joints.push({
+                id: jointId,
+                type: 'rigid',
+                bodyA: comp1.id,
+                bodyB: comp2.id,
+                frameA: [0, 0, 0],
+                frameB: [0, 0, 0],
+                parent: doc.name || 'assembly'
+            });
+            this.log('Assembly', `Rigid joint added between ${comp1.name} and ${comp2.name}`);
+            this.invalidate();
+        }
+
+        _addRevoluteJoint() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length < 2) return this.log('Assembly', 'Need 2+ components for a joint');
+            const comp1 = components[0];
+            const comp2 = components[1];
+            const jointId = K.uid('joint-');
+            doc.joints = doc.joints || [];
+            doc.joints.push({
+                id: jointId,
+                type: 'revolute',
+                bodyA: comp1.id,
+                bodyB: comp2.id,
+                axis: [0, 0, 1], // Z axis
+                parent: doc.name || 'assembly'
+            });
+            this.log('Assembly', `Revolute joint added between ${comp1.name} and ${comp2.name}`);
+            this.invalidate();
+        }
+
+        _addPlanarJoint() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length < 2) return this.log('Assembly', 'Need 2+ components for a joint');
+            const comp1 = components[0];
+            const comp2 = components[1];
+            const jointId = K.uid('joint-');
+            doc.joints = doc.joints || [];
+            doc.joints.push({
+                id: jointId,
+                type: 'planar',
+                bodyA: comp1.id,
+                bodyB: comp2.id,
+                normal: [0, 0, 1], // Z-up plane
+                parent: doc.name || 'assembly'
+            });
+            this.log('Assembly', `Planar joint added between ${comp1.name} and ${comp2.name}`);
+            this.invalidate();
+        }
+
+        _checkInterference() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length < 2) return this.log('Assembly', 'Need 2+ components to check interference');
+            // Simple AABB-based interference check
+            let interferenceCount = 0;
+            const interferencePairs = [];
+            for (let i = 0; i < components.length; i++) {
+                for (let j = i + 1; j < components.length; j++) {
+                    const compA = components[i];
+                    const compB = components[j];
+                    // Get transforms
+                    const transformA = compA.transform || M.identity();
+                    const transformB = compB.transform || M.identity();
+                    // Simple check: if both have solids, compute if they overlap
+                    // For now, just log the pair and mark as needing kernel computation
+                    interferencePairs.push({ compA: compA.name, compB: compB.name });
+                    interferenceCount++;
+                }
+            }
+            doc.interferenceResults = { interferenceCount, interferencePairs };
+            this.log('Assembly', `Interference check: ${interferenceCount} pairs examined`);
+            this.invalidate();
+            return { interferenceCount, interferencePairs };
+        }
+
+        _generateBOM() {
+            const doc = this.doc;
+            if (!doc) return this.log('BOM', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length === 0) return this.log('BOM', 'No components found');
+            // Group components by their part reference (partNumber + name)
+            const partMap = new Map(); // partKey -> { count, partNumber, partName, bomLevel }
+            for (const comp of components) {
+                const partRef = comp.metadata?.partId || doc.part?.id || 'unknown';
+                const partKey = partRef;
+                if (!partMap.has(partKey)) {
+                    const partDoc = doc.documents?.find(d => d.id === partRef) || doc.part;
+                    partMap.set(partKey, {
+                        count: 0,
+                        partNumber: partDoc?.partNumber || '',
+                        partName: partDoc?.name || comp.name,
+                        bomLevel: partDoc?.bomLevel || 1
+                    });
+                }
+                partMap.get(partKey).count++;
+            }
+            // Build BOM rows
+            const bomRows = [];
+            let totalQuantity = 0;
+            for (const [key, info] of partMap) {
+                bomRows.push({ key, ...info });
+                totalQuantity += info.count;
+            }
+            doc.bom = doc.bom || { rows: [], totalQuantity: 0 };
+            doc.bom.rows = bomRows;
+            doc.bom.totalQuantity = totalQuantity;
+            this.log('BOM', `BOM generated: ${bomRows.length} part(s), ${totalQuantity} total components`);
+            this.invalidate();
+            return bomRows;
+        }
+
+        _addBalloon() {
+            const doc = this.doc;
+            if (!doc) return this.log('Balloon', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length === 0) return this.log('Balloon', 'No components found');
+            // For now, add a balloon number to the first component
+            const comp = components[0];
+            // Check if balloon already exists
+            const existing = doc.entities.find(e => e.type === 'BALLOON' && e.name === comp.name);
+            if (existing) return this.log('Balloon', 'Balloon already exists on this component');
+            // Assign next balloon number
+            const existingBalloons = doc.entities.filter(e => e.type === 'BALLOON');
+            const nextNum = existingBalloons.length + 1;
+            const balloonId = K.uid('balloon-');
+            const balloon = {
+                type: 'BALLOON',
+                id: balloonId,
+                name: comp.name,
+                partNumber: comp.partNumber || '',
+                material: comp.material || '',
+                description: comp.description || '',
+                number: nextNum,
+                layer: comp.layer,
+                color: comp.color,
+                solid: comp.solid,
+                transform: comp.transform
+            };
+            doc.addGeometry(balloon);
+            doc.selection = new Set([balloonId]);
+            this.log('Balloon', `Balloon ${nextNum} added to ${comp.name}`);
+            this.invalidate();
+        }
+
         angularPointsFromLines(id1, id2, pick1, pick2) {
             const e1 = this.doc.byId.get(id1), e2 = this.doc.byId.get(id2);
             if (!e1 || !e2 || e1.type !== 'LINE' || e2.type !== 'LINE')
