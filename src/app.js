@@ -1144,6 +1144,10 @@
                 this._checkInterference();
                 return;
             }
+            if (id === 'step-export') {
+                this._stepExport();
+                return;
+            }
             if (id === 'add-rigid-joint') {
                 this._addRigidJoint();
                 return;
@@ -3221,7 +3225,31 @@
             return { interferenceCount, interferencePairs };
         }
 
-        _generateBOM() {
+        _stepExport() {
+            const doc = this.doc;
+            if (!doc) return this.log('STEP', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length === 0) return this.log('STEP', 'No components found');
+            // Export as JSON representation of all entities
+            const exportData = doc.entities.map(e => ({
+                id: e.id,
+                type: e.type,
+                name: e.name,
+                partNumber: e.partNumber || '',
+                material: e.material || '',
+                description: e.description || '',
+                layer: e.layer,
+                color: e.color,
+                solid: e.solid ? e.solid : null,
+                transform: e.transform,
+                metadata: e.metadata || {}
+            }));
+            this.log('STEP', `STEP export: ${exportData.length} entities`);
+            // Return JSON string for download/saving
+            return JSON.stringify(exportData, null, 2);
+        }
+
+        angularPointsFromLines(id1, id2, pick1, pick2) {
             const doc = this.doc;
             if (!doc) return this.log('BOM', 'No document open');
             const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
