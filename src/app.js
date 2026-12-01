@@ -1112,6 +1112,18 @@
                 this._computeMassProperties();
                 return;
             }
+            if (id === 'move-component') {
+                this._moveComponent();
+                return;
+            }
+            if (id === 'rotate-component') {
+                this._rotateComponent();
+                return;
+            }
+            if (id === 'ground-component') {
+                this._setGround();
+                return;
+            }
             if (['wireframe', 'shaded-edges', 'shaded', 'xray'].includes(id)) {
                 this.setStyle(id);
                 return;
@@ -3035,6 +3047,40 @@
             const density = 1; // TODO: read from part parameters
             totalMass = totalVolume * density;
             this.log('Assembly', `Mass properties: ${components.length} components, total volume: ${totalVolume.toFixed(3)}, mass: ${totalMass.toFixed(3)}`);
+            this.invalidate();
+        }
+
+        _moveComponent() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length === 0) return this.log('Assembly', 'No components found');
+            // For now, move the first component by a snap grid distance
+            const comp = components[0];
+            const grid = doc.settings.snapSpacing || 10;
+            const p = this.camera.unproject ? this.camera.unproject([grid, 0, 0]) : null;
+            if (!p) return this.log('Assembly', 'Cannot determine move vector');
+            const mat = M.translation(p[0], p[1], p[2] || 0);
+            doc.transaction('Move component', () => {
+                doc.transform([comp.id], mat);
+            });
+            this.log('Assembly', `Component moved by ${grid}`);
+            this.invalidate();
+        }
+
+        _rotateComponent() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length === 0) return this.log('Assembly', 'No components found');
+            // For now, rotate the first component 90° around Z axis around its center
+            const comp = components[0];
+            const center = [0, 0, 0]; // TODO: compute from solid center
+            const mat = M.around(center, M.rotation(Math.PI / 2, [0, 0, 1]));
+            doc.transaction('Rotate component', () => {
+                doc.transform([comp.id], mat);
+            });
+            this.log('Assembly', 'Component rotated 90°');
             this.invalidate();
         }
 
