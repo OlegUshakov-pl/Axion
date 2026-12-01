@@ -1124,6 +1124,18 @@
                 this._setGround();
                 return;
             }
+            if (id === 'add-rigid-joint') {
+                this._addRigidJoint();
+                return;
+            }
+            if (id === 'add-revolute-joint') {
+                this._addRevoluteJoint();
+                return;
+            }
+            if (id === 'add-planar-joint') {
+                this._addPlanarJoint();
+                return;
+            }
             if (['wireframe', 'shaded-edges', 'shaded', 'xray'].includes(id)) {
                 this.setStyle(id);
                 return;
@@ -3081,6 +3093,71 @@
                 doc.transform([comp.id], mat);
             });
             this.log('Assembly', 'Component rotated 90°');
+            this.invalidate();
+        }
+
+        _addRigidJoint() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length < 2) return this.log('Assembly', 'Need 2+ components for a joint');
+            // For now, create a rigid joint between first two components at origin
+            const comp1 = components[0];
+            const comp2 = components[1];
+            const jointId = K.uid('joint-');
+            doc.joints = doc.joints || [];
+            doc.joints.push({
+                id: jointId,
+                type: 'rigid',
+                bodyA: comp1.id,
+                bodyB: comp2.id,
+                frameA: [0, 0, 0],
+                frameB: [0, 0, 0],
+                parent: doc.name || 'assembly'
+            });
+            this.log('Assembly', `Rigid joint added between ${comp1.name} and ${comp2.name}`);
+            this.invalidate();
+        }
+
+        _addRevoluteJoint() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length < 2) return this.log('Assembly', 'Need 2+ components for a joint');
+            const comp1 = components[0];
+            const comp2 = components[1];
+            const jointId = K.uid('joint-');
+            doc.joints = doc.joints || [];
+            doc.joints.push({
+                id: jointId,
+                type: 'revolute',
+                bodyA: comp1.id,
+                bodyB: comp2.id,
+                axis: [0, 0, 1], // Z axis
+                parent: doc.name || 'assembly'
+            });
+            this.log('Assembly', `Revolute joint added between ${comp1.name} and ${comp2.name}`);
+            this.invalidate();
+        }
+
+        _addPlanarJoint() {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
+            if (components.length < 2) return this.log('Assembly', 'Need 2+ components for a joint');
+            const comp1 = components[0];
+            const comp2 = components[1];
+            const jointId = K.uid('joint-');
+            doc.joints = doc.joints || [];
+            doc.joints.push({
+                id: jointId,
+                type: 'planar',
+                bodyA: comp1.id,
+                bodyB: comp2.id,
+                normal: [0, 0, 1], // Z-up plane
+                parent: doc.name || 'assembly'
+            });
+            this.log('Assembly', `Planar joint added between ${comp1.name} and ${comp2.name}`);
             this.invalidate();
         }
 
