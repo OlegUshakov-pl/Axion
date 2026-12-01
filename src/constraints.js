@@ -32,7 +32,7 @@ function parameters(rows=[]){
     const get=name=>{if(values.has(name))return values.get(name);if(!defs.has(name))throw Error('Unknown parameter: '+name);if(visiting.has(name))throw Error('Parameter dependency cycle at '+name);if(visiting.size>48)throw Error('Parameter dependency depth exceeded.');visiting.add(name);const v=expression(defs.get(name),get);visiting.delete(name);values.set(name,v);return v;};
     for(const name of defs.keys())get(name);return values;
 }
-const TYPES=Object.freeze({horizontal:1,vertical:1,coincident:2,distance:2,'distance-x':2,'distance-y':2,fixed:1,'fix-entity':1,parallel:2,perpendicular:2,collinear:2,equal:2,concentric:2,radius:1,diameter:1,angle:2,tangent:2,'point-on-line':2,'point-on-circle':2,midpoint:2,symmetric:3});
+const TYPES=Object.freeze({horizontal:1,vertical:1,coincident:2,distance:2,'distance-x':2,'distance-y':2,fixed:1,'fix-entity':1,parallel:2,perpendicular:2,collinear:2,equal:2,concentric:2,radius:1,diameter:1,angle:2,tangent:2,'point-on-line':2,'point-on-circle':2,midpoint:2,symmetric:3,smooth:2});
 const keys=['a','b','c'];
 function state(doc,create=false){const p=P.ensure(doc);if(!p.parametric&&create)p.parametric={enabled:true,units:doc.units,plane:K.clone(p.ucs),parameters:[],constraints:[]};return p.parametric;}
 function validate(data){
@@ -44,6 +44,8 @@ function validate(data){
         if(c.value!=null&&!(typeof c.value==='string'&&c.value.length<=512||typeof c.value==='number'&&Number.isFinite(c.value)))throw Error('Invalid dimensional expression.');
         if(c.target!=null&&(!Array.isArray(c.target)||c.target.length>160||!c.target.every(Number.isFinite)))throw Error('Invalid fixed target.');
         if(c.suppressed!=null&&typeof c.suppressed!=='boolean')throw Error('Invalid constraint suppression.');
+        /* TASK-3 Phase 3 driven (reference) dimension: recorded + reported, not solved. */
+        if(c.driving!=null&&typeof c.driving!=='boolean')throw Error('Invalid driving flag.');
         if(c.internal!=null&&typeof c.internal!=='boolean')throw Error('Invalid tangency type.');
         const entity=r=>ents.get(r.entity),segment=r=>{if(!entity(r).points)throw Error('Constraint requires a line segment.');},conic=r=>{if(!['CIRCLE','ARC'].includes(entity(r).type))throw Error('Constraint requires a circle or arc.');};
         const anchor=r=>{const e=entity(r),p=r.point;if(e.center){if(p!=null&&p!=='center'&&!(e.type==='ARC'&&['start','end','mid'].includes(p)))throw Error('Invalid circle/arc constraint point.');}else if(e.position){if(p!=null&&p!=='position')throw Error('Invalid point anchor.');}else if(p!=null&&!Number.isInteger(p)&&!['start','end','mid'].includes(p))throw Error('Invalid line point anchor.');};
@@ -53,6 +55,8 @@ function validate(data){
         if(c.type==='concentric'){conic(c.a);conic(c.b);}
         if(c.type==='equal'){if(entity(c.a).center){conic(c.a);conic(c.b);}else{segment(c.a);segment(c.b);}}
         if(c.type==='tangent'){if(!entity(c.a).center&&!entity(c.b).center)throw Error('Tangency requires at least one circle or arc.');for(const r of [c.a,c.b])entity(r).center?conic(r):segment(r);}
+        /* smooth(G2): coincident + tangent + equal curvature; at least one conic for curvature to differ */
+        if(c.type==='smooth'){anchor(c.a);anchor(c.b);for(const r of [c.a,c.b])if(entity(r).center)conic(r);else segment(r);}
         if(['coincident','distance','distance-x','distance-y','symmetric'].includes(c.type)){anchor(c.a);anchor(c.b);}
         if(['fixed','point-on-line','point-on-circle','midpoint'].includes(c.type))anchor(c.a);
         if(['point-on-line','midpoint'].includes(c.type))segment(c.b);
@@ -65,7 +69,7 @@ function validate(data){
 }
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],cross=(a,b)=>a[0]*b[1]-a[1]*b[0],len=a=>Math.hypot(...a),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
 function compile(doc,s){
-    validate(doc.serialize());const active=s.constraints.filter(c=>!c.suppressed),used=new Set(active.flatMap(c=>keys.slice(0,TYPES[c.type]).map(k=>c[k].entity)));
+    validate(doc.serialize());const active=s.constraints.filter(c=>!c.suppressed&&c.driving!==false),used=new Set(active.flatMap(c=>keys.slice(0,TYPES[c.type]).map(k=>c[k].entity)));
     const plane=P.frame(s.plane),inverse=M.inverse(plane),normal=M.point(plane,[0,0,1],0),raw=new Map();
     const local=p=>{const q=M.point(inverse,p);if(Math.abs(q[2])>1e-6)throw Error('Constrained geometry must lie on the saved sketch plane.');return q.slice(0,2);};
     let scalarCount=0;for(const id of used){const e=doc.byId.get(id);if(!e)throw Error('Missing constrained entity.');scalarCount+=e.points?2*e.points.length:e.type==='ARC'?5:e.type==='CIRCLE'?3:2;if(scalarCount>512)throw Error('Referenced sketch geometry exceeds 512 scalars.');if(['CIRCLE','ARC'].includes(e.type)){
@@ -113,6 +117,8 @@ function compile(doc,s){
         case'midpoint':{const v=sb();return sub(p(),mid(v.a,v.b));}
         case'symmetric':{const v=segment(c.c,x),u=p(),w=q();return[cross(sub(mid(u,w),v.a),v.d)/v.l,dot(sub(u,w),v.d)/v.l];}
         case'tangent':{if(objects.get(a.entity).axes&&objects.get(b.entity).axes){const u=ca(),v=cb();return[len(sub(u.p,v.p))-(c.internal?Math.abs(u.r-v.r):u.r+v.r)];}const line=objects.get(a.entity).axes?sb():sa(),cc=objects.get(a.entity).axes?ca():cb();return[Math.abs(cross(sub(cc.p,line.a),line.d)/line.l)-cc.r];}
+        /* TASK-3 Phase 3 Smooth (G2): coincident + tangent + equal curvature. */
+        case'smooth':{const curv=r=>objects.get(r.entity).axes?1/Math.max(1e-10,circle(r,x).r):0;const co=parts({...c,type:'coincident'},x);let tg=[];if(objects.get(a.entity).axes||objects.get(b.entity).axes)tg=parts({...c,type:'tangent'},x);return[...co,...tg,curv(a)-curv(b)];}
         default:throw Error('Unsupported constraint '+c.type);
         }
     };
@@ -125,7 +131,7 @@ function jacobian(fn,x,r){const j=r.map(()=>Array(x.length).fill(0));for(let c=0
 function rank(matrix,n){const a=matrix.map(r=>r.slice());let row=0;for(let col=0;col<n&&row<a.length;col++){let pivot=row;for(let k=row+1;k<a.length;k++)if(Math.abs(a[k][col])>Math.abs(a[pivot][col]))pivot=k;if(Math.abs(a[pivot][col])<1e-7)continue;[a[row],a[pivot]]=[a[pivot],a[row]];const d=a[row][col];for(let c=col;c<n;c++)a[row][c]/=d;for(let k=row+1;k<a.length;k++){const f=a[k][col];for(let c=col;c<n;c++)a[k][c]-=f*a[row][c];}row++;}return row;}
 function linear(a,b){const n=b.length,a2=a.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let p=i;for(let k=i+1;k<n;k++)if(Math.abs(a2[k][i])>Math.abs(a2[p][i]))p=k;if(Math.abs(a2[p][i])<1e-20)return null;[a2[i],a2[p]]=[a2[p],a2[i]];for(let k=i+1;k<n;k++){const f=a2[k][i]/a2[i][i];for(let j=i;j<=n;j++)a2[k][j]-=f*a2[i][j];}}const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let v=a2[i][n];for(let j=i+1;j<n;j++)v-=a2[i][j]*x[j];x[i]=v/a2[i][i];}return x;}
 function solve(doc,{apply=true,maxIterations=80,timeLimit=1500}={}){
-    const s=state(doc);if(!s||!s.enabled||!s.constraints.some(c=>!c.suppressed))return{converged:true,status:'inactive',variables:0,equations:0,rank:0,degreesOfFreedom:0,redundantEquations:0};
+    const s=state(doc);if(!s||!s.enabled||!s.constraints.some(c=>!c.suppressed&&c.driving!==false))return{converged:true,status:'inactive',variables:0,equations:0,rank:0,degreesOfFreedom:0,redundantEquations:0};
     const t=Date.now(),sys=compile(doc,s),n=sys.x.length;let x=sys.x.slice(),r=sys.residual(x),error=r.reduce((a,v)=>a+v*v,0),lambda=1e-3,iteration=0;
     const max=r=>Math.max(0,...r.map(Math.abs));
     for(;iteration<Math.min(200,maxIterations)&&max(r)>1e-8&&n;iteration++){
@@ -145,6 +151,9 @@ function solve(doc,{apply=true,maxIterations=80,timeLimit=1500}={}){
     const report={converged,status:converged?(n-rk===0?'fully-constrained':'under-constrained'):'failed-to-converge',variables:n,equations:r.length,rank:rk,degreesOfFreedom:n-rk,redundantEquations:r.length-rk,maxResidual:max(r),iterations:iteration,conflicts:sys.active.map(c=>({id:c.id,type:c.type,residual:max(sys.parts(c,x))})).filter(c=>c.residual>1e-8).sort((a,b)=>b.residual-a.residual)};
     if(converged&&apply)sys.apply(x);return report;
 }
+/* TASK-3 driven (reference) dimensions: recorded + measured, excluded from solve. */
+function driven(doc){const s=state(doc);if(!s)return[];let sys;try{sys=compile(doc,s);}catch(_){return[];}const valueMap=parameters(s.parameters);const out=[];
+    for(const c of s.constraints){if(c.driving!==false||c.suppressed||!['distance','distance-x','distance-y','radius','diameter','angle'].includes(c.type))continue;let value=null;try{value=expression(c.value,n=>valueMap.get(n));}catch(_){}let residual=null;try{const r=sys.parts(c,sys.x);residual=Math.max(0,...r.map(Math.abs));}catch(_){}out.push({id:c.id,type:c.type,value,residual});}return out;}
 function enforce(doc){const report=solve(doc);doc.constraintReport=report;if(!report.converged)throw Error('Constraint solve failed; edit rolled back. Check '+report.conflicts.slice(0,4).map(c=>c.id+' ('+c.type+')').join(', ')+'.');}
 function add(doc,spec){return doc.transaction('Add '+spec.type+' constraint',()=>{const s=state(doc,true),c={id:K.uid('constraint'),...K.clone(spec)};if(!own(TYPES,c.type))throw Error('Unknown constraint.');if(['fixed','fix-entity'].includes(c.type)&&!c.target){const probe=K.clone(c);probe.type=c.type==='fixed'?'coincident':'horizontal';if(probe.type==='coincident')probe.b=probe.a;const temp={...s,constraints:[probe]};const sys=compile(doc,temp),o=sys.raw.get(c.a.entity);if(c.type==='fix-entity')c.target=o.values.slice();if(c.type==='fixed'){const inv=M.inverse(P.frame(s.plane)),e=doc.byId.get(c.a.entity);let p;if(e.center){p=c.a.point&&c.a.point!=='center'?K.Geo.conicPoint(e,c.a.point==='end'?e.endAngle:c.a.point==='mid'?(e.startAngle||0)+K.Math.sweep(e.startAngle||0,e.endAngle)/2:e.startAngle||0):e.center;}else if(e.position)p=e.position;else p=c.a.point==='mid'?V.lerp(e.points[c.a.segment||0],e.points[((c.a.segment||0)+1)%e.points.length],.5):e.points[c.a.point==='end'?e.points.length-1:Number.isInteger(c.a.point)?c.a.point:0];c.target=M.point(inv,p).slice(0,2);}}
         s.constraints.push(c);
@@ -187,5 +196,5 @@ function copyInto(doc,data,ids,matrix){
 }
 
 function removeReferences(doc,ids){const s=state(doc);if(s){const removed=new Set(ids);s.constraints=s.constraints.filter(c=>!keys.some(k=>c[k]&&removed.has(c[k].entity)));}}
-K.Expressions={evaluate:expression,parameters,identifier};K.Constraints={TYPES,state,validate,solve,enforce,add,convertUnits,copyInto,removeReferences};
+K.Expressions={evaluate:expression,parameters,identifier};K.Constraints={TYPES,state,validate,solve,enforce,add,convertUnits,copyInto,removeReferences,driven};
 })(globalThis);
