@@ -201,6 +201,27 @@ def plane_variants():
 test('origin planes and work planes produce bounded orthonormal frames', plane_variants)
 
 
+def crossing_regions():
+    frame = S.plane_frame({'type': 'xy'})
+    sk = {'id': 's', 'entities': [
+        {'type': 'CIRCLE', 'id': 'a', 'center': [0, 0, 0], 'radius': 5},
+        {'type': 'CIRCLE', 'id': 'b', 'center': [6, 0, 0], 'radius': 5}]}
+    profiles = S.extract_profiles_regions(sk, frame)
+    assert len(profiles) == 3, len(profiles)  # two overlapping circles -> 3 regions
+    rect = {'id': 's', 'entities': [
+        {'type': 'LINE', 'id': 'a', 'points': [[0, 0, 0], [10, 0, 0]]},
+        {'type': 'LINE', 'id': 'b', 'points': [[10, 0, 0], [10, 10, 0]]},
+        {'type': 'LINE', 'id': 'c', 'points': [[10, 10, 0], [0, 10, 0]]},
+        {'type': 'LINE', 'id': 'd', 'points': [[0, 10, 0], [0, 0, 0]]}]}
+    assert len(S.extract_profiles_regions(rect, frame)) == 1
+    rect['entities'].append({'type': 'LINE', 'id': 'x', 'points': [[1, 1, 0], [9, 9, 0]], 'construction': True})
+    rect['entities'].append({'type': 'LINE', 'id': 'y', 'points': [[1, 9, 0], [9, 1, 0]], 'reference': True})
+    assert len(S.extract_profiles_regions(rect, frame)) == 1  # construction + reference ignored
+
+
+test('crossing lines form regions; construction + reference ignored', crossing_regions)
+
+
 failed = sum(item['status'] == 'failed' for item in results)
 (ROOT / 'tests/results').mkdir(exist_ok=True)
 (ROOT / 'tests/results/part-sketch-results.json').write_text(json.dumps(

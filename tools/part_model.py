@@ -397,8 +397,27 @@ def build_tool(kind, params):
         delta = N.vector(params.get('vector', [0, 0, 10]), 'extrusion vector')
         if sum(v * v for v in delta) < 1e-12:
             raise ValueError('Extrusion vector must be nonzero.')
-        shape = cq.Solid.extrudeLinear(profiles[0], profiles[1:], delta,
-                                      N.num(params.get('taper', 0), 'taper', -80, 80))
+        taper = N.num(params.get('taper', 0), 'taper', -80, 80)
+        direction = str(params.get('direction', 'one') or 'one').lower()
+        # TASK-3 Phase 4: one side / both / symmetric / two-distances.
+        if direction not in ('one', 'both', 'symmetric', 'two-distances', 'two'):
+            raise ValueError('Unknown extrude direction: ' + direction)
+        fwd = cq.Solid.extrudeLinear(profiles[0], profiles[1:], delta, taper)
+        if direction == 'one':
+            shape = fwd
+        elif direction == 'symmetric':
+            back = cq.Solid.extrudeLinear(profiles[0], profiles[1:], [-v for v in delta], taper)
+            shape = fwd.fuse(back).clean()
+        else:  # 'both' / 'two-distances': second distance on opposite side
+            d2 = params.get('distance2')
+            n = math.sqrt(sum(v * v for v in delta))
+            if d2 is None:
+                back_len = n
+            else:
+                back_len = N.num(d2, 'second distance', 0, 1e7)
+            back_delta = [-v * (back_len / n) for v in delta]
+            back = cq.Solid.extrudeLinear(profiles[0], profiles[1:], back_delta, taper)
+            shape = fwd.fuse(back).clean()
     elif kind == 'revolve':
         shape = cq.Solid.revolve(profiles[0], profiles[1:],
                                  N.num(params.get('angle', 360), 'angle', 0.01, 360),

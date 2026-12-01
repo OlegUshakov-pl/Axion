@@ -319,6 +319,139 @@ def extract_profiles(sketch, frame):
     return profiles
 
 
+# Adapted from Artis-98/inventcraft (MIT) — kernel.sketch_regions_faces:
+# real planar decomposition; crossing lines, nested loops, construction skipped.
+def _region_edges(sketch, frame):
+    """Build OCCT edges from sketch entities on the plane (construction/reference skipped)."""
+    import cadquery as cq
+    edges = []
+    all_local = []
+    for entity in sketch.get('entities', []):
+        if entity.get('construction') or entity.get('reference'):
+            continue
+        for seg in entity_segments(entity, frame):
+            if seg['kind'] == 'circle':
+                center = to_world(seg['center'] + [0], frame)
+                edges.append(cq.Edge.makeCircle(seg['radius'], cq.Vector(*center), cq.Vector(*frame['normal'])))
+                cc = seg['center']; rr = seg['radius']
+                all_local += [[cc[0] - rr, cc[1] - rr], [cc[0] + rr, cc[1] - rr], [cc[0] - rr, cc[1] + rr], [cc[0] + rr, cc[1] + rr]]
+                continue
+            a_w = to_world(seg['a'], frame); b_w = to_world(seg['b'], frame)
+            all_local.append(seg['a']); all_local.append(seg['b'])
+            if abs(seg.get('bulge', 0)) > 1e-12:
+                mid = segment_midpoint(seg); m_w = to_world(mid, frame)
+                edges.append(cq.Edge.makeThreePointArc(cq.Vector(*a_w), cq.Vector(*m_w), cq.Vector(*b_w)))
+            else:
+                edges.append(cq.Edge.makeLine(cq.Vector(*a_w), cq.Vector(*b_w)))
+    return edges, all_local
+
+
+def _split_at_intersections(edges):
+    """Cut every edge where another crosses it (BOPAlgo_Builder)."""
+    if len(edges) < 2:
+        return list(edges)
+    try:
+        from OCP.BOPAlgo import BOPAlgo_Builder
+        builder = BOPAlgo_Builder()
+        for edge in edges:
+            builder.AddArgument(edge.wrapped if hasattr(edge, 'wrapped') else edge)
+        builder.SetFuzzyValue(1e-7)
+        builder.Perform()
+        if builder.HasErrors():
+            return list(edges)
+        result = builder.Shape()
+        from OCP.TopAbs import TopAbs_EDGE
+        from OCP.TopExp import TopExp
+        from OCP.TopTools import TopTools_IndexedMapOfShape
+        m = TopTools_IndexedMapOfShape(); TopExp.MapShapes_s(result, TopAbs_EDGE, m)
+        out = [m.FindKey(i) for i in range(1, m.Extent() + 1)]
+        return out or list(edges)
+    except Exception:
+        return list(edges)
+
+
+def _wire_to_definition(wire, frame):
+    """Convert an OCCT wire to a bounded KestrelCAD wire definition."""
+    import cadquery as cq
+    w = cq.Wire(wire.wrapped) if hasattr(wire, 'wrapped') else wire
+    try:
+        pts = [list(p.toTuple()) for p in w.sample(64)[0]]
+    except Exception:
+        pts = [list(v.toTuple()) for v in w.Vertices()]
+    local = [to_local(p, frame)[:2] for p in pts]
+    if len(local) > 1 and local[0] != local[-1]:
+        local = local + [local[0]]
+    normal = list(frame['normal'])
+    return {'type': 'polyline', 'points': [to_world(p, frame) for p in local], 'bulges': [], 'normal': normal, 'closed': True}
+
+
+def extract_profiles_regions(sketch, frame):
+    """Planar decomposition; returns profiles for regions between crossing lines.
+
+    Construction + reference-only entities ignored. Nested holes via inner wires.
+    """
+    import cadquery as cq
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Splitter
+    from OCP.TopTools import TopTools_ListOfShape
+    from OCP.TopAbs import TopAbs_FACE
+    from OCP.TopExp import TopExp
+    from OCP.TopTools import TopTools_IndexedMapOfShape
+    edges, pts = _region_edges(sketch, frame)
+    if not edges:
+        raise ValueError('The sketch has no profile geometry.')
+    curves = _split_at_intersections(edges)
+    # host sheet
+    if pts:
+        us = [p[0] for p in pts]; vs = [p[1] for p in pts]
+        umin, umax, vmin, vmax = min(us), max(us), min(vs), max(vs)
+    else:
+        umin = vmin = -1.0; umax = vmax = 1.0
+    margin = 1.6; du = max(umax - umin, 1.0) * margin; dv = max(vmax - vmin, 1.0) * margin
+    cu = (umin + umax) / 2.0; cv = (vmin + vmax) / 2.0
+    corners = [(cu - du, cv - dv), (cu + du, cv - dv), (cu + du, cv + dv), (cu - du, cv + dv)]
+    host_pts = [cq.Vector(*to_world([u, v], frame)) for u, v in corners] + [cq.Vector(*to_world(list(corners[0]), frame))]
+    host = cq.Face.makeFromWires(cq.Wire.assembleEdges([cq.Edge.makeLine(host_pts[i], host_pts[i + 1]) for i in range(4)]))
+    arguments = TopTools_ListOfShape(); arguments.Append(host.wrapped)
+    tools = TopTools_ListOfShape()
+    for edge in curves:
+        tools.Append(edge.wrapped if hasattr(edge, 'wrapped') else edge)
+    splitter = BRepAlgoAPI_Splitter(); splitter.SetArguments(arguments); splitter.SetTools(tools); splitter.SetFuzzyValue(1e-7); splitter.Build()
+    if not splitter.IsDone():
+        raise ValueError('Could not form regions from sketch.')
+    fm = TopTools_IndexedMapOfShape(); TopExp.MapShapes_s(splitter.Shape(), TopAbs_FACE, fm)
+    # border test params
+    def to_local2(p):
+        off = [p[i] - frame['origin'][i] for i in range(3)]; return [dot(off, frame['x']), dot(off, frame['y'])]
+    profiles = []
+    faces = [fm.FindKey(i) for i in range(1, fm.Extent() + 1)]
+    for face in faces:
+        cf = cq.Face(face)
+        try:
+            area = cf.Area()
+        except Exception:
+            continue
+        if area < 1e-9:
+            continue
+        # drop border-touching leftover
+        border = False
+        for v in cf.Vertices():
+            u, vv = to_local2(list(v.toTuple()))
+            if abs(abs(u - cu) - du) < 1e-6 or abs(abs(vv - cv) - dv) < 1e-6:
+                border = True; break
+        if border:
+            continue
+        wires = cf.Wires()
+        outer = _wire_to_definition(wires[0], frame) if wires else None
+        holes = [_wire_to_definition(w, frame) for w in wires[1:]]
+        if outer is None:
+            continue
+        profiles.append({'outer': outer, 'holes': holes, 'area': area, 'entities': []})
+    profiles.sort(key=lambda item: (-item['area'], canonical_geometry(item['outer'])))
+    if not profiles:
+        raise ValueError('No enclosed regions in sketch.')
+    return profiles
+
+
 def canonical_geometry(value):
     import json
     return json.dumps(value, sort_keys=True, separators=(',', ':'))

@@ -32,7 +32,10 @@
 
     const FIELDS = {
         'part-extrude': [['profile', 'Profile index', 'number', '0'], ['distance', 'Distance', 'number', '10'],
-            ['operation', 'Operation', 'select', 'new,join,cut,intersect']],
+            ['operation', 'Operation', 'select', 'new,join,cut,intersect'],
+            /* TASK-3 Phase 4: direction + second distance + taper + extent */
+            ['direction', 'Direction', 'select', 'one,both,symmetric,two-distances'], ['distance2', 'Second distance', 'number', '10'],
+            ['taper', 'Taper degrees', 'number', '0'], ['extent', 'Extents', 'select', 'distance,to-next,through-all']],
         'part-revolve': [['profile', 'Profile index', 'number', '0'], ['angle', 'Sweep degrees', 'number', '360'],
             ['operation', 'Operation', 'select', 'new,join,cut,intersect']],
         'part-hole': [['points', 'Hole centers XYZ (semicolon separated)', 'text', '30,20,10'],

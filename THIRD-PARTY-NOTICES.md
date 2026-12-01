@@ -17,6 +17,11 @@ CadQuery kernel:
 - sweep / loft feature ideas in `tools/part_features.py`, adapted from
   InventCraft `datum/core/kernel.py` `sweep_h`/`loft_h` and
   `datum/core/features.py` `SweepFeature`/`LoftFeature`.
+- sketch planar-region detection `extract_profiles_regions` in
+  `tools/part_sketch.py`, adapted from InventCraft
+  `datum/core/kernel.py` `sketch_regions_faces`, `_split_at_intersections`,
+  `_bounding_only`, `_host_face`, `_touches_border`
+  (`Adapted from Artis-98/inventcraft (MIT)`).
 
 MIT License
 
