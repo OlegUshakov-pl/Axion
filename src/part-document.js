@@ -19,6 +19,8 @@ class PartDocument{
     this.partNumber=typeof data.partNumber==='string'?data.partNumber:null;
     this.material=typeof data.material==='string'?data.material:null;
     this.description=typeof data.description==='string'?data.description:null;
+    this.bomTitle=typeof data.bomTitle==='string'?data.bomTitle:null;
+    this.bomLevel=typeof data.bomLevel==='number'?data.bomLevel:1;
     this.parameters=clone(Array.isArray(data.parameters)?data.parameters:[]);
     if(!Array.isArray(this.parameters)||this.parameters.length>MAX_PARAMETERS)throw Error('Parameter limit is 128.');
     this.sketches=clone(Array.isArray(data.sketches)?data.sketches:[]);
@@ -109,7 +111,7 @@ class PartDocument{
     this.scope();
     return this;
   }
-  serialize(){return {version:1,name:this.name,partNumber:this.partNumber,material:this.material,description:this.description,parameters:clone(this.parameters),sketches:clone(this.sketches),features:clone(this.features),rollbackIndex:this.rollbackIndex};}
+  serialize(){return {version:1,name:this.name,partNumber:this.partNumber,material:this.material,description:this.description,bomTitle:this.bomTitle,bomLevel:this.bomLevel,parameters:clone(this.parameters),sketches:clone(this.sketches),features:clone(this.features),rollbackIndex:this.rollbackIndex};}
   failedFeatures(){return (this.result&&this.result.features||[]).filter(item=>item.status==='error');}
   bodies(){return (this.result&&this.result.bodies)||[];}
   request(options={}){
