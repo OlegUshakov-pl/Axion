@@ -173,6 +173,7 @@ python3 tools/verify.py --previews
 | `src/kernel.js`, `native-*.js` (optional) | Local B-rep kernel bridge and ACIS adapters |
 | `src/constraints.js`, `spatial-constraints.js`, `dynamic-blocks.js` | Solver and block engines |
 | `src/part-document.js`, `part-sketches.js`, `part-sketch-ui.js`, `part-ui.js`; `tools/part_model.py`, `part_sketch.py`, `part_worker.py` | Parametric part documents, sketch editor, rebuild engine and local worker |
+| `src/part-sketch-mode.js`, `part-sketch-draw.js`, `part-sketch-constrain.js`, `part-sketch-features.js`, `part-sketch-shortcuts.js` | TASK-3 Inventor-style part sketching: Origin + plane picking + sketch mode + Look At; snaps/inference + construction + dynamic input; constraints + `D` + driven + DOF + project; profiles + Extrude/Revolve + sketch-feature link; shortcuts (additive) |
 | `src/fonts.js`, `mtext.js`, `fields.js`, `source-document.js`, `text-search.js` | Fonts, rich text, fields, source fidelity |
 | `src/ui.js`, `app.js` | UI and editing workflows |
 | `tools/serve.py` | Local server and optional DWG codec bridge |
@@ -181,7 +182,7 @@ python3 tools/verify.py --previews
 
 ## Documentation index
 
-Core workflows: [V2 review](docs/V2-REVIEW.md) · [Manufacturing](docs/MANUFACTURING.md) · [Parametric](docs/PARAMETRIC.md) · [Parametric part modeling](docs/PART-MODELING.md) · [Part modeling plan](docs/PART-MODELING-PLAN.md) · [Dynamic blocks](docs/DYNAMIC-BLOCKS.md) · [Polar blocks](docs/POLAR-BLOCKS.md) · [Polar stretch](docs/POLAR-STRETCH.md) · [Native solids](docs/NATIVE-SOLIDS.md) · [Native curves](docs/NATIVE-CURVES.md) · [Native analysis](docs/NATIVE-ANALYSIS.md) · [Native editing](docs/NATIVE-EDITING.md) · [Spatial constraints](docs/SPATIAL-CONSTRAINTS.md) · [Joint limits](docs/JOINT-LIMITS.md)
+Core workflows: [V2 review](docs/V2-REVIEW.md) · [Manufacturing](docs/MANUFACTURING.md) · [Parametric](docs/PARAMETRIC.md) · [Parametric part modeling](docs/PART-MODELING.md) · [Part modeling plan](docs/PART-MODELING-PLAN.md) · [Dynamic blocks](docs/DYNAMIC-BLOCKS.md) · [Polar blocks](docs/POLAR-BLOCKS.md) · [Polar stretch](docs/POLAR-STRETCH.md) · [Native solids](docs/NATIVE-SOLIDS.md) · [Native curves](docs/NATIVE-CURVES.md) · [Native analysis](docs/NATIVE-ANALYSIS.md) · [Native editing](docs/NATIVE-EDITING.md) · [Spatial constraints](docs/SPATIAL-CONSTRAINTS.md) · [Joint limits](docs/JOINT-LIMITS.md) · [Part sketching (TASK-3)](docs/SKETCH-WORKFLOW.md) · [Sketch shortcuts](docs/SKETCH-SHORTCUTS.md) · [Sketch workflow analysis](docs/SKETCH-WORKFLOW-ANALYSIS.md)
 
 Data and fidelity: [Source documents](docs/SOURCE-DOCUMENTS.md) · [Exchange fidelity](docs/EXCHANGE-FIDELITY.md) · [ACIS exchange](docs/ACIS-EXCHANGE.md) · [MTEXT](docs/MTEXT.md) · [Fields](docs/FIELDS.md) · [Insert fields](docs/INSERT-FIELDS.md) · [Text search](docs/TEXT-SEARCH.md) · [Fonts](docs/FONTS.md) · [Feature matrix](docs/FEATURE-MATRIX.md) · [Productivity](docs/PRODUCTIVITY.md) · [Productivity integration](docs/PRODUCTIVITY-INTEGRATION.md)
 
