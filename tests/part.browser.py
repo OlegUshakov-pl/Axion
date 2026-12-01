@@ -109,6 +109,18 @@ try:
             assert page.evaluate('kestrel.part.features.length')==2
             near(body_volume,100*40*10-math.pi*16*10-math.pi*16*10,0.1)
         test('part undo and redo cover feature-list edits',undo_redo_features)
+        def rename_feature():
+            page.locator('#timeline .timeline-item[data-feature="f1"]').click()
+            assert page.locator('#timeline .timeline-item[data-feature="f1"].selected').count()==1
+            assert page.locator('#timeline [data-part-feature-action="rename"][data-feature="f1"]').count()==1
+            page.locator('#timeline [data-part-feature-action="rename"][data-feature="f1"]').click()
+            submit({'name':'Base extrude'})
+            assert page.evaluate('kestrel.part.feature("f1").name')=='Base extrude'
+            names=page.locator('#timeline .timeline-item[data-feature="f1"] span').all_inner_texts()
+            assert 'Base extrude' in names,names
+            assert page.evaluate('kestrel.part.features.length')==2
+            near(body_volume,100*40*10-math.pi*16*10-math.pi*16*10,0.1)
+        test('feature tree clicks select and rename without a geometry change',rename_feature)
 finally:
     server.terminate();server.wait(timeout=10)
     with open(OUT/'part-browser-results.json','w') as handle:

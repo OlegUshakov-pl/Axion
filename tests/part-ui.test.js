@@ -27,6 +27,18 @@ test('installPartUI wraps run and installs reusable panel helpers',()=>{
   return app.run('fit').then(value=>assert.equal(value,'legacy:fit'));
 });
 
+test('feature names are editable without changing geometry, ids or parameters',()=>{
+  const part=new K.PartDocument({version:1,features:[{id:'f1',type:'extrude',name:'Extrude',suppressed:false,params:{distance:10,operation:'new'}}]});
+  part.update('f1',{name:'Base extrusion'});
+  const feature=part.feature('f1');
+  assert.equal(feature.id,'f1');
+  assert.equal(feature.name,'Base extrusion');
+  assert.equal(feature.type,'extrude');
+  assert.equal(feature.params.distance,10);
+  assert.equal(feature.suppressed,false);
+  assert.equal(part.serialize().features[0].name,'Base extrusion');
+});
+
 test('feature fields parse parameters, topology references and work planes',()=>{
   function App(){}
   App.prototype.run=async()=>{};

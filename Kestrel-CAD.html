@@ -9109,7 +9109,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
     K.installPartUI = function (App) {
         const proto = App.prototype;
         const baseTimeline = proto.refreshTimeline, baseEntities = proto.timelineEntities;
-        const baseDouble = proto.timelineDoubleClick, baseTree = proto.renderBrowserTree;
+        const baseDouble = proto.timelineDoubleClick, baseTree = proto.renderBrowserTree, baseClick = proto.timelineClick;
         const baseMenu = proto.showContextMenu;
         proto.ensurePart = function () {
             if (this.partDoc !== this.doc || !this.part) {
@@ -9323,7 +9323,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 const report = (part.result?.features || []).find(item => item.id === feature.id) || {};
                 const status = report.status || (feature.suppressed ? 'skipped' : 'built');
                 const kind = FEATURE_KIND[feature.type];
-                const actions = `<span class="timeline-part-actions"><button data-part-feature-action="edit" data-feature="${esc(feature.id)}" title="Edit feature">✎</button><button data-part-feature-action="suppress" data-feature="${esc(feature.id)}" title="Suppress / enable">${feature.suppressed ? '▶' : '⊘'}</button><button data-part-feature-action="delete" data-feature="${esc(feature.id)}" title="Delete feature">×</button></span>`;
+                const actions = `<span class="timeline-part-actions"><button data-part-feature-action="edit" data-feature="${esc(feature.id)}" title="Edit feature">✎</button><button data-part-feature-action="rename" data-feature="${esc(feature.id)}" title="Rename feature">R</button><button data-part-feature-action="suppress" data-feature="${esc(feature.id)}" title="Suppress / enable">${feature.suppressed ? '▶' : '⊘'}</button><button data-part-feature-action="delete" data-feature="${esc(feature.id)}" title="Delete feature">×</button></span>`;
                 return `${index ? '<span class="timeline-connector"></span>' : ''}<div class="timeline-item ${status}" draggable="true" data-timeline="${index}" data-feature="${esc(feature.id)}" data-label="${esc(feature.name || feature.id)}" title="${esc((report.error || feature.type) + ' — double-click to edit')}">${U.icon(kind ? U.get(kind).icon : 'history')}<span>${esc(feature.name || feature.id)}</span>${status === 'error' ? '<b class="timeline-error">!</b>' : ''}${actions}</div>`;
             });
             const marker = part.rollbackIndex == null ? '' : `${rows.length ? '<span class="timeline-connector"></span>' : ''}<div class="timeline-item rollback" title="End of part — features below are not built">${U.icon('finish')}<span>End of part</span></div>`;
@@ -9333,11 +9333,24 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             const rest = rows.slice(items.length);
             host.innerHTML = `<div class="timeline-item start" data-timeline="-1">${U.icon('solid')}<span>Part</span></div>${items.join('')}${marker}${rest.join('')}`;
             const hint = document.querySelector('#timeline-hint');
-            if (hint) hint.textContent = 'Drag to reorder · double-click to edit · ✎ edit · ⊘ suppress · × delete';
+            if (hint) hint.textContent = 'Click to select · drag to reorder · ✎ edit · R rename · ⊘ suppress · × delete';
         };
         proto.timelineEntities = function (index) {
             if (this.doc?.part) return [...(this.partBodyIds || [])];
             return baseEntities.call(this, index);
+        };
+        proto.timelineClick = function (event) {
+            if (this.doc?.part) {
+                if (event.target.closest('[data-part-feature-action]')) return;
+                const item = event.target.closest('[data-feature]');
+                if (item) {
+                    document.querySelectorAll('#timeline .timeline-item').forEach(row => row.classList.toggle('selected', row === item));
+                    this.doc.selection = new Set(this.partBodyIds || []);
+                    this.selectionChanged();
+                    return;
+                }
+            }
+            return baseClick.call(this, event);
         };
         proto.timelineDoubleClick = function (event) {
             const item = event.target.closest('[data-timeline]');
@@ -9387,6 +9400,23 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 const item = part.feature(feature);
                 if (!item || !FEATURE_KIND[item.type]) return;
                 app.partFeaturePanel(FEATURE_KIND[item.type], feature);
+                return;
+            }
+            if (action === 'rename') {
+                const item = part.feature(feature);
+                if (!item) return;
+                app.dialog({ title: 'Rename feature',
+                    html: `<div class="form-grid"><div class="form-field full"><label>Name</label><input name="name" maxlength="80" required value="${esc(item.name || item.id)}"></div></div>`,
+                    submit: 'Rename',
+                    onSubmit: form => {
+                        const name = String(form.name || '').trim();
+                        if (!name) throw Error('A name is required.');
+                        app.partSnapshot();
+                        part.update(feature, { name });
+                        app.doc.transaction('Rename feature', () => { app.doc.part = part.serialize(); app.part = part; });
+                        app.refresh();
+                    }
+                });
                 return;
             }
             app.partSnapshot();
