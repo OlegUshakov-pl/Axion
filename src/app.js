@@ -1,9 +1,18 @@
 /* Kestrel CAD — command-driven editing application. Plain JavaScript, no framework. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, { V, M, EPS, TAU, angle, sweep, lineIntersection, segmentDistance, inside, polygonArea, faceNormal } = K.Math, G = K.Geo, U = K.UI, $ = id => document.getElementById(id), esc = U.escape;
+    const K = root.Kestrel, { V, M, EPS, TAU, angle, sweep, lineIntersection, segmentDistance, inside, polygonArea, faceNormal } = K.Math, G = K.Geo, U = K.UI, W = K.Workspaces, $ = id => document.getElementById(id), esc = U.escape;
     const UNIT_LABELS = { mm: 'Millimeters', cm: 'Centimeters', m: 'Meters', in: 'Inches', ft: 'Feet', unitless: 'Unitless' }, UNIT_MM = { mm: 1, cm: 10, m: 1000, in: 25.4, ft: 304.8, unitless: 1 };
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    /* A document is a "pure 3D project" when it has feature history, spatial
+       constraints or a native body. Used only for first-start workspace choice. */
+    function is3DDocument(doc) {
+        if (!doc) return false;
+        if (doc.part && Array.isArray(doc.part.features) && doc.part.features.length) return true;
+        const spatial = doc.production && doc.production.spatial;
+        if (spatial && Array.isArray(spatial.constraints) && spatial.constraints.length) return true;
+        return doc.entities.some(e => !!e.solid);
+    }
     /* Closest point on a 3D segment; keeps all coordinates (unlike K.Math.segmentDistance, which is planar). */
     function closestOnSegment3D(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], dz = (b[2] || 0) - (a[2] || 0), l = dx * dx + dy * dy + dz * dz; let t = l ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy + ((p[2] || 0) - (a[2] || 0)) * dz) / l : 0; t = clamp(t, 0, 1); return [a[0] + t * dx, a[1] + t * dy, (a[2] || 0) + t * dz]; }
     /* Closest point on a triangle (Real-Time Collision Detection, Christer Ericson). */
@@ -47,7 +56,8 @@
             this.defaults = { color: 'bylayer', customColor: '#5ac6d2', lineweight: 0, textHeight: 160, dimensionHeight: 10, precision: 2 };
             this.theme = 'light';
             this.workspace = '2d';
-            this.ribbonTab = 'Home';
+            this.workspaceId = 'DRAWING';
+            this.ribbonTab = 'DRAFTING';
             this.explorerTab = 'model';
             this.tool = null;
             this.lastTool = 'line';
@@ -88,6 +98,7 @@
         get doc() { return this.docs.find(d => d.id === this.activeId); }
         async init() {
             U.installIcons();
+            $('workspace-switcher').innerHTML = W.order.map(id => `<button type="button" data-workspace="${id}" aria-pressed="false">${W.config[id].label}</button>`).join('');
             $('quick-access').innerHTML = ['new', 'open', 'save', 'undo', 'redo'].map(U.toolButton).join('');
             $('ribbon-tab-list').innerHTML = U.tabOrder.map((t, i) => `<button data-ribbon="${t}" role="tab" aria-selected="${i === 0}" class="${i === 0 ? 'active' : ''}">${t}</button>`).join('') + '<button data-ribbon="FINISH SKETCH" id="finish-sketch-tab" class="contextual" role="tab" aria-selected="false" hidden>FINISH SKETCH</button>';
             $('viewport-tools').innerHTML = ['clear-selection', 'line', 'polyline', 'circle', 'rectangle', 'dimension'].map(U.toolButton).join('') + '<div class="toolbar-divider"></div>' + ['move', 'hatch', 'extrude'].map(U.toolButton).join('');
@@ -95,12 +106,14 @@
             $('status-toggles').innerHTML = [['grid', 'GRID'], ['snap', 'SNAP'], ['ortho', 'ORTHO'], ['polar', 'POLAR'], ['osnap', 'OSNAP'], ['lineweights', 'LWT']].map(([id, label]) => `<button data-action="${id}" title="${esc(U.get(id).description + ' (' + U.get(id).alias + ')')}">${U.icon(U.get(id).icon)}<span class="toggle-label">${label}</span></button>`).join('');
             this.makeFileMenu();
             this.bind();
+            let savedWorkspace = null;
             try {
                 const preferences = JSON.parse(localStorage.getItem('kestrel.preferences') || 'null');
                 if (preferences) {
                     this.theme = preferences.theme === 'dark' ? 'dark' : 'light';
                     Object.assign(this.settings, preferences.settings || {});
                     Object.assign(this.defaults, preferences.defaults || {});
+                    if (W.config[preferences.workspace]) savedWorkspace = preferences.workspace;
                 }
                 // Migrate stale 1mm dimension default to 10mm (old default leaked into saved prefs).
                 if (this.defaults.dimensionHeight === 1) {
@@ -137,6 +150,8 @@
                 this.camera.setView(this.workspace === '3d' ? 'iso' : 'top');
                 this.renderer.style = this.workspace === '3d' ? 'shaded-edges' : 'wireframe';
             }
+            this.workspaceId = savedWorkspace || (is3DDocument(this.doc) || params.get('demo') === '3d' ? 'MODEL' : 'DRAWING');
+            this.setRibbonWorkspace(this.workspaceId, { silent: true });
             this.renderer.onBackend = backend => { this.backendReady = true; $('engine-label').textContent = backend === 'WebGPU' ? 'WebGPU · GPU pipeline' : 'Canvas 2D · Compatibility'; $('engine-badge').classList.toggle('fallback', backend !== 'WebGPU'); this.log('Renderer', backend === 'WebGPU' ? 'WebGPU active · 4× MSAA · instanced lines · depth-tested meshes' : `Canvas 2D fallback: ${this.renderer.fallbackReason}`); this.invalidate(); };
             this.renderer.onError = message => { this.log('Renderer', message, 'error'); this.toast(message, true); };
             this.renderer.drawOverlay = ctx => this.drawOverlay(ctx);
@@ -233,6 +248,7 @@
             });
             $('ribbon').addEventListener('pointerout', () => { if (tip) tip.hidden = true; });
             $('app-menu-button').onclick = e => { e.stopPropagation(); $('file-menu').hidden = !$('file-menu').hidden; };
+            $('workspace-switcher').addEventListener('click', e => { const b = e.target.closest('[data-workspace]'); if (b) this.setRibbonWorkspace(b.dataset.workspace); });
             $('workspace-select').onchange = e => this.setWorkspace(e.target.value);
             $('view-select').onchange = e => this.setView(e.target.value);
             $('style-select').onchange = e => this.setStyle(e.target.value);
@@ -636,7 +652,40 @@
         refreshStatus() { if (!this.doc)
             return; $('units-status').textContent = this.doc.units; $('selection-status').textContent = this.doc.selection.size ? this.doc.selection.size + ' selected' : 'No selection'; for (const b of $('layout-tabs').children)
             b.classList.toggle('active', (b.dataset.layout === 'sheet') === this.sheet); $('sheet-label').hidden = !this.sheet; this.refreshRibbon(); }
-        setRibbon(tab) { this.ribbonTab = tab; $('ribbon').innerHTML = U.ribbon(tab); document.querySelectorAll('[data-ribbon]').forEach(b => { b.classList.toggle('active', b.dataset.ribbon === tab); b.setAttribute('aria-selected', b.dataset.ribbon === tab); }); this.refreshRibbon(); }
+        setRibbon(tab) {
+            const resolved = W.resolveTab(this.workspaceId, tab);
+            const chosen = tab === 'FINISH SKETCH' ? 'FINISH SKETCH' : (W.contains(this.workspaceId, resolved) ? resolved : W.config[this.workspaceId].defaultTab);
+            this.ribbonTab = chosen;
+            $('ribbon').innerHTML = U.ribbon(chosen);
+            document.querySelectorAll('#ribbon-tab-list [data-ribbon]').forEach(b => {
+                const name = b.dataset.ribbon;
+                const active = name === chosen;
+                if (name === 'FINISH SKETCH') {
+                    b.classList.toggle('active', active);
+                    b.setAttribute('aria-selected', active);
+                    return;
+                }
+                b.hidden = !W.contains(this.workspaceId, name);
+                b.classList.toggle('active', active);
+                b.setAttribute('aria-selected', active);
+            });
+            this.refreshRibbon();
+        }
+        setRibbonWorkspace(id, options = {}) {
+            if (!W.config[id]) return;
+            this.workspaceId = id;
+            const requested = options.tab ? W.resolveTab(id, options.tab) : null;
+            this.setRibbon(requested && W.contains(id, requested) ? requested : W.config[id].defaultTab);
+            document.querySelectorAll('[data-workspace]').forEach(b => {
+                const active = b.dataset.workspace === id;
+                b.classList.toggle('active', active);
+                b.setAttribute('aria-pressed', active);
+            });
+            if (!options.silent) {
+                this.savePreferences();
+                this.log('Workspace', W.config[id].label + ' workspace.');
+            }
+        }
         applyTheme() { document.documentElement.dataset.theme = this.theme; this.renderer.theme = this.sheet ? 'light' : this.theme; document.querySelectorAll('[data-action="theme"]').forEach(b => { if (b.classList.contains('icon-button'))
             b.innerHTML = U.icon(this.theme === 'dark' ? 'sun' : 'moon'); }); this.invalidate(); }
         setWorkspace(workspace) { this.workspace = workspace; if (workspace === '3d') {
@@ -708,7 +757,7 @@
             $('toast-stack').firstChild.remove(); setTimeout(() => t.remove(), error ? 6500 : 3500); }
         fail(error) { const message = error?.message || String(error); this.log('Error', message, 'error'); this.toast(message, true); }
         savePreferences() { try {
-            localStorage.setItem('kestrel.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults }));
+            localStorage.setItem('kestrel.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults, workspace: this.workspaceId }));
         }
         catch { } }
         saveSoon() { clearTimeout(this.autoSaveTimer); $('save-state').textContent = 'Saving locally…'; this.autoSaveTimer = setTimeout(() => this.autosave(), 800); }
@@ -4032,6 +4081,8 @@
                 const id = this.aliases.get(upper);
                 if (!id)
                     throw Error(`Unknown input “${token}”. Use X,Y,Z or @DX,DY,DZ for coordinates; Ctrl+K lists commands.`);
+                const reveal = W.commandWorkspace(id);
+                if (reveal && reveal !== this.workspaceId) this.setRibbonWorkspace(reveal);
                 await this.run(id);
             }
         } this.updateToolPrompt(); this.invalidate(); }

@@ -14,7 +14,7 @@
   <div class="title-document"><span id="title-name">Courtyard House</span><span class="title-separator">—</span><span class="muted">Kestrel CAD</span></div>
   <div class="title-right"><span class="local-indicator"><i></i><span id="save-state">Local workspace</span></span><button class="title-search" data-action="palette" title="Find a command (Ctrl+K)"><span data-icon="search"></span><span>Find a command</span><kbd>⌘ K</kbd></button><button class="icon-button" data-action="theme" title="Switch light / dark theme" aria-label="Switch theme"><span data-icon="sun"></span></button><button class="icon-button" data-action="help" title="Help and shortcuts" aria-label="Help"><span data-icon="help"></span></button></div>
  </header>
- <div id="ribbon-tabs"><nav id="ribbon-tab-list" role="tablist" aria-label="Ribbon"></nav><div class="workspace-control"><span data-icon="workspace"></span><select id="workspace-select" aria-label="Workspace"><option value="2d">Drafting &amp; annotation</option><option value="3d">3D modeling</option></select></div></div>
+ <div id="ribbon-tabs"><div id="workspace-switcher" class="workspace-switcher" role="group" aria-label="Workspace"></div><nav id="ribbon-tab-list" role="tablist" aria-label="Ribbon"></nav><div class="workspace-control"><span data-icon="workspace"></span><select id="workspace-select" aria-label="Workspace"><option value="2d">Drafting &amp; annotation</option><option value="3d">3D modeling</option></select></div></div>
  <section id="ribbon" aria-label="Tools"></section>
  <div id="documentbar"><div id="document-tabs" role="tablist" aria-label="Open drawings"></div><button class="document-add" data-action="new" title="New drawing (Ctrl+N)" aria-label="New drawing">+</button><div class="documentbar-right"><span id="drawing-kind">MODEL SPACE</span><span class="small-dot"></span><span id="document-units">Millimeters</span><button class="icon-button small" data-action="fit" title="Zoom extents" aria-label="Zoom extents"><span data-icon="fit"></span></button></div></div>
  <main id="workbench">
@@ -64,5 +64,6 @@
 <script src="src/text-search-ui.js"></script>
 <script src="src/part-ui.js"></script>
 <script src="src/fusion-ui.js"></script>
+<script src="src/workspaces.js"></script>
 <script src="src/viewcube.js"></script><script src="src/app.js"></script>
 </body></html>

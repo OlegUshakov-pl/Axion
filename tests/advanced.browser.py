@@ -33,7 +33,7 @@ try:
             page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal").open || document.querySelector("#modal-error").textContent.length>0')
             assert not page.locator('#modal-error').is_visible(),page.locator('#modal-error').inner_text()
         def box():
-            action('new');page.locator('[data-ribbon="SOLID"]').click();page.locator('#ribbon [data-action="solid-box"]').click();submit({'width':20,'depth':30,'height':10})
+            action('new');page.evaluate("kestrel.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="SOLID"]').click();page.locator('#ribbon [data-action="solid-box"]').click();submit({'width':20,'depth':30,'height':10})
             assert abs(page.evaluate('kestrel.doc.entities[0].solid.volume')-6000)<1e-6
             assert page.evaluate('kestrel.doc.entities[0].solid.provider')=='OCCT'
         test('Solids ribbon creates a real B-rep box through localhost',box)
@@ -59,7 +59,7 @@ try:
             assert page.request.post(url+'api/kernel',headers={'X-Kestrel-Client':'1','Origin':'https://untrusted.example'},data={'op':'box'}).status==403
             assert page.request.post(url+'api/kernel',headers={'X-Kestrel-Client':'1'},data={'op':'unknown'}).status==422
         test('native API rejects untrusted origins, missing headers and unknown operations',security)
-        page.evaluate('kestrel.setRibbon("SOLID");kestrel.fit(false)');page.screenshot(path=str(OUT/'native-solids.png'));browser.close()
+        page.evaluate("kestrel.setRibbonWorkspace('MODEL');kestrel.setRibbon('SOLID');kestrel.fit(false)");page.screenshot(path=str(OUT/'native-solids.png'));browser.close()
 finally:
     server.terminate();server.wait(timeout=5)
 failed=sum(r['status']=='failed' for r in results)

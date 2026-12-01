@@ -28,7 +28,7 @@ with sync_playwright() as p:
         page.evaluate("""kind=>{const K=Kestrel,C=K.SpatialConstraints,d=kestrel.doc;d.transaction('Fixture',()=>{const e=d.add(K.Geo.box([0,0,0],10,20,30));d.selection=new Set([e.id]);});kestrel.selectionChanged();}""",kind)
         action('spatial-mate');submit({'kind':kind})
     def limits():
-        setup();page.locator('[data-ribbon="ASSEMBLY"]').click();page.locator('#ribbon [data-action="spatial-joints"]').click()
+        setup();page.evaluate("kestrel.setRibbonWorkspace('ASSEMBLY')");page.locator('[data-ribbon="ASSEMBLY"]').click();page.locator('#ribbon [data-action="spatial-joints"]').click()
         submit({'limit0':True,'min0':'5','max0':'30'})
         assert abs(page.evaluate('Kestrel.SpatialConstraints.solve(kestrel.doc,{apply:false}).joints[0].coordinate')-5)<1e-6
         assert page.evaluate('kestrel.doc.production.spatial.constraints[0].limits.min')=='5'
@@ -74,7 +74,7 @@ with sync_playwright() as p:
         assert page.evaluate('kestrel.doc.spatialReport.inequalities')==1
         action('JOINTLIMITS');submit({'limit0':False});assert page.evaluate('kestrel.doc.production.spatial.constraints[0].limits.max')=='10'
     test('Single-sided and disabled limits preserve their authored expressions',single_bound)
-    page.locator('[data-ribbon="ASSEMBLY"]').click();action('JOINTLIMITS');page.screenshot(path=str(OUT/'joint-limits.png'));b.close()
+    page.evaluate("kestrel.setRibbonWorkspace('ASSEMBLY')");page.locator('[data-ribbon="ASSEMBLY"]').click();action('JOINTLIMITS');page.screenshot(path=str(OUT/'joint-limits.png'));b.close()
 failed=sum(t['status']=='failed' for t in results)
 (OUT/'joint-limits-browser-results.json').write_text(json.dumps({'passed':len(results)-failed,'failed':failed,'javascript_errors':errors,'tests':results},indent=2))
 print('RESULT',len(results)-failed,'passed;',failed,'failed;',errors);raise SystemExit(bool(failed or errors))

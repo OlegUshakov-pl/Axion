@@ -27,7 +27,7 @@ try:
 
         def create_and_edit():
             action('part-new');page.wait_for_timeout(300)
-            page.locator('[data-ribbon="PART"]').click()
+            page.evaluate("kestrel.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="PART"]').click()
             page.locator('#ribbon [data-action="part-sketch"]').click()
             page.wait_for_timeout(200)
             assert page.locator('#modal').evaluate('(e)=>e.open')
@@ -48,7 +48,7 @@ try:
         test('sketch editor adds geometry, dimensions and solves it',create_and_edit)
 
         def extrude_edited_sketch():
-            page.locator('[data-ribbon="PART"]').click()
+            page.evaluate("kestrel.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="PART"]').click()
             page.locator('#ribbon [data-action="part-extrude"]').click()
             page.locator('#command-panel [name="cp-live"]').uncheck()
             page.locator('#modal [name="sketch"]').select_option('sk1')

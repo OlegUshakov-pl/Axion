@@ -74,11 +74,45 @@ with sync_playwright() as p:
     def count():return state('kestrel.doc.entities.length')
 
     test('standalone startup and editable 2D example',lambda:(eq(count(),265),eq(errors,[])))
+    def workspace(name):
+        page.locator(f'[data-workspace="{name}"]').click()
+        page.wait_for_timeout(30)
+    def visible_tabs():
+        return page.evaluate("[...document.querySelectorAll('#ribbon-tab-list [data-ribbon]')].filter(b=>!b.hidden).map(b=>b.dataset.ribbon)")
     def ribbon_tabs():
-        for tab in ['SOLID','SURFACE','MESH','SKETCH','DRAFTING','ASSEMBLY','UTILITIES']:
-            page.locator(f'[data-ribbon="{tab}"]').click()
-            assert page.locator('#ribbon button').count()>2
-    test('all ribbon tabs are populated',ribbon_tabs)
+        expected={'MODEL':['SOLID','PART','SURFACE','MESH','SKETCH','UTILITIES'],
+                  'DRAWING':['SKETCH','DRAFTING','UTILITIES'],
+                  'ASSEMBLY':['ASSEMBLY','SOLID','MESH','UTILITIES']}
+        for name,tabs in expected.items():
+            workspace(name)
+            eq(sorted(visible_tabs()),sorted(tabs))
+            assert page.locator('#ribbon button').count()>2,name
+            eq(page.locator(f'[data-workspace="{name}"]').get_attribute('aria-pressed'),'true')
+        workspace('DRAWING')
+    test('workspaces show only their own ribbon tabs',ribbon_tabs)
+    def workspace_switch_is_read_only():
+        fresh();command('L 0,0 100,0 ENTER')
+        snapshot="JSON.stringify({e:kestrel.doc.serialize().entities,u:kestrel.doc.undoStack,r:kestrel.doc.redoStack})"
+        before=state(snapshot)
+        for name in ['MODEL','ASSEMBLY','DRAWING']:
+            workspace(name)
+            eq(state(snapshot),before)
+    test('workspace switching leaves drawing content and undo history unchanged',workspace_switch_is_read_only)
+    def commands_run_in_every_workspace():
+        for name in ['MODEL','DRAWING','ASSEMBLY']:
+            fresh();workspace(name)
+            command('L 0,0 50,0 ENTER')
+            eq(count(),1)
+            eq(state('kestrel.workspaceId'),name)
+        workspace('DRAWING')
+    test('typed commands execute in every workspace',commands_run_in_every_workspace)
+    def typed_command_reveals_its_workspace():
+        fresh();workspace('DRAWING')
+        command('PARTNEW')
+        eq(state('kestrel.workspaceId'),'MODEL')
+        eq(state('!!kestrel.doc.part'),True)
+        workspace('DRAWING')
+    test('typed command from another workspace runs and reveals its workspace',typed_command_reveals_its_workspace)
     def ribbon_group_menu_and_tooltip():
         page.locator('[data-ribbon="SKETCH"]').click()
         menu=page.locator('#ribbon [data-group-menu]').first

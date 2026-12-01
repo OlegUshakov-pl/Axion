@@ -34,7 +34,7 @@ try:
             except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('kestrel.closeDialog();kestrel.cancel(false)')
         def report():
             setup();snapshot=page.evaluate('kestrel.doc.snapshot()');history=page.evaluate('kestrel.doc.undoStack.length')
-            page.locator('[data-ribbon="SOLID"]').click();page.locator('[data-action="native-interference"]').first.click();page.locator('[name="clearance"]').fill('3');analyze()
+            page.evaluate("kestrel.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="SOLID"]').click();page.locator('[data-action="native-interference"]').first.click();page.locator('[name="clearance"]').fill('3');analyze()
             assert '3 pairs' in page.locator('#analysis-results').inner_text()
             assert '1 overlaps' in page.locator('#analysis-results').inner_text()
             assert '1 clearance violations' in page.locator('#analysis-results').inner_text()

@@ -39,6 +39,10 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 
  
 /* Fusion-inspired ribbon: uppercase workspace tabs, group dropdowns and command tooltips. */
+.workspace-switcher{display:flex;align-items:center;gap:2px;height:100%;padding-right:9px;margin-right:9px;border-right:1px solid var(--line)}
+.workspace-switcher button{height:100%;padding:0 13px;border-radius:3px 3px 0 0;font-size:10px;text-transform:uppercase;letter-spacing:.65px;color:var(--muted)}
+.workspace-switcher button.active{background:var(--ribbon);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.workspace-switcher button:hover:not(.active){color:var(--text)}
 #ribbon-tab-list button[data-ribbon]{text-transform:uppercase;letter-spacing:.65px;font-size:10px}
 #ribbon-tab-list button.contextual{color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent);margin-left:8px}
 .ribbon-group-name>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px}
@@ -164,7 +168,7 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
   <div class="title-document"><span id="title-name">Courtyard House</span><span class="title-separator">—</span><span class="muted">Kestrel CAD</span></div>
   <div class="title-right"><span class="local-indicator"><i></i><span id="save-state">Local workspace</span></span><button class="title-search" data-action="palette" title="Find a command (Ctrl+K)"><span data-icon="search"></span><span>Find a command</span><kbd>⌘ K</kbd></button><button class="icon-button" data-action="theme" title="Switch light / dark theme" aria-label="Switch theme"><span data-icon="sun"></span></button><button class="icon-button" data-action="help" title="Help and shortcuts" aria-label="Help"><span data-icon="help"></span></button></div>
  </header>
- <div id="ribbon-tabs"><nav id="ribbon-tab-list" role="tablist" aria-label="Ribbon"></nav><div class="workspace-control"><span data-icon="workspace"></span><select id="workspace-select" aria-label="Workspace"><option value="2d">Drafting &amp; annotation</option><option value="3d">3D modeling</option></select></div></div>
+ <div id="ribbon-tabs"><div id="workspace-switcher" class="workspace-switcher" role="group" aria-label="Workspace"></div><nav id="ribbon-tab-list" role="tablist" aria-label="Ribbon"></nav><div class="workspace-control"><span data-icon="workspace"></span><select id="workspace-select" aria-label="Workspace"><option value="2d">Drafting &amp; annotation</option><option value="3d">3D modeling</option></select></div></div>
  <section id="ribbon" aria-label="Tools"></section>
  <div id="documentbar"><div id="document-tabs" role="tablist" aria-label="Open drawings"></div><button class="document-add" data-action="new" title="New drawing (Ctrl+N)" aria-label="New drawing">+</button><div class="documentbar-right"><span id="drawing-kind">MODEL SPACE</span><span class="small-dot"></span><span id="document-units">Millimeters</span><button class="icon-button small" data-action="fit" title="Zoom extents" aria-label="Zoom extents"><span data-icon="fit"></span></button></div></div>
  <main id="workbench">
@@ -9578,6 +9582,41 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
 
 </script>
 <script>
+/* Kestrel CAD — workspace definitions. A workspace only filters ribbon tabs;
+   command registration, dispatch and undo history are deliberately untouched. */
+(function (root) {
+    'use strict';
+    const K = root.Kestrel;
+    const config = {
+        MODEL: { label: 'Model', defaultTab: 'SOLID', tabs: ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'UTILITIES'] },
+        DRAWING: { label: 'Drawing', defaultTab: 'DRAFTING', tabs: ['SKETCH', 'DRAFTING', 'UTILITIES'] },
+        ASSEMBLY: { label: 'Assembly', defaultTab: 'ASSEMBLY', tabs: ['ASSEMBLY', 'SOLID', 'MESH', 'UTILITIES'] }
+    };
+    const order = ['MODEL', 'DRAWING', 'ASSEMBLY'];
+    /* Legacy ribbon names still used by a few older commands. */
+    const aliases = {
+        Home: 'SKETCH', Model: 'MESH', Blocks: 'DRAFTING', Solids: 'SOLID',
+        Parametric: 'SKETCH', Assembly: 'ASSEMBLY', Exchange: 'UTILITIES',
+        Drafting: 'DRAFTING', Text: 'DRAFTING', Productivity: 'DRAFTING',
+        View: 'UTILITIES', Manage: 'UTILITIES', Insert: 'UTILITIES', Annotate: 'DRAFTING'
+    };
+    const contains = (workspace, tab) => !!config[workspace] && config[workspace].tabs.includes(tab);
+    const resolveTab = (workspace, tab) => aliases[tab] || tab;
+    /* Typed commands may reveal their workspace; execution itself is never gated. */
+    function commandWorkspace(id) {
+        const command = String(id || '').toUpperCase();
+        if (command.startsWith('PART-') || command.startsWith('SOLID') ||
+            ['EXTRUDE', 'REVOLVE', 'UNION', 'SUBTRACT', 'INTERSECT', 'BOX', 'CYLINDER',
+             'SPHERE', 'CONE', 'TORUS', 'SECTION', 'TRANSFORM3D'].includes(command)) return 'MODEL';
+        if (command.startsWith('SPATIAL-') ||
+            ['3DMATE', '3DCONSTRAINT', '3DDIM', '3DFIX', '3DSOLVE', 'DRIVEJOINT', 'JOINTLIMITS'].includes(command)) return 'ASSEMBLY';
+        return null;
+    }
+    K.Workspaces = { config, order, aliases, contains, resolveTab, commandWorkspace };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* Kestrel CAD — camera-driven ViewCube. Plain JavaScript, no dependencies. */
 (function (root) {
     'use strict';
@@ -10000,9 +10039,18 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
 /* Kestrel CAD — command-driven editing application. Plain JavaScript, no framework. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, { V, M, EPS, TAU, angle, sweep, lineIntersection, segmentDistance, inside, polygonArea, faceNormal } = K.Math, G = K.Geo, U = K.UI, $ = id => document.getElementById(id), esc = U.escape;
+    const K = root.Kestrel, { V, M, EPS, TAU, angle, sweep, lineIntersection, segmentDistance, inside, polygonArea, faceNormal } = K.Math, G = K.Geo, U = K.UI, W = K.Workspaces, $ = id => document.getElementById(id), esc = U.escape;
     const UNIT_LABELS = { mm: 'Millimeters', cm: 'Centimeters', m: 'Meters', in: 'Inches', ft: 'Feet', unitless: 'Unitless' }, UNIT_MM = { mm: 1, cm: 10, m: 1000, in: 25.4, ft: 304.8, unitless: 1 };
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    /* A document is a "pure 3D project" when it has feature history, spatial
+       constraints or a native body. Used only for first-start workspace choice. */
+    function is3DDocument(doc) {
+        if (!doc) return false;
+        if (doc.part && Array.isArray(doc.part.features) && doc.part.features.length) return true;
+        const spatial = doc.production && doc.production.spatial;
+        if (spatial && Array.isArray(spatial.constraints) && spatial.constraints.length) return true;
+        return doc.entities.some(e => !!e.solid);
+    }
     /* Closest point on a 3D segment; keeps all coordinates (unlike K.Math.segmentDistance, which is planar). */
     function closestOnSegment3D(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], dz = (b[2] || 0) - (a[2] || 0), l = dx * dx + dy * dy + dz * dz; let t = l ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy + ((p[2] || 0) - (a[2] || 0)) * dz) / l : 0; t = clamp(t, 0, 1); return [a[0] + t * dx, a[1] + t * dy, (a[2] || 0) + t * dz]; }
     /* Closest point on a triangle (Real-Time Collision Detection, Christer Ericson). */
@@ -10046,7 +10094,8 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             this.defaults = { color: 'bylayer', customColor: '#5ac6d2', lineweight: 0, textHeight: 160, dimensionHeight: 10, precision: 2 };
             this.theme = 'light';
             this.workspace = '2d';
-            this.ribbonTab = 'Home';
+            this.workspaceId = 'DRAWING';
+            this.ribbonTab = 'DRAFTING';
             this.explorerTab = 'model';
             this.tool = null;
             this.lastTool = 'line';
@@ -10087,6 +10136,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         get doc() { return this.docs.find(d => d.id === this.activeId); }
         async init() {
             U.installIcons();
+            $('workspace-switcher').innerHTML = W.order.map(id => `<button type="button" data-workspace="${id}" aria-pressed="false">${W.config[id].label}</button>`).join('');
             $('quick-access').innerHTML = ['new', 'open', 'save', 'undo', 'redo'].map(U.toolButton).join('');
             $('ribbon-tab-list').innerHTML = U.tabOrder.map((t, i) => `<button data-ribbon="${t}" role="tab" aria-selected="${i === 0}" class="${i === 0 ? 'active' : ''}">${t}</button>`).join('') + '<button data-ribbon="FINISH SKETCH" id="finish-sketch-tab" class="contextual" role="tab" aria-selected="false" hidden>FINISH SKETCH</button>';
             $('viewport-tools').innerHTML = ['clear-selection', 'line', 'polyline', 'circle', 'rectangle', 'dimension'].map(U.toolButton).join('') + '<div class="toolbar-divider"></div>' + ['move', 'hatch', 'extrude'].map(U.toolButton).join('');
@@ -10094,12 +10144,14 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             $('status-toggles').innerHTML = [['grid', 'GRID'], ['snap', 'SNAP'], ['ortho', 'ORTHO'], ['polar', 'POLAR'], ['osnap', 'OSNAP'], ['lineweights', 'LWT']].map(([id, label]) => `<button data-action="${id}" title="${esc(U.get(id).description + ' (' + U.get(id).alias + ')')}">${U.icon(U.get(id).icon)}<span class="toggle-label">${label}</span></button>`).join('');
             this.makeFileMenu();
             this.bind();
+            let savedWorkspace = null;
             try {
                 const preferences = JSON.parse(localStorage.getItem('kestrel.preferences') || 'null');
                 if (preferences) {
                     this.theme = preferences.theme === 'dark' ? 'dark' : 'light';
                     Object.assign(this.settings, preferences.settings || {});
                     Object.assign(this.defaults, preferences.defaults || {});
+                    if (W.config[preferences.workspace]) savedWorkspace = preferences.workspace;
                 }
                 // Migrate stale 1mm dimension default to 10mm (old default leaked into saved prefs).
                 if (this.defaults.dimensionHeight === 1) {
@@ -10136,6 +10188,8 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 this.camera.setView(this.workspace === '3d' ? 'iso' : 'top');
                 this.renderer.style = this.workspace === '3d' ? 'shaded-edges' : 'wireframe';
             }
+            this.workspaceId = savedWorkspace || (is3DDocument(this.doc) || params.get('demo') === '3d' ? 'MODEL' : 'DRAWING');
+            this.setRibbonWorkspace(this.workspaceId, { silent: true });
             this.renderer.onBackend = backend => { this.backendReady = true; $('engine-label').textContent = backend === 'WebGPU' ? 'WebGPU · GPU pipeline' : 'Canvas 2D · Compatibility'; $('engine-badge').classList.toggle('fallback', backend !== 'WebGPU'); this.log('Renderer', backend === 'WebGPU' ? 'WebGPU active · 4× MSAA · instanced lines · depth-tested meshes' : `Canvas 2D fallback: ${this.renderer.fallbackReason}`); this.invalidate(); };
             this.renderer.onError = message => { this.log('Renderer', message, 'error'); this.toast(message, true); };
             this.renderer.drawOverlay = ctx => this.drawOverlay(ctx);
@@ -10232,6 +10286,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             });
             $('ribbon').addEventListener('pointerout', () => { if (tip) tip.hidden = true; });
             $('app-menu-button').onclick = e => { e.stopPropagation(); $('file-menu').hidden = !$('file-menu').hidden; };
+            $('workspace-switcher').addEventListener('click', e => { const b = e.target.closest('[data-workspace]'); if (b) this.setRibbonWorkspace(b.dataset.workspace); });
             $('workspace-select').onchange = e => this.setWorkspace(e.target.value);
             $('view-select').onchange = e => this.setView(e.target.value);
             $('style-select').onchange = e => this.setStyle(e.target.value);
@@ -10635,7 +10690,40 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         refreshStatus() { if (!this.doc)
             return; $('units-status').textContent = this.doc.units; $('selection-status').textContent = this.doc.selection.size ? this.doc.selection.size + ' selected' : 'No selection'; for (const b of $('layout-tabs').children)
             b.classList.toggle('active', (b.dataset.layout === 'sheet') === this.sheet); $('sheet-label').hidden = !this.sheet; this.refreshRibbon(); }
-        setRibbon(tab) { this.ribbonTab = tab; $('ribbon').innerHTML = U.ribbon(tab); document.querySelectorAll('[data-ribbon]').forEach(b => { b.classList.toggle('active', b.dataset.ribbon === tab); b.setAttribute('aria-selected', b.dataset.ribbon === tab); }); this.refreshRibbon(); }
+        setRibbon(tab) {
+            const resolved = W.resolveTab(this.workspaceId, tab);
+            const chosen = tab === 'FINISH SKETCH' ? 'FINISH SKETCH' : (W.contains(this.workspaceId, resolved) ? resolved : W.config[this.workspaceId].defaultTab);
+            this.ribbonTab = chosen;
+            $('ribbon').innerHTML = U.ribbon(chosen);
+            document.querySelectorAll('#ribbon-tab-list [data-ribbon]').forEach(b => {
+                const name = b.dataset.ribbon;
+                const active = name === chosen;
+                if (name === 'FINISH SKETCH') {
+                    b.classList.toggle('active', active);
+                    b.setAttribute('aria-selected', active);
+                    return;
+                }
+                b.hidden = !W.contains(this.workspaceId, name);
+                b.classList.toggle('active', active);
+                b.setAttribute('aria-selected', active);
+            });
+            this.refreshRibbon();
+        }
+        setRibbonWorkspace(id, options = {}) {
+            if (!W.config[id]) return;
+            this.workspaceId = id;
+            const requested = options.tab ? W.resolveTab(id, options.tab) : null;
+            this.setRibbon(requested && W.contains(id, requested) ? requested : W.config[id].defaultTab);
+            document.querySelectorAll('[data-workspace]').forEach(b => {
+                const active = b.dataset.workspace === id;
+                b.classList.toggle('active', active);
+                b.setAttribute('aria-pressed', active);
+            });
+            if (!options.silent) {
+                this.savePreferences();
+                this.log('Workspace', W.config[id].label + ' workspace.');
+            }
+        }
         applyTheme() { document.documentElement.dataset.theme = this.theme; this.renderer.theme = this.sheet ? 'light' : this.theme; document.querySelectorAll('[data-action="theme"]').forEach(b => { if (b.classList.contains('icon-button'))
             b.innerHTML = U.icon(this.theme === 'dark' ? 'sun' : 'moon'); }); this.invalidate(); }
         setWorkspace(workspace) { this.workspace = workspace; if (workspace === '3d') {
@@ -10707,7 +10795,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             $('toast-stack').firstChild.remove(); setTimeout(() => t.remove(), error ? 6500 : 3500); }
         fail(error) { const message = error?.message || String(error); this.log('Error', message, 'error'); this.toast(message, true); }
         savePreferences() { try {
-            localStorage.setItem('kestrel.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults }));
+            localStorage.setItem('kestrel.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults, workspace: this.workspaceId }));
         }
         catch { } }
         saveSoon() { clearTimeout(this.autoSaveTimer); $('save-state').textContent = 'Saving locally…'; this.autoSaveTimer = setTimeout(() => this.autosave(), 800); }
@@ -14031,6 +14119,8 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 const id = this.aliases.get(upper);
                 if (!id)
                     throw Error(`Unknown input “${token}”. Use X,Y,Z or @DX,DY,DZ for coordinates; Ctrl+K lists commands.`);
+                const reveal = W.commandWorkspace(id);
+                if (reveal && reveal !== this.workspaceId) this.setRibbonWorkspace(reveal);
                 await this.run(id);
             }
         } this.updateToolPrompt(); this.invalidate(); }

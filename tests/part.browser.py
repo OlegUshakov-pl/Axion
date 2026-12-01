@@ -37,7 +37,7 @@ try:
         body_volume='kestrel.doc.entities.filter(e=>e.solid).map(e=>e.solid.volume)[0]'
 
         def part_tab_and_new():
-            page.locator('[data-ribbon="PART"]').click()
+            page.evaluate("kestrel.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="PART"]').click()
             assert page.locator('#ribbon [data-action="part-extrude"]').count()==1
             assert page.locator('#ribbon [data-action="part-hole"]').count()==1
             action('part-new');page.wait_for_timeout(300)
@@ -55,7 +55,7 @@ try:
               kestrel.part.parameters=[{name:'w',expression:60},{name:'h',expression:40},{name:'r',expression:4}];
               kestrel.doc.part=kestrel.part.serialize();
             }''')
-            page.locator('[data-ribbon="PART"]').click()
+            page.evaluate("kestrel.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="PART"]').click()
             page.locator('#ribbon [data-action="part-extrude"]').click()
             page.locator('#command-panel [name="cp-live"]').uncheck()
             submit({'distance':'10','operation':'new'})

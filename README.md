@@ -54,6 +54,10 @@ The workspace uses a flat, system-font UI with light-gray as the default theme. 
 
 These screenshots are captured from the real offline standalone app with the Canvas compatibility renderer, not from a design mock-up. The interface is original to Kestrel and is not an Autodesk product.
 
+## Workspaces
+
+The selector at the left of the ribbon tabs switches between **Model**, **Drawing** and **Assembly**. Each workspace shows only its own ribbon tabs (see [docs/WORKSPACES.md](docs/WORKSPACES.md)); `UTILITIES` and the contextual `FINISH SKETCH` tab stay available. The choice is stored in local preferences and restored on startup; the first run opens Drawing, or Model for a project with 3D bodies, feature history or assembly constraints. Switching workspaces changes only the ribbon: commands typed at the command line or found with Ctrl+K still run in every workspace, and undo history and drawing data are untouched.
+
 ## Parametric part modeling
 
 The `PART` ribbon tab adds an Inventor/Fusion-style workflow on top of the existing editor. `PART NEW` starts a part; `PART SKETCH` opens a dedicated sketch editor (rectangle/circle/line/point entities, constraints, named `dN` dimensions, Solve with the existing planar solver); `PART EDIT SKETCH` reopens it. Select closed profiles in the drawing and `PART EXTRUDE` turns them into a feature, or extrude a saved sketch directly. Sketches can live on XY/XZ/YZ, a work plane or a planar face — right-click a face for New Sketch / Work Plane from Face.

@@ -33,6 +33,10 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 
  
 /* Fusion-inspired ribbon: uppercase workspace tabs, group dropdowns and command tooltips. */
+.workspace-switcher{display:flex;align-items:center;gap:2px;height:100%;padding-right:9px;margin-right:9px;border-right:1px solid var(--line)}
+.workspace-switcher button{height:100%;padding:0 13px;border-radius:3px 3px 0 0;font-size:10px;text-transform:uppercase;letter-spacing:.65px;color:var(--muted)}
+.workspace-switcher button.active{background:var(--ribbon);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.workspace-switcher button:hover:not(.active){color:var(--text)}
 #ribbon-tab-list button[data-ribbon]{text-transform:uppercase;letter-spacing:.65px;font-size:10px}
 #ribbon-tab-list button.contextual{color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent);margin-left:8px}
 .ribbon-group-name>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px}
