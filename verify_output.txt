@@ -1,0 +1,148 @@
+﻿RUN node tests\core.test.js
+PASS vector cross product and normal
+PASS matrix inverse preserves transformed 3D points
+PASS matrix rotation about an arbitrary center
+PASS singular matrix inverse returns null
+PASS camera projection/unprojection in orthographic top and iso
+PASS perspective camera projection/unprojection
+PASS zoom retains the mouse anchor
+PASS camera pan moves content by the requested screen delta
+PASS camera fit contains every vertex
+PASS line intersections return segment parameters
+PASS concave polygon triangulation conserves area
+PASS triangulation also works in a vertical plane
+PASS circle path stays on analytic circle
+PASS three-point arc goes through all supplied points
+PASS collinear three-point arc is rejected
+PASS bulge semicircle is tessellated at the correct radius
+PASS rational quadratic NURBS represents a quarter circle
+PASS nonuniform circle transform becomes an analytic ellipse
+PASS reflected mesh keeps positive volume
+PASS line offset is parallel and has requested distance
+PASS closed outward offset expands both polygon orientations
+PASS nonpositive circle offset is rejected
+PASS hatch line clipping stays inside its boundary
+PASS solid hatch produces filled triangles
+PASS aligned dimension computes the true distance
+PASS aligned dimension honors manually moved text position
+PASS aligned dimension flips arrows outside the extension lines
+PASS box has expected volume and 12 feature edges
+PASS cylinder volume converges to analytic volume
+PASS cone volume converges to analytic volume
+PASS sphere volume converges to analytic volume
+PASS torus volume converges to analytic volume
+PASS positive and negative extrusion preserve enclosed volume
+PASS concave extrusion has valid cap area
+PASS degenerate extrusion is rejected
+PASS revolved rectangular profile matches annular cylinder volume
+PASS partial revolution includes closed caps
+PASS BSP union of overlapping boxes
+PASS BSP subtract of overlapping boxes
+PASS BSP intersect of overlapping boxes
+PASS BSP disjoint intersection is empty
+PASS BSP subtraction operand order is meaningful
+PASS native round trip preserves entities and layers
+PASS transaction undo and redo restore exact geometry
+PASS failed transaction rolls back atomically
+PASS new edits invalidate redo history
+PASS selection order follows picking order for Boolean operands
+PASS locked and hidden layers are not editable
+PASS duplicate and unsafe native identifiers are rejected
+PASS native malformed coordinates, mesh indices and camera are rejected
+PASS spatial index finds screen-near geometry
+PASS DXF writer emits complete ASCII R2000 sections
+PASS DXF imports unweighted and rational splines as valid native entities
+PASS DXF round trip preserves units, Unicode and layer names
+PASS DXF conics survive tilted OCS and reflections
+PASS binary DXF input is explicitly rejected
+PASS malformed DXF group code is rejected
+PASS unsupported DXF entity types are reported
+PASS unreferenced anonymous DXF blocks are pruned instead of failing the block limit
+PASS DXF imports layer on/off state from the layer table
+PASS SVG escapes text and attribute values
+PASS both example projects validate and export
+PASS independent producer DXF imports valid geometry
+
+63/63 tests passed.
+RUN node tests\production.test.js
+PASS production defaults are isolated per drawing
+PASS version 1 projects migrate to the current version without losing geometry
+PASS block stores local geometry and replaces selected objects with a real reference
+PASS block creation undo restores original entities and removes definition
+PASS shared definition edits update every instance and invalidate cached geometry
+PASS insert applies independent translation, scale and rotation
+PASS nonuniform transformed insert retains definition identity
+PASS nested blocks expand correctly
+PASS cyclic blocks roll back atomically
+PASS missing nested blocks reject on load
+PASS malformed definition geometry rejects on load
+PASS duplicate definition names reject
+PASS singular insert matrix rejects
+PASS projective insert transform rejects
+PASS block attributes are per instance and retain definitions
+PASS attribute injection names reject
+PASS exploding nested inserts preserves transformed geometry and is undoable
+PASS native block project round trips exactly
+PASS associative dimensions follow line endpoint changes
+PASS deleted dimension anchor is marked broken rather than discarded
+PASS linear dimensions measure projected distance rather than aligned length
+PASS radius and diameter measurements are distinct
+PASS angular dimension measures actual ray angle
+PASS dimension arrow placement flips both arrowheads
+PASS invalid arrow placement is rejected
+PASS ordinate dimensions use selected origin and coordinate axis
+PASS dimension style controls precision and units factor
+PASS invalid dimension style precision rejects
+PASS solid hatch islands use even-odd fill with correct area
+PASS nested hatch island restores filled inner area
+PASS hatch pattern segments do not cross an island interior
+PASS hatch density limits reject without freezing
+PASS transformed hatch holes stay on the transformed plane
+PASS associated hatch updates boundaries when source changes
+PASS table geometry contains actual rows, columns and cells
+PASS table edit and native persistence retain values
+PASS ragged table cells reject
+PASS leader produces arrow lines and text
+PASS stretch moves only crossing vertices
+PASS unsupported partial stretch rolls back entire operation
+PASS line break retains both portions with unique IDs
+PASS circle break produces retained counter-clockwise arc
+PASS arc break preserves two analytic remainders
+PASS 3D alignment maps two points with requested scaling
+PASS UCS transforms coordinates and reverses exactly
+PASS non-orthogonal UCS rejects
+PASS reference snapshot unit conversion is applied once
+PASS reference unload hides and load restores geometry
+PASS reference bind retains its block and removes external link
+PASS reference reload replaces snapshot and undo restores it
+PASS reference detach removes instances and its definition
+PASS scaled layout SVG encodes real millimeter page dimensions
+PASS viewport scaling converts drawing units to paper mm
+PASS layouts contain independent clipped viewports
+PASS viewport beyond page rejects
+PASS layout title and cell text cannot inject SVG markup
+PASS DXF emits real BLOCK and INSERT records, not flattened clones
+PASS DXF attribute definitions and per-instance values survive round trip
+PASS DXF multiple hatch polyline boundaries survive
+PASS DXF linear dimensions retain linear rather than aligned behavior
+60/60 passed
+RUN node tests\assembly.test.js
+PASS Save/load round trip preserves assembly
+PASS Insert component preserves part metadata
+PASS Multiple inserts of same part can be added
+.\.venv\Scripts\python.exe : Traceback (most recent call last):
+At line:1 char:93
++ ... exe\; =\1\; .\.venv\Scripts\python.exe tools/verify.py --previews 2>& ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "D:\ai_projects\KestrelCAD\tools\verify.py", line 107, in <module>
+    main()
+    ~~~~^^
+  File "D:\ai_projects\KestrelCAD\tools\verify.py", line 60, in main
+    run('node', str(path.relative_to(ROOT)))
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ai_projects\KestrelCAD\tools\verify.py", line 45, in run
+    raise RuntimeError('Test suite did not create a fresh result report: ' + ' '.join(command))
+RuntimeError: Test suite did not create a fresh result report: node tests\assembly.test.js

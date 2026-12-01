@@ -1,7 +1,7 @@
 {
   "application": "Kestrel CAD",
   "status": "failed",
-  "started_utc": "2026-12-01T11:41:29.841957+00:00",
+  "started_utc": "2026-12-01T11:48:49.352252+00:00",
   "source_commit": "local",
   "source_head": "local",
   "source_fingerprint": "db789b14497002b455ee73dede161d96b89685f3797e89112b0b2d88f3310c97",
@@ -14,16 +14,16 @@
         "node",
         "tests\\core.test.js"
       ],
-      "seconds": 0.825
+      "seconds": 0.311
     },
     {
       "command": [
         "node",
         "tests\\production.test.js"
       ],
-      "seconds": 0.173
+      "seconds": 0.069
     }
   ],
   "error": "Test suite did not create a fresh result report: node tests\\assembly.test.js",
-  "finished_utc": "2026-12-01T11:41:30.956967+00:00"
+  "finished_utc": "2026-12-01T11:48:49.779859+00:00"
 }
