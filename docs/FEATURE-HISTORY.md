@@ -22,6 +22,17 @@ or numbers; numeric-looking strings are evaluated with `K.Expressions` using
 `params`; face/edge references are `{id, fingerprint}` or raw-index fallback,
 see `docs/PART-MODELING.md` persistent naming.
 
+**Named parameters are not a second system.** `PART PARAMETERS`
+(`partParameterDialog()`) edits `part.parameters` and adds new named expressions
+using `PartDocument.setParameter()`; `PartDocument.scope()` evaluates
+`K.Expressions.parameters`. Feature numeric fields accept the same bounded
+expression grammar (`w`, `w/2`, `d1 + 1`, `sin(pi/2)`, `sin(30*deg)`, …); numeric
+strings stay strings in JSON and are resolved on the Python side by
+`tools/part_model.resolve()`, exactly as `K.Expressions` evaluates them in the
+browser. `PartDocument.dimension()` keeps hoisting sketch dimensions to `dN`.
+Editing a feature parameter uses `partSnapshot()` + one `doc.transaction`, and
+`tools/part_model.py` rebuilds following features before commit.
+
 Supported feature types currently mirror `tools/part_model.py`:
 `box`, `extrude`, `cut`, `revolve`, `fillet`, `chamfer`, `shell`, `sketch`,
 `workplane`, `workaxis`, `hole`, `pattern`, `mirror`.

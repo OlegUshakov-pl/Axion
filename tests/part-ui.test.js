@@ -27,6 +27,15 @@ test('installPartUI wraps run and installs reusable panel helpers',()=>{
   return app.run('fit').then(value=>assert.equal(value,'legacy:fit'));
 });
 
+test('named parameters reuse the existing expression scope',()=>{
+  const part=new K.PartDocument({version:1,features:[]});
+  part.setParameter('w',60);
+  part.setParameter('half','w/2');
+  assert.equal(part.scope().w,60);
+  assert.equal(part.scope().half,30);
+  assert.equal(part.resolve('w/2'),30);
+});
+
 test('feature names are editable without changing geometry, ids or parameters',()=>{
   const part=new K.PartDocument({version:1,features:[{id:'f1',type:'extrude',name:'Extrude',suppressed:false,params:{distance:10,operation:'new'}}]});
   part.update('f1',{name:'Base extrusion'});
@@ -53,6 +62,10 @@ test('feature fields parse parameters, topology references and work planes',()=>
   assert.equal(extrude.distance,12);
   assert.equal(extrude.operation,'cut');
   assert.deepEqual(extrude.vector,[0,0,12]);
+  part.parameters.push({name:'w',expression:60});
+  const expression=app.readPartFields('part-extrude',{sketch:'sk1',distance:'w/2',operation:'new',profile:'0'},part);
+  assert.equal(expression.distance,'w/2');
+  assert.deepEqual(expression.vector,[0,0,'w/2']);
   const fillet=app.readPartFields('part-fillet',{radius:'3',edges:'e-a1b2,7'},part);
   assert.deepEqual(fillet.edges,[{id:'e-a1b2',fingerprint:{type:'LINE'}},7]);
   const plane=app.readPartFields('part-workplane',{x:'1',y:'2',z:'30'},part);

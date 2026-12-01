@@ -9183,7 +9183,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             const fields = definitions.map(([name, label, type, fallback]) => {
                 const value = params[name] === undefined ? fallback : params[name];
                 if (type === 'select') return `<div class="form-field"><label>${esc(label)}</label>${select(name, value, fallback)}</div>`;
-                return this.field(name, label, value, type);
+                return this.field(name, label, value, type === 'number' ? 'text' : type);
             }).join('');
             return { html: (sketch || source) + fields, selected: !!sketch };
         };
@@ -9200,7 +9200,11 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             for (const [name, , type, fallback] of FIELDS[kind] || []) {
                 const value = form[name];
                 if (name === 'points') params.points = String(value || '30,20,10').split(';').map(token => xyz(token)).filter(p => p.length === 3);
-                else if (type === 'number') params[name] = value === '' || value == null ? Number(fallback) : Number(value);
+                else if (type === 'number') {
+                    const raw = value === '' || value == null ? String(fallback) : String(value).trim();
+                    const numeric = raw === '' ? Number(fallback) : Number(raw);
+                    params[name] = raw !== '' && Number.isFinite(numeric) ? numeric : raw === '' ? Number(fallback) : raw;
+                }
                 else if (name === 'edges' || name === 'faces') {
                     const result = part.result;
                     const rows = name === 'edges' ? (result && result.bodies[0] && result.bodies[0].edges) || [] : (result && result.bodies[0] && result.bodies[0].faces) || [];
@@ -9211,7 +9215,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 } else if (name === 'origin' || name === 'plane') params[name] = type === 'text' && name === 'origin' ? xyz(value) : value;
                 else params[name] = value;
             }
-            if (kind === 'part-extrude' || kind === 'part-revolve') params.vector = [0, 0, Number(form.distance || 10)];
+            if (kind === 'part-extrude' || kind === 'part-revolve') params.vector = [0, 0, params.distance === undefined ? (form.distance || 10) : params.distance];
             if (kind === 'part-workplane') {
                 params.origin = [Number(form.x || 0), Number(form.y || 0), Number(form.z || 10)];
                 params.x = [1, 0, 0]; params.y = [0, 1, 0];
@@ -9281,10 +9285,14 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         proto.partParameterDialog = function () {
             const part = this.ensurePart();
             const rows = part.parameters.map(p => `<div class="form-field"><label>${esc(p.name)}</label><input name="${esc(p.name)}" value="${esc(p.expression)}"></div>`).join('');
-            this.dialog({ title: 'Part parameters', html: rows || '<p>No parameters yet. Dimension a sketch to create one.</p>',
+            const add = `<div class="form-grid"><div class="form-field"><label>New name</label><input name="newName"></div><div class="form-field"><label>Expression</label><input name="newExpression" value="1"></div></div>`;
+            this.dialog({ title: 'Part parameters', html: (rows || '<p>No parameters yet. Dimension a sketch to create one.</p>') + add,
                 submit: 'Apply parameters', onSubmit: async form => {
                     this.partSnapshot();
-                    for (const [name, expression] of Object.entries(form)) part.setParameter(name, expression);
+                    const { newName, newExpression, ...values } = form;
+                    for (const [name, expression] of Object.entries(values)) part.setParameter(name, expression);
+                    const name = String(newName || '').trim();
+                    if (name) part.setParameter(name, newExpression === undefined || newExpression === '' ? '1' : String(newExpression).trim());
                     await this.partRebuild(false, part);
                 }});
         };
