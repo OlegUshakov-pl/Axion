@@ -20,7 +20,7 @@
         Object.freeze({ id: 'y', label: 'Y', origin: [0, 0, 0], direction: [0, 1, 0] }),
         Object.freeze({ id: 'z', label: 'Z', origin: [0, 0, 0], direction: [0, 0, 1] })
     ]);
-    const CENTER_POINT = Object.freeze({ id: 'center', label: 'Center point', origin: [0, 0, 0] });
+    const CENTER_POINT = Object.freeze({ id: 'center', label: 'Center', origin: [0, 0, 0] });
 
     function originFrames(origin) {
         const o = Array.isArray(origin) ? origin.slice(0, 3) : [0, 0, 0];

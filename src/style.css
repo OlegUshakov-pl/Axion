@@ -159,3 +159,5 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 .doc-type { opacity: .6; font-weight: 400; font-size: .85em; }
 .dirty-mark { color: #e0a23a; font-weight: 700; }
 .doc-type-blocked, button[disabled].doc-type-blocked { opacity: .45; cursor: not-allowed; }
+#explorer-list .hot { outline: 1px solid #ffd24d; background: rgba(255,210,77,0.12); }
+#explorer-list [data-origin-plane], #explorer-list [data-origin-axis] { cursor: pointer; }

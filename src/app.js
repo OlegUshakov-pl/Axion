@@ -259,6 +259,8 @@
             /* Task 2 - hover sync: browser Origin <-> 3D. */
             $('explorer-list').addEventListener('mouseover', e => { const r = e.target.closest('[data-origin-plane],[data-origin-axis]'); const k = r ? (r.dataset.originPlane || r.dataset.originAxis) : null; if (k !== this.hoverOrigin) { this.hoverOrigin = k ? k.toLowerCase() : null; this.invalidate(); } });
             $('explorer-list').addEventListener('mouseout', e => { if (this.hoverOrigin) { this.hoverOrigin = null; this.invalidate(); } });
+            /* sync 3D hover back to browser */
+            $('explorer-list').addEventListener('mouseover', () => this.syncOriginHover());
             /* Task 2 - double-click an Origin plane = New Sketch on it. */
             $('explorer-list').addEventListener('dblclick', e => {
                 const planeRow = e.target.closest('[data-origin-plane]');
@@ -661,11 +663,19 @@
                 this.refresh(); this.saveSoon();
             }
         }
+        /* Task 2 - hover sync both ways + Center. */
+        syncOriginHover() {
+            const h = this.hoverOrigin || null;
+            document.querySelectorAll('#explorer-list [data-origin-plane],#explorer-list [data-origin-axis]').forEach(el => {
+                const k = (el.dataset.originPlane || el.dataset.originAxis || '').toLowerCase();
+                el.classList.toggle('hot', !!h && k === h);
+            });
+        }
         /* Task 2 - right-click Origin actions. */
         runOriginAction(action, arg) {
             if (action === 'origin-new-sketch') { const cmd = 'part-create-sketch-' + String(arg).toLowerCase(); this.run(cmd).catch(e => this.fail(e)); return; }
             if (action === 'origin-visible') { this.toggleOriginVisibility(arg === 'all' ? 'planes' : 'planes'); return; }
-            if (action === 'origin-edit-plane') { this.toast('Edit Plane: ' + arg + ' (work plane)'); return; }
+            if (action === 'origin-edit-plane') { /* Edit Plane (work plane only). */ this.run('part-workplane').catch(e => this.fail(e)); return; }
         }
         /* Task 2 — toggle Origin plane/axis/center visibility. */
         toggleOriginVisibility(which) {
@@ -892,7 +902,7 @@
                     points.push(v);
             } this.camera.fit(points, padding); if (log)
             this.log('Zoom', 'Visible drawing extents.'); this.invalidate(); }
-        invalidate() { if (this.queued)
+        invalidate() { try { this.syncOriginHover(); } catch (e) {} if (this.queued)
             return; this.queued = true; requestAnimationFrame(() => { this.queued = false; this.viewcube?.sync(); if (!this.doc || !this.backendReady)
             return; try {
             this.renderer.theme = this.sheet ? 'light' : this.theme;
