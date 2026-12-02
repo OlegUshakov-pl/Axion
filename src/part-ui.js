@@ -123,6 +123,11 @@
                 if (this.partBodyIds && this.partBodyIds.length) doc.remove([...this.partBodyIds]);
                 this.partBodyIds = result.bodies.map(body => doc.add({ ...K.Kernel.body(body), layer: doc.currentLayer }).id);
                 doc.part = part.serialize();
+                /* Task 2 — auto-hide Origin planes once the first solid exists; Show restores. */
+                if (part.origin && result.bodies && result.bodies.length && part.origin.visible && part.origin.visible.planes && !part.origin.originAutohidden) {
+                    part.origin.visible.planes = false; part.origin.originAutohidden = true;
+                    if (this.part === part) this.part = part; doc.part = part.serialize();
+                }
             });
             this.workspace = '3d'; this.renderer.style = 'shaded-edges';
             this.setRibbon('PART'); this.fit(false); this.refresh();

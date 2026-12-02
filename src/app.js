@@ -256,9 +256,25 @@
             $('explorer-list').addEventListener('click', e => this.explorerClick(e));
             $('explorer-list').addEventListener('click', e => this.browserClick(e));
             $('explorer-list').addEventListener('contextmenu', e => this.browserContextMenu(e));
+            /* Task 2 - hover sync: browser Origin <-> 3D. */
+            $('explorer-list').addEventListener('mouseover', e => { const r = e.target.closest('[data-origin-plane],[data-origin-axis]'); const k = r ? (r.dataset.originPlane || r.dataset.originAxis) : null; if (k !== this.hoverOrigin) { this.hoverOrigin = k ? k.toLowerCase() : null; this.invalidate(); } });
+            $('explorer-list').addEventListener('mouseout', e => { if (this.hoverOrigin) { this.hoverOrigin = null; this.invalidate(); } });
+            /* Task 2 - double-click an Origin plane = New Sketch on it. */
+            $('explorer-list').addEventListener('dblclick', e => {
+                const planeRow = e.target.closest('[data-origin-plane]');
+                if (!planeRow) return;
+                e.preventDefault();
+                const planeType = planeRow.dataset.originPlane;
+                const cmd = planeRow.dataset.originCmd || ('part-create-sketch-' + planeType.toLowerCase());
+                this.run(cmd).catch(err => this.fail(err));
+                const label = planeType.toUpperCase();
+                const kind = $('drawing-kind'); if (kind) kind.textContent = 'Plane: ' + label;
+                this.toast('Plane: ' + label);
+            });
             $('timeline-items').addEventListener('click', e => this.timelineClick(e));
             $('timeline-items').addEventListener('dblclick', e => this.timelineDoubleClick(e));
             document.addEventListener('click', e => { const item = e.target.closest('#context-menu [data-browser-action]'); if (item) { e.preventDefault(); this.runBrowserAction(item.dataset.browserAction, item.dataset.id); $('context-menu').hidden = true; } });
+            document.addEventListener('click', e => { const item = e.target.closest('#context-menu [data-origin-action]'); if (item) { e.preventDefault(); this.runOriginAction(item.dataset.originAction, item.dataset.originArg); $('context-menu').hidden = true; } });
             $('ribbon').addEventListener('change', e => { const target = e.target; if (target.id === 'ribbon-layer') {
                 const selected = this.doc.selected(true);
                 if (this.doc.selection.size && selected.length) {
@@ -410,7 +426,11 @@
             d.type = type;
             if (this.doc) d.units = this.doc.units;
             if (type === 'part') {
+                /* Task 2 — Origin (grounded, non-deletable) created with the part. */
                 d.part = new K.PartDocument({ name, origin: { origin: [0, 0, 0], visible: { planes: true, axes: true, center: true } } }).serialize();
+            } else if (type === 'assembly') {
+                /* Task 2 — Origin created for assemblies too. */
+                d.origin = { origin: [0, 0, 0], visible: { planes: true, axes: true, center: true }, grounded: true };
             }
             this.addDocument(d);
             this.workspaceId = W.workspaceFor(d);
@@ -550,7 +570,17 @@
             const docType = W.docTypeOf(doc);
             /* Origin belongs to Part (and, after Task 2, Assembly); not a
                standalone-drawing section. Legacy 2D documents keep it. */
-            if (docType === 'drawing2d') html += section('origin', 'Origin', 6, origin); /* part Origin is added by part-sketch-mode; assembly Origin arrives in Task 2 */
+            if (docType === 'drawing2d') html += section('origin', 'Origin', 6, origin); /* part Origin is added by part-sketch-mode */
+            /* Task 2 — assembly Origin (grounded, non-deletable). */
+            if (docType === 'assembly') {
+                const o = (doc.origin && doc.origin.visible) || { planes: true, axes: true, center: true };
+                const orow = (label, plane, extra) => `<div class="browser-row browser-view" data-origin-${extra}="${plane}" title="Origin">${icon('surface')}<span>${escHtml(label)}</span></div>`;
+                const oChildren =
+                    orow('XY Plane', 'XY', 'plane') + orow('XZ Plane', 'XZ', 'plane') + orow('YZ Plane', 'YZ', 'plane') +
+                    orow('X axis', 'X', 'axis') + orow('Y axis', 'Y', 'axis') + orow('Z axis', 'Z', 'axis') +
+                    `<div class="browser-row browser-view" data-origin-center="center" title="Center point (grounded)">${icon('point')}<span>Center</span></div>`;
+                html += section('origin', 'Origin', 7, oChildren);
+            }
             /* Task 1 Ă˘â‚¬â€ť Drawing documents expose a Sheets section. */
             if (docType === 'drawing') {
                 const layouts = (doc.production && Array.isArray(doc.production.layouts) ? doc.production.layouts : []);
@@ -607,6 +637,9 @@
                 if (this.browserExpanded.has(id)) this.browserExpanded.delete(id); else this.browserExpanded.add(id);
                 this.refreshExplorer(); return;
             }
+            /* Task 2 - Origin visibility eye (Show/Hide). */
+            const originToggle = event.target.closest('[data-origin-toggle]');
+            if (originToggle) { event.stopPropagation(); this.toggleOriginVisibility(originToggle.dataset.originToggle); return; }
             const action = event.target.closest('[data-browser-action]');
             if (action) {
                 event.stopPropagation();
@@ -628,6 +661,23 @@
                 this.refresh(); this.saveSoon();
             }
         }
+        /* Task 2 - right-click Origin actions. */
+        runOriginAction(action, arg) {
+            if (action === 'origin-new-sketch') { const cmd = 'part-create-sketch-' + String(arg).toLowerCase(); this.run(cmd).catch(e => this.fail(e)); return; }
+            if (action === 'origin-visible') { this.toggleOriginVisibility(arg === 'all' ? 'planes' : 'planes'); return; }
+            if (action === 'origin-edit-plane') { this.toast('Edit Plane: ' + arg + ' (work plane)'); return; }
+        }
+        /* Task 2 — toggle Origin plane/axis/center visibility. */
+        toggleOriginVisibility(which) {
+            const doc = this.doc; if (!doc) return;
+            const part = (doc.part ? (this.ensurePart ? this.ensurePart() : null) : null);
+            const originHolder = part ? (part.origin || (part.origin = { origin: [0, 0, 0], visible: {} })) : (doc.origin || (doc.origin = { origin: [0, 0, 0], visible: {} }));
+            const vis = originHolder.visible || (originHolder.visible = {});
+            const key = which === 'axes' ? 'axes' : which === 'center' ? 'center' : 'planes';
+            vis[key] = vis[key] === false;
+            if (part && doc.part) { if (this.part) this.part = part; doc.part = part.serialize ? part.serialize() : doc.part; }
+            this.refresh();
+        }
         runBrowserAction(action, id) {
             const doc = this.doc, entity = doc.byId.get(id), layer = doc.layers.find(l => l.id === id);
             if (action === 'toggle' && entity) { doc.transaction('Toggle object visibility', () => { entity.hidden = !entity.hidden; }); this.refresh(); }
@@ -636,11 +686,28 @@
             else if (action === 'hide-layer' && layer) { doc.transaction('Hide layer', () => { layer.visible = false; }); this.refresh(); }
             else if (action === 'isolate' && entity) { doc.transaction('Isolate object', () => { for (const e of doc.entities) if (e.id !== id) e.hidden = true; entity.hidden = false; }); doc.selection = new Set([id]); this.refresh(); }
             else if (action === 'isolate-layer' && layer) { doc.transaction('Isolate layer', () => { for (const l of doc.layers) l.visible = l.id === id; }); doc.currentLayer = id; this.refresh(); }
-            else if (action === 'delete' && entity) { doc.selection = new Set([id]); this.selectionChanged(); this.run('erase').catch(error => this.fail(error)); }
+            else if (action === 'delete' && entity) { if (entity.origin || entity.isOrigin || entity.grounded) { this.toast('Origin cannot be deleted.'); return; } doc.selection = new Set([id]); this.selectionChanged(); this.run('erase').catch(error => this.fail(error)); }
             else if (action === 'rename' && (entity || layer)) { const target = entity || layer; this.dialog({ title: 'Rename', html: `<div class="form-grid"><div class="form-field full"><label>Name</label><input name="name" maxlength="80" required value="${esc(target.name || '')}"></div></div>`, submit: 'Rename', onSubmit: f => { const name = f.name.trim(); if (!name) throw Error('A name is required.'); doc.transaction('Rename', () => { if (entity) doc.replace(id, { ...doc.byId.get(id), name }); else layer.name = name; }); this.refresh(); } }); }
             else if (action === 'properties') { if (entity) { doc.selection = new Set([id]); this.selectionChanged(); } else this.run('layers').catch(error => this.fail(error)); $('workbench').classList.remove('hide-properties'); }
         }
         browserContextMenu(event) {
+            /* Task 2 — right-click Origin: New Sketch / Visible / Edit Plane. */
+            const originRow = event.target.closest('[data-origin-plane],[data-origin-axis],[data-origin-center],[data-origin-toggle]');
+            if (originRow && !event.target.closest('[data-browser-entity]')) {
+                event.preventDefault();
+                const menu = $('context-menu');
+                const plane = originRow.dataset.originPlane || '';
+                const canSketch = !!originRow.dataset.originPlane;
+                const items = [];
+                if (canSketch) items.push(['origin-new-sketch', 'New Sketch', 'sketch', plane]);
+                items.push(['origin-visible', 'Visible', 'eye', plane || 'all']);
+                if (plane) items.push(['origin-edit-plane', 'Edit Plane', 'settings', plane]);
+                menu.innerHTML = '<div class="popover-title">ORIGIN</div>' + items.map(([action, label, iconName, arg]) => `<button class="menu-item" data-origin-action="${action}" data-origin-arg="${arg}">${U.icon(iconName)}${label}</button>`).join('');
+                menu.hidden = false;
+                menu.style.left = clamp(event.clientX, 5, innerWidth - menu.offsetWidth - 5) + 'px';
+                menu.style.top = clamp(event.clientY, 5, innerHeight - menu.offsetHeight - 5) + 'px';
+                return;
+            }
             const entityRow = event.target.closest('[data-browser-entity]'), layerRow = event.target.closest('[data-browser-layer]');
             if (!entityRow && !layerRow) return;
             event.preventDefault();
@@ -705,7 +772,23 @@
             }); }
         refreshStatus() { if (!this.doc)
             return; $('units-status').textContent = this.doc.units; $('selection-status').textContent = this.doc.selection.size ? this.doc.selection.size + ' selected' : 'No selection'; for (const b of $('layout-tabs').children)
-            b.classList.toggle('active', (b.dataset.layout === 'sheet') === this.sheet); $('sheet-label').hidden = !this.sheet; this.refreshRibbon(); }
+            b.classList.toggle('active', (b.dataset.layout === 'sheet') === this.sheet); $('sheet-label').hidden = !this.sheet; this.updateCoordStatus(); this.refreshRibbon(); }
+
+        /* Task 2 - status bar: world X,Y,Z + sketch U,V. */
+        updateCoordStatus() { try {
+            const el = $('coordinates') || $('cursor-status') || $('coord-status'); if (!el) return;
+            const w = (this.pointer && this.pointer.world) || [0, 0, 0];
+            const f = n => (Math.round(n * 1000) / 1000);
+            let txt = 'X ' + f(w[0]) + '  Y ' + f(w[1] || 0) + '  Z ' + f(w[2] || 0);
+            let mode = null; try { mode = this.sketchMode ? this.sketchMode() : null; } catch (e) {}
+            if (mode && mode.active && mode.plane) {
+                const p = mode.plane, dx = w[0] - (p.origin[0] || 0), dy = w[1] - (p.origin[1] || 0), dz = (w[2] || 0) - (p.origin[2] || 0);
+                const u = dx * p.x[0] + dy * p.x[1] + dz * p.x[2];
+                const v = dx * p.y[0] + dy * p.y[1] + dz * p.y[2];
+                txt += '   U ' + f(u) + '  V ' + f(v);
+            }
+            el.textContent = txt;
+        } catch (e) { /* status bar best-effort */ } }
         setRibbon(tab) {
             const resolved = W.resolveTab(this.workspaceId, tab);
             /* Task 1 Ă˘â‚¬â€ť ribbon depends on document type. Tabs not available for

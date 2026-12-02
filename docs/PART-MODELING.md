@@ -90,3 +90,7 @@ local kernel.
 ## Document types (.kcad v4)
 
 A Part is a document type (doc.type === 'part'), created with File > New > Part (Ctrl+N,P). .kcad **version 4** stores documentType; version 1/2/3 files open with migration (feature history → part, assembly constraints → ssembly, else drawing2d). A part always has an Origin (see below) and an empty feature timeline at creation.
+
+## Origin / 0,0,0 (Task 2)
+
+Every Part and Assembly has an Origin: Planes XY (Z=0), XZ (Y=0), YZ (X=0); Axes X/Y/Z; Center 0,0,0 (grounded, cannot be deleted). Origin in part.origin / doc.origin; .kcad persists it. Browser Origin folder with visible eyes; not deletable. Origin triad bottom-left (X red / Y green / Z blue + 0,0,0); 100x100 mm translucent planes; on a new part visible, auto-hidden once after first solid, Show restores. Double-click a plane = New Sketch; right-click = New Sketch / Visible / Edit Plane. Hover sync browser <-> 3D. Every sketch bound to a plane: sketch.origin, sketch.normal, sketch.plane; entering a sketch does Look At. Status bar world X,Y,Z + sketch U,V. renderer.js and WebGPU/Canvas unchanged; Origin rendered additively on existing overlay.

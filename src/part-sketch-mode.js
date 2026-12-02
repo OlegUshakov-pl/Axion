@@ -324,11 +324,11 @@
             const b = partitionBrowser(part);
             const esc = (U && U.escape) ? U.escape : (s => String(s));
             const icon = (U && U.icon) ? U.icon : (() => '');
-            const eye = on => `<button class="browser-eye" title="Visibility">${on ? '◉' : '○'}</button>`;
+            const eye = (on, which='planes') => `<button class="browser-eye" data-origin-toggle="planes" title="Show/Hide">${on ? '◉' : '○'}</button>`;
             const mode = this.sketchMode();
             let originChildren = '';
             for (const p of b.origin.planes)
-                originChildren += `<div class="browser-row browser-view" data-action="part-create-sketch-${esc(p.id)}" title="Create sketch / pick ${esc(p.label)} plane">${icon('surface')}<span>${esc(p.label)} plane</span>${eye(b.originVisible.planes)}</div>`;
+                originChildren += `<div class="browser-row browser-view" data-action="part-create-sketch-${esc(p.id)}" data-origin-plane="${esc(p.label)}" data-origin-cmd="part-create-sketch-${esc(p.id)}" title="Create sketch / pick ${esc(p.label)} plane">${icon('surface')}<span>${esc(p.label)} plane</span>${eye(b.originVisible.planes)}</div>`;
             for (const a of b.origin.axes)
                 originChildren += `<div class="browser-row browser-view" title="${esc(a.label)} axis">${icon('centerline')}<span>${esc(a.label)} axis</span>${eye(b.originVisible.axes)}</div>`;
             originChildren += `<div class="browser-row browser-view" title="Center point">${icon('point')}<span>${esc(b.origin.center.label)}</span>${eye(b.originVisible.center)}</div>`;
@@ -391,7 +391,7 @@
             const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, d]) => project(cam, V3.add(p.origin, V3.add(V3.mul(p.x, a * SQ), V3.mul(p.y, d * SQ)))));
             if (!c.every(q => q[2] >= 0 && q[2] <= 1)) { /* still try */ }
             ctx.beginPath(); ctx.moveTo(c[0][0], c[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(c[i][0], c[i][1]); ctx.closePath();
-            ctx.fillStyle = colors[p.id] || 'rgba(200,200,200,0.15)'; ctx.fill(); ctx.strokeStyle = 'rgba(150,180,210,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = colors[p.id] || 'rgba(200,200,200,0.15)'; ctx.fill(); const hot = app.hoverOrigin === p.id; ctx.strokeStyle = hot ? '#ffd24d' : 'rgba(150,180,210,0.5)'; ctx.lineWidth = hot ? 2.5 : 1; ctx.stroke();
         }
         if (b.originVisible.axes) {
             const axes = b.origin.axes; const len = SQ * 1.4;
@@ -399,8 +399,29 @@
                 ctx.strokeStyle = a.id === 'x' ? '#e06666' : a.id === 'y' ? '#6aa84f' : '#6a9ad9'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(e[0], e[1]); ctx.stroke(); }
         }
         if (b.originVisible.center) { const s = project(cam, b.origin.center.origin); ctx.fillStyle = '#ffd24d'; ctx.beginPath(); ctx.arc(s[0], s[1], 3, 0, Math.PI * 2); ctx.fill(); }
+        drawTriad(ctx, cam);
         ctx.restore();
     }
+    /* Task 2 — Origin triad, bottom-left corner: X red, Y green, Z blue + '0,0,0'. */
+    function drawTriad(ctx, cam) {
+        if (!ctx) return;
+        const W = ctx.canvas ? ctx.canvas.width : 800, H = ctx.canvas ? ctx.canvas.height : 600;
+        const size = 42, ox = size + 14, oy = H - size - 14;
+        const right = (cam && cam.right) || [1, 0, 0], up = (cam && cam.up) || [0, 1, 0];
+        const axes = [{ label: 'X', v: [1, 0, 0], color: '#e06666' }, { label: 'Y', v: [0, 1, 0], color: '#6aa84f' }, { label: 'Z', v: [0, 0, 1], color: '#6a9ad9' }];
+        ctx.save(); ctx.setLineDash([]); ctx.lineWidth = 2; ctx.font = '10px sans-serif'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#8a94a3'; ctx.fillText('0,0,0', ox + 8, oy + 14);
+        ctx.fillStyle = '#11161d'; ctx.beginPath(); ctx.arc(ox, oy, 3, 0, Math.PI * 2); ctx.fill();
+        for (const a of axes) {
+            const sx = a.v[0] * right[0] + a.v[1] * right[1] + a.v[2] * right[2];
+            const sy = a.v[0] * up[0] + a.v[1] * up[1] + a.v[2] * up[2];
+            const ex = ox + sx * size, ey = oy - sy * size;
+            ctx.strokeStyle = a.color; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
+            ctx.fillStyle = a.color; ctx.fillText(a.label, ex + (sx >= 0 ? 4 : -10), ey - (sy >= 0 ? 8 : -8));
+        }
+        ctx.restore();
+    }
+
     function drawSketchGrid(app, ctx, mode) {
         if (!app.camera || !mode.plane) return; const cam = app.camera, f = mode.plane, V3 = K.Math.V;
         const spacing = (app.settings && app.settings.snapSpacing) || 10, half = 200, n = Math.min(40, Math.floor(half / spacing));

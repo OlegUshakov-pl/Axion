@@ -7,6 +7,18 @@ const MAX_FEATURES=256, MAX_PARAMETERS=128;
 const TYPES=new Set(['box','extrude','cut','revolve','fillet','chamfer','shell','sketch','workplane','workaxis','hole','pattern','mirror','sweep','loft']);
 const METADATA=new Set(['id','type','name','operation','fingerprint','body','target','sections']);
 const clone=value=>value==null?value:JSON.parse(JSON.stringify(value));
+/* Task 2 — Origin. Grounded, non-deletable reference at 0,0,0.
+   Planes XY(Z=0), XZ(Y=0), YZ(X=0); axes X/Y/Z; Center 0,0,0. */
+function normalizeOrigin(origin){
+  if(origin==null) return null;
+  const o=(origin&&typeof origin==='object'&&!Array.isArray(origin))?origin:{};
+  const center=Array.isArray(o.origin)&&o.origin.length===3&&o.origin.every(Number.isFinite)?o.origin.slice(0,3):[0,0,0];
+  const visible=o.visible&&typeof o.visible==='object'?o.visible:{};
+  return { origin:center, visible:{planes:visible.planes!==false,axes:visible.axes!==false,center:visible.center!==false},
+    grounded:true, originAutohidden:!!o.originAutohidden,
+    planes:{XY:{origin:[0,0,0],normal:[0,0,1]},XZ:{origin:[0,0,0],normal:[0,1,0]},YZ:{origin:[0,0,0],normal:[1,0,0]}},
+    axes:{X:[1,0,0],Y:[0,1,0],Z:[0,0,1]} };
+}
 const finite=value=>{if(typeof value!=='number'||!Number.isFinite(value)||Math.abs(value)>1e12)throw Error('Invalid parameter value.');return value;};
 
 class PartDocument{
@@ -25,7 +37,7 @@ class PartDocument{
     if(!Array.isArray(this.parameters)||this.parameters.length>MAX_PARAMETERS)throw Error('Parameter limit is 128.');
     this.sketches=clone(Array.isArray(data.sketches)?data.sketches:[]);
     /* Optional TASK-3 Origin (visibility + frame); old files omit it. */
-    this.origin=clone(data.origin!=null?data.origin:null);
+    this.origin=normalizeOrigin(data.origin);
     this.features=clone(Array.isArray(data.features)?data.features:[]);
     this.rollbackIndex=data.rollbackIndex==null?null:data.rollbackIndex;
     this.result=null;

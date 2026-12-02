@@ -2,7 +2,7 @@
 
 Source commit: `local`
 
-**1809 checks passed; zero failed.**
+**1814 checks passed; zero failed.**
 
 | Suite | Passed | Failed |
 |---|---:|---:|
@@ -54,6 +54,7 @@ Source commit: `local`
 | native-curves-results | 49 | 0 |
 | native-edit-browser-results | 6 | 0 |
 | native-edit-results | 33 | 0 |
+| origin-results | 5 | 0 |
 | part-browser-results | 7 | 0 |
 | part-document-results | 8 | 0 |
 | part-face-pick-browser-results | 3 | 0 |

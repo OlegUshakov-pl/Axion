@@ -20,11 +20,27 @@ function explicitPlane(plane){
   return {origin:frame[0],x:frame[1],y:frame[2]};
 }
 
+/* Every sketch MUST be bound to a plane (Task 2): `origin` + `normal`. */
+function planeOriginNormal(plane){
+  const p=plane||{};
+  let origin=Array.isArray(p.origin)?p.origin.slice(0,3):[0,0,0];
+  const FRAMES={xy:[[1,0,0],[0,1,0]],xz:[[1,0,0],[0,0,-1]],yz:[[0,1,0],[0,0,1]]};
+  let x=Array.isArray(p.x)?p.x.slice(0,3):null, y=Array.isArray(p.y)?p.y.slice(0,3):null;
+  let normal=Array.isArray(p.normal)?p.normal.slice(0,3):null;
+  if(p.type&&FRAMES[p.type]){const f=FRAMES[p.type];x=x||f[0];y=y||f[1];}
+  if(!origin.every(Number.isFinite))origin=[0,0,0];
+  if(!normal){ if(x&&y)normal=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]]; else normal=[0,0,1]; }
+  const len=Math.hypot(normal[0],normal[1],normal[2])||1;
+  normal=normal.map(v=>v/len);
+  return {origin,normal};
+}
+
 Doc.prototype.addSketch=function(plane,name='',id=''){
   const chosen=id||nextId(this.sketches,'sk');
   if(this.sketches.some(item=>item.id===chosen))throw Error('Duplicate sketch id: '+chosen);
   if(!plane||typeof plane!=='object')throw Error('Invalid sketch plane.');
-  this.sketches.push({id:chosen,name:name||chosen,plane:clone(plane),entities:[],constraints:[],projected:[]});
+  const on=planeOriginNormal(plane);
+  this.sketches.push({id:chosen,name:name||chosen,plane:clone(plane),origin:on.origin,normal:on.normal,entities:[],constraints:[],projected:[]});
   return chosen;
 };
 Doc.prototype.sketch=function(id){return this.sketches.find(item=>item.id===id)||null;};
@@ -38,6 +54,7 @@ Doc.prototype.setSketchPlane=function(id,plane){
   const sketch=this.sketch(id);
   if(!sketch||!plane||typeof plane!=='object')throw Error('Invalid sketch plane edit.');
   sketch.plane=clone(plane);
+  const on=planeOriginNormal(plane); sketch.origin=on.origin; sketch.normal=on.normal;
   return this;
 };
 Doc.prototype.addSketchEntity=function(sketchId,entity,id=''){
