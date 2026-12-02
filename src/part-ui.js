@@ -35,7 +35,7 @@
             ['operation', 'Operation', 'select', 'new,join,cut,intersect'],
             /* TASK-3 Phase 4: direction + second distance + taper + extent */
             ['direction', 'Direction', 'select', 'one,both,symmetric,two-distances'], ['distance2', 'Second distance', 'number', '10'],
-            ['taper', 'Taper degrees', 'number', '0'], ['extent', 'Extents', 'select', 'distance,to-next,through-all']],
+            ['taper', 'Taper degrees', 'number', '0'], ['extent', 'Extents', 'select', 'distance,to-next,through-all'], /* Task 4 */ ['toPlane', 'To Plane', 'text', '']],
         'part-revolve': [['profile', 'Profile index', 'number', '0'], ['angle', 'Sweep degrees', 'number', '360'],
             ['operation', 'Operation', 'select', 'new,join,cut,intersect']],
         'part-hole': [['points', 'Hole centers XYZ (semicolon separated)', 'text', '30,20,10'],

@@ -92,7 +92,7 @@
                 for (const alias of c.alias.split(/\s*[Ă‚Â·]\s*/))
                     this.aliases.set(alias.trim().toUpperCase(), c.id);
             }
-            for (const [a, id] of Object.entries({ RECT: 'rectangle', RECTANGLE: 'rectangle', PL: 'polyline', DLI: 'dimension', DIM: 'dimension', DIMLINEAR: 'dimension', DIMVERT: 'dim-vertical', VERTDIM: 'dim-vertical', DIMHOR: 'dim-horizontal', HORDIM: 'dim-horizontal', DELETE: 'erase', DEL: 'erase', SAVEAS: 'save', QSAVE: 'save', '3DO': 'orbit', SHADE: 'shaded-edges', SEISO: 'view-iso', ZOOMEXTENTS: 'fit', CLOSE: 'close-tool' }))
+            for (const [a, id] of Object.entries({ RECT: 'rectangle', RECTANGLE: 'rectangle', PL: 'polyline', DLI: 'dimension', DIM: 'dimension', DIMLINEAR: 'dimension', DIMVERT: 'dim-vertical', VERTDIM: 'dim-vertical', DIMHOR: 'dim-horizontal', HORDIM: 'dim-horizontal', DELETE: 'erase', DEL: 'erase', SAVEAS: 'save', QSAVE: 'save', '3DO': 'orbit', SHADE: 'shaded-edges', SEISO: 'view-iso', ZOOMEXTENTS: 'fit', CLOSE: 'close-tool', 'PART EXTRUDE': 'part-extrude', PARTEXTRUDE: 'part-extrude' }))
                 this.aliases.set(a, id);
         }
         get doc() { return this.docs.find(d => d.id === this.activeId); }
@@ -102,6 +102,12 @@
             $('quick-access').innerHTML = ['new', 'open', 'save', 'undo', 'redo'].map(U.toolButton).join('');
             $('ribbon-tab-list').innerHTML = U.tabOrder.map((t, i) => `<button data-ribbon="${t}" role="tab" aria-selected="${i === 0}" class="${i === 0 ? 'active' : ''}">${t}</button>`).join('') + '<button data-ribbon="FINISH SKETCH" id="finish-sketch-tab" class="contextual" role="tab" aria-selected="false" hidden>FINISH SKETCH</button>';
             $('viewport-tools').innerHTML = ['clear-selection', 'line', 'polyline', 'circle', 'rectangle', 'dimension'].map(U.toolButton).join('') + '<div class="toolbar-divider"></div>' + ['move', 'hatch', 'extrude'].map(U.toolButton).join('');
+            /* Task 3 — selection filter radio: [Body][Face][Edge][Vertex] */
+            const selFilter = document.createElement('div');
+            selFilter.id = 'selection-filters';
+            selFilter.className = 'selection-filters';
+            selFilter.innerHTML = '<span class="sel-filter-label">Filter:</span>' + [['body', 'Body'], ['face', 'Face'], ['edge', 'Edge'], ['vertex', 'Vertex']].map(([k, l]) => `<label class="sel-filter"><input type="radio" name="selection-filter" value="${k}"><span>${l}</span></label>`).join('');
+            document.querySelector('#viewport').appendChild(selFilter);
             $('navigation-tools').innerHTML = ['fit', 'zoomin', 'zoomout'].map(U.toolButton).join('') + '<div class="toolbar-divider"></div>' + ['pan', 'orbit', 'look-at'].map(U.toolButton).join('') + '<div class="toolbar-divider"></div>' + ['view-home', 'display-settings', 'grid-snaps'].map(U.toolButton).join('');
             $('status-toggles').innerHTML = [['grid', 'GRID'], ['snap', 'SNAP'], ['ortho', 'ORTHO'], ['polar', 'POLAR'], ['osnap', 'OSNAP'], ['lineweights', 'LWT']].map(([id, label]) => `<button data-action="${id}" title="${esc(U.get(id).description + ' (' + U.get(id).alias + ')')}">${U.icon(U.get(id).icon)}<span class="toggle-label">${label}</span></button>`).join('');
             this.makeFileMenu();
@@ -172,6 +178,8 @@
             document.documentElement.dataset.ready = 'true';
         }
         bind() {
+            /* Task 3 - selection filter radio */
+            document.addEventListener('change', e => { if (e.target && e.target.name === 'selection-filter') { this.selectionKind = e.target.value; this.hoverFace = null; this.refresh(); } });
             document.addEventListener('click', e => {
                 const action = e.target.closest('[data-action]');
                 if (action && !action.disabled) {
@@ -782,7 +790,25 @@
             }); }
         refreshStatus() { if (!this.doc)
             return; $('units-status').textContent = this.doc.units; $('selection-status').textContent = this.doc.selection.size ? this.doc.selection.size + ' selected' : 'No selection'; for (const b of $('layout-tabs').children)
-            b.classList.toggle('active', (b.dataset.layout === 'sheet') === this.sheet); $('sheet-label').hidden = !this.sheet; this.updateCoordStatus(); this.refreshRibbon(); }
+            b.classList.toggle('active', (b.dataset.layout === 'sheet') === this.sheet); $('sheet-label').hidden = !this.sheet; this.updateCoordStatus(); this.refreshRibbon(); this.updateSelectionFilters(); }
+
+        /* Task 3 - sync filter radio + default Face(Part)/Body(Assembly); selection status. */
+        updateSelectionFilters() {
+            try {
+                const dt = (K.Workspaces ? K.Workspaces.docTypeOf(this.doc) : (this.doc && this.doc.type)) || 'drawing2d';
+                if (this.selectionKind == null) this.selectionKind = (dt === 'part' ? 'face' : 'body');
+                const k = this.selectionKind || 'body';
+                document.querySelectorAll('#selection-filters input[name=selection-filter]').forEach(r => { r.checked = (r.value === k); });
+                const ref = this.partSelectedRef; const sel = document.getElementById('selection-status');
+                if (ref && sel) {
+                    let label = '';
+                    if (ref.kind === 'face') { const fp = ref.fingerprint || {}; const n = (ref.index != null ? ref.index + 1 : '?'); label = 'Face: ' + (fp.type || 'Planar') + (fp.area != null ? ', Area ' + (Math.round(fp.area * 100) / 100) : '') + ' #' + n + ((ref.id || ref.fingerprint) ? '' : ' (mesh only)'); }
+                    else if (ref.kind === 'edge') label = 'Edge #' + (ref.index != null ? ref.index + 1 : '?');
+                    else if (ref.kind === 'vertex') label = 'Vertex #' + (ref.index != null ? ref.index + 1 : '?');
+                    if (label) sel.textContent = label + '  ' + (this.doc.selection.size ? this.doc.selection.size + ' selected' : '');
+                }
+            } catch (e) {}
+        }
 
         /* Task 2 - status bar: world X,Y,Z + sketch U,V. */
         updateCoordStatus() { try {
@@ -4987,6 +5013,14 @@
             } });
         }
         showContextMenu(x, y) {
+            /* Task 3 — right-click on a model face. */
+            const ref = this.partSelectedRef;
+            if (ref && ref.kind === 'face' && (this.selectionKind === 'face' || (this.doc && this.doc.part))) {
+                const menu = document.getElementById('context-menu');
+                const items = [['part-create-sketch', 'New Sketch on this Face', 'sketch'], ['part-workplane', 'Work Plane from this Face', 'surface'], ['part-extrude', 'Extrude from this Face', 'extrude'], ['hide', 'Hide / Isolate', 'eyeoff'], ['properties', 'Properties', 'properties']];
+                menu.innerHTML = '<div class="popover-title">FACE</div>' + items.map(([a, l, i]) => `<button class="menu-item" data-action="${a}">${U.icon ? U.icon(i) : ''}${l}</button>`).join('');
+                menu.hidden = false; menu.style.left = clamp(x, 5, innerWidth - menu.offsetWidth - 5) + 'px'; menu.style.top = clamp(y, 5, innerHeight - menu.offsetHeight - 5) + 'px'; return;
+            }
             const idle = !this.tool;
             const selected = this.doc?.selected(true) || [], one = selected.length === 1 ? selected[0] : null;
             const objectItems = !one ? [] : one.type === 'DIMENSION' ? ['dimension-tolerance'] : one.type === 'ROUGHNESS' ? ['roughness-settings'] : one.type === 'POSITION' ? ['position-settings'] : [];

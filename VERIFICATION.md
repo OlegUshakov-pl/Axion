@@ -2,7 +2,7 @@
 
 Source commit: `local`
 
-**1814 checks passed; zero failed.**
+**1818 checks passed; zero failed.**
 
 | Suite | Passed | Failed |
 |---|---:|---:|
@@ -22,6 +22,7 @@ Source commit: `local`
 | dynamic-interop-results | 4 | 0 |
 | exchange-fidelity-interop-results | 4 | 0 |
 | exchange-fidelity-results | 14 | 0 |
+| face-pick-extrude-results | 4 | 0 |
 | field-quantities-browser-results | 6 | 0 |
 | field-quantities-interop-results | 8 | 0 |
 | field-quantities-results | 21 | 0 |
