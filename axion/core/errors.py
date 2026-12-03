@@ -16,3 +16,11 @@ class FormatError(AxionError):
 
 class UnsupportedSchemaError(FormatError):
     """A document uses a schema version newer than this build supports."""
+
+
+class KernelError(AxionError):
+    """The optional geometry kernel could not complete an operation."""
+
+
+class KernelUnavailable(KernelError):
+    """The optional OpenCascade kernel is not installed in this environment."""

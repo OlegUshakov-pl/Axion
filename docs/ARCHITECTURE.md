@@ -66,10 +66,14 @@ existing classic-script application; its modules live in `web/src/` and the
 generated standalone bundle is `Axion.html`. The server API is added in Phase 2
 and the frontend split in Phase 3.
 
-`axion.core` currently provides `Document`, `PartDocument`,
-`AssemblyDocument`, `DrawingDocument`, `save`, `load` and `migrate_kcad`.
-Geometry, feature rebuild and constraint solving remain in the frontend and
-the Python workers until their dedicated migration phases.
+`axion.core` provides `Document`, `PartDocument`, `AssemblyDocument`,
+`DrawingDocument`, `save`, `load`, `migrate_kcad` and the optional kernel
+wrapper with headless geometry, projection and rebuild helpers. `axion.server`
+provides the local-only JSON API (`security`, `api`, `app`) and the thin
+browser client is `web/src/api-client.js`. Feature rebuild and constraint
+solving still use the legacy Python workers and frontend code until their
+dedicated migration phases; the core wrapper degrades gracefully when the
+optional kernel is absent.
 
 Until Phase 5, compatibility aliases are marked with
 `TODO: remove after migration`.

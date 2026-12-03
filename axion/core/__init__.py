@@ -24,6 +24,8 @@ from axion.core.drawing import DrawingDocument
 from axion.core.errors import (
     AxionError,
     FormatError,
+    KernelError,
+    KernelUnavailable,
     UnsupportedSchemaError,
     ValidationError,
 )
@@ -37,6 +39,8 @@ __all__ = [
     "Document",
     "DrawingDocument",
     "FormatError",
+    "KernelError",
+    "KernelUnavailable",
     "PartDocument",
     "SUPPORTED_SCHEMA_VERSION",
     "UnsupportedSchemaError",

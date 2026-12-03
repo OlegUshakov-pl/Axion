@@ -51,6 +51,8 @@ document = load("bracket.axprt")
 
 Native documents are ZIP archives with `manifest.json` and `document.json`; extensions are `.axprt` (part), `.axasm` (assembly) and `.axdrw` (drawing). Legacy `.kcad` files (versions 1–4) are opened through `migrate_kcad()` and keep their original record for later translation. See [docs/FORMATS.md](docs/FORMATS.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Core tests run with `python3 -m pytest`.
 
+The local server also exposes a localhost-only JSON API for document create/open/save, command dispatch, geometry and rebuild; the browser client is `web/src/api-client.js`. See [docs/API.md](docs/API.md).
+
 ## Fusion-inspired interface
 
 The workspace uses a flat, system-font UI with light-gray as the default theme. Settings (file menu or `SETTINGS`) switches between light and dark; `THEME` toggles quickly, and the choice is stored locally.

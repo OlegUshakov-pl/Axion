@@ -277,9 +277,9 @@ GET    /api/health
 
 ### Phase 2 — Server API
 
-- [ ] Clean local API on top of the core.
-- [ ] Frontend can create / open / save documents through the API.
-- [ ] Simple rebuild path works (e.g. extrude).
+- [x] Clean local API on top of the core.
+- [x] Frontend can create / open / save documents through the API.
+- [x] Simple rebuild path works (e.g. extrude).
 
 ### Phase 3 — Frontend Simplification
 
