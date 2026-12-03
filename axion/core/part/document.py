@@ -1,0 +1,91 @@
+"""Part documents: feature history, sketches, parameters and cached bodies."""
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+from axion.core.document import (
+    Document,
+    check_records,
+    dict_field,
+    list_field,
+)
+from axion.core.errors import ValidationError
+
+MAX_FEATURES = 512
+MAX_SKETCHES = 64
+MAX_PARAMETERS = 256
+MAX_BODIES = 256
+MAX_WORK_FEATURES = 128
+
+
+class PartDocument(Document):
+    """A parametric part with an editable feature history."""
+
+    document_type = "part"
+    extension = ".axprt"
+
+    def __init__(
+        self,
+        name: str = "Untitled",
+        units: str = "mm",
+        metadata: Mapping | None = None,
+        uuid: str | None = None,
+        schema_version: int = 1,
+        created: str | None = None,
+        modified: str | None = None,
+        thumbnail: bytes | None = None,
+        features: list | None = None,
+        sketches: list | None = None,
+        parameters: list | None = None,
+        bodies: list | None = None,
+        work_features: list | None = None,
+        source_document: dict | None = None,
+        camera: dict | None = None,
+        legacy: dict | None = None,
+    ) -> None:
+        super().__init__(
+            name=name, units=units, metadata=metadata, uuid=uuid,
+            schema_version=schema_version, created=created, modified=modified,
+            thumbnail=thumbnail,
+        )
+        self.features = list(features or [])
+        self.sketches = list(sketches or [])
+        self.parameters = list(parameters or [])
+        self.bodies = list(bodies or [])
+        self.work_features = list(work_features or [])
+        self.source_document = source_document
+        self.camera = camera
+        self.legacy = legacy or {}
+
+    def _to_dict(self) -> dict:
+        return {
+            "features": list(self.features),
+            "sketches": list(self.sketches),
+            "parameters": list(self.parameters),
+            "bodies": list(self.bodies),
+            "workFeatures": list(self.work_features),
+            "sourceDocument": self.source_document,
+            "camera": self.camera,
+            "legacy": self.legacy,
+        }
+
+    def _from_dict(self, data: dict) -> None:
+        self.features = list_field(data, "features")
+        self.sketches = list_field(data, "sketches")
+        self.parameters = list_field(data, "parameters")
+        self.bodies = list_field(data, "bodies")
+        self.work_features = list_field(data, "workFeatures")
+        self.source_document = dict_field(data, "sourceDocument") or None
+        self.camera = dict_field(data, "camera") or None
+        self.legacy = dict_field(data, "legacy")
+
+    def _validate(self) -> None:
+        check_records(self.features, "features", ("id", "type"), MAX_FEATURES)
+        check_records(self.sketches, "sketches", ("id",), MAX_SKETCHES)
+        check_records(self.parameters, "parameters", ("name", "expression"), MAX_PARAMETERS)
+        check_records(self.bodies, "bodies", ("id",), MAX_BODIES)
+        check_records(self.work_features, "workFeatures", ("id", "type"), MAX_WORK_FEATURES)
+        if self.source_document is not None and not isinstance(self.source_document, Mapping):
+            raise ValidationError("data.sourceDocument must be an object.")
+        if self.camera is not None and not isinstance(self.camera, Mapping):
+            raise ValidationError("data.camera must be an object.")

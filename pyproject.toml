@@ -12,3 +12,7 @@ license = { text = "MIT" }
 
 [tool.setuptools.packages.find]
 include = ["axion*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/core"]
+python_files = ["test_*.py"]
