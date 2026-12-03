@@ -4,8 +4,8 @@
 
 Axion is split into a headless Python core, a local-only JSON server and a
 thin web frontend. Geometry, feature rebuild, constraint solving and file
-formats live in the core. JavaScript owns UI, viewport rendering, command
-dispatch and display of data received from the core.
+formats live in the core (see `docs/MIGRATION.md`). JavaScript owns UI,
+viewport rendering, command dispatch and display of data received from the core.
 
 The single source of truth for the migration is `AXION_MIGRATION.md`.
 

@@ -26,6 +26,7 @@ from axion.core import (
 )
 from axion.core import kernel
 from axion.core.document import Document
+from axion.core.part.rebuild import rebuild as rebuild_part
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCUMENT_TYPES = {
@@ -171,10 +172,8 @@ class DocumentStore:
             part = document
         tolerance = args.get("tolerance", 0.1)
         try:
-            return kernel.rebuild_part(part, tolerance)
-        except KernelUnavailable as error:
-            raise ApiError(503, str(error)) from error
-        except KernelError as error:
+            return rebuild_part(part, tolerance).to_dict()
+        except ValidationError as error:
             raise ApiError(422, str(error)) from error
 
     def project(self, args: dict) -> dict:
