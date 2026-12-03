@@ -2,8 +2,6 @@
 (function (root) {
     'use strict';
     const K = root.Axion = root.Axion || {};
-    // TODO: remove after migration — legacy global namespace alias.
-    root.Kestrel = root.Axion;
     const EPS = 1e-8, TAU = Math.PI * 2;
     const V = {
         add: (a, b) => [a[0] + b[0], a[1] + b[1], (a[2] || 0) + (b[2] || 0)],

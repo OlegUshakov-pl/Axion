@@ -25,10 +25,17 @@ No runtime dependencies. The application needs only a browser; the server is pur
 3. Run start.bat            (serves the app and opens http://localhost:8000)
 ```
 
-**macOS / Linux / any platform:**
+**macOS / Linux:**
 
 ```sh
+./install.sh            # one-command dev setup: venv + deps + verification
 python3 tools/serve.py --open   # or: ./start.sh
+```
+
+**Any platform, already set up:**
+
+```sh
+python3 tools/serve.py --open
 ```
 
 Open `http://localhost:8000/`. The server binds to localhost only.

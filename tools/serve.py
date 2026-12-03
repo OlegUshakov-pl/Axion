@@ -35,8 +35,7 @@ CONVERT_LOCK = threading.BoundedSemaphore(1)
 
 def converter(name: str) -> str | None:
     """Allow an explicit absolute executable path or normal PATH lookup."""
-    # TODO: remove after migration — legacy environment variable name.
-    override = os.environ.get('AXION_' + name.upper()) or os.environ.get('KESTREL_' + name.upper())
+    override = os.environ.get('AXION_' + name.upper())
     if override:
         p = Path(override).expanduser().resolve()
         return str(p) if p.is_file() and os.access(p, os.X_OK) else None

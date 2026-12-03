@@ -700,8 +700,7 @@ class StateCache:
     def __init__(self, enabled=True):
         self.enabled = enabled
         self.memory = {}
-        # TODO: remove after migration — legacy environment variable name.
-        cache = os.environ.get('AXION_PART_CACHE') or os.environ.get('KESTREL_PART_CACHE')
+        cache = os.environ.get('AXION_PART_CACHE')
         self.directory = Path(cache or str(Path(tempfile.gettempdir()) / 'axion-part-cache'))
 
     def file(self, digest):

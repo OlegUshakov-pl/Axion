@@ -31,12 +31,16 @@ The on-disk `.kcad` contract (`format: "kestrel-cad"`, versions 1–4) is **not*
 changed by this migration, so existing files keep loading in the current
 editor during the transition.
 
-## Compatibility aliases
+## Compatibility
 
-Temporary aliases are marked `TODO: remove after migration`:
+Phase 5 removed the temporary shims. The remaining intentional compatibility is
+about **on-disk data**, not API names:
 
-- JavaScript global `Kestrel` → `Axion`, instance `kestrel` → `axion`.
-- `X-Kestrel-Client` header → `X-Axion-Client`.
-- `KESTREL_*` env vars → `AXION_*`; legacy `X-Kestrel`/`KESTREL_` still read.
-- `kestrel.*` localStorage keys → `axion.*`, old values read once.
-- Legacy generated label `KESTREL_EVAL_`, `/src/` + `/styles/` server aliases.
+- Legacy `.kcad` projects (versions 1-4, `format: "kestrel-cad"`) still load;
+  `kestrel-cad` is a format identifier, not a brand.
+- Legacy generated label `KESTREL_EVAL_` is retained inside saved
+  dynamic-block data.
+- `/src/` + `/styles/` static aliases and `/` -> `/web/index.html` remain stable
+  routes on the local server.
+- `axion.*` localStorage keys are used; legacy `kestrel.*` values are not read
+  after migration.

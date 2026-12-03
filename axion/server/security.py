@@ -6,8 +6,6 @@ from pathlib import Path
 
 MAX_BYTES = 64 * 1024 * 1024
 LOCAL_HEADER = "X-Axion-Client"
-# TODO: remove after migration — legacy request header from the old server.
-LEGACY_LOCAL_HEADER = "X-Kestrel-Client"
 
 
 class RequestError(Exception):
@@ -29,8 +27,7 @@ def reject_reason(headers, port: int, post: bool = False) -> str | None:
     if origin and origin != "http://" + host:
         return "Cross-origin requests are not allowed."
     if post:
-        client = headers.get(LOCAL_HEADER) or headers.get(LEGACY_LOCAL_HEADER)
-        if client != "1":
+        if headers.get(LOCAL_HEADER) != "1":
             return "Missing local application request header."
     return None
 

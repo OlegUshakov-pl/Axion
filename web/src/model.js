@@ -36,7 +36,7 @@
         return 'drawing2d';
     }
     function validate(data, definition = false) {
-        // TODO: remove after migration — legacy .kcad format identifier is kept on purpose.
+        // Legacy on-disk identifier retained for .kcad backward compatibility.
         if (!data || typeof data !== 'object' || data.format !== 'kestrel-cad' || ![1, 2, 3, 4].includes(data.version))
             throw Error('This is not a supported Axion project (version 1, 2, 3 or 4).');
         if (data.part != null) {

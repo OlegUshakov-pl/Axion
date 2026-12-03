@@ -176,7 +176,7 @@
         const format = { ...source, binary: true, legacy: Number(source.version.slice(2)) < 1012, encoding: Number(source.version.slice(2)) >= 1021 ? 'utf-8' : 'windows-1252' };
         return concat([sentinel, ...source.groups.filter(g => g.code !== 999).map(g => encodePair(g.code, g.value, format))]);
     }
-    // TODO: remove after migration — legacy .kcad format identifier is kept on purpose.
+    // Legacy on-disk identifier retained for .kcad backward compatibility.
     function semantic(data) { return { format: 'kestrel-cad', version: 2, units: data.units, layers: data.layers, entities: data.entities, production: data.production }; }
     function validateArchive(source) {
         if (!source) return;

@@ -4,11 +4,7 @@
     const K = root.Axion, { V, M, EPS, TAU, angle, sweep, lineIntersection, segmentDistance, inside, polygonArea, faceNormal } = K.Math, G = K.Geo, U = K.UI, W = K.Workspaces, $ = id => document.getElementById(id), esc = U.escape;
     const UNIT_LABELS = { mm: 'Millimeters', cm: 'Centimeters', m: 'Meters', in: 'Inches', ft: 'Feet', unitless: 'Unitless' }, UNIT_MM = { mm: 1, cm: 10, m: 1000, in: 25.4, ft: 304.8, unitless: 1 };
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-    // TODO: remove after migration — read legacy local storage keys once.
-    const readLocal = key => {
-        const value = localStorage.getItem(key);
-        return value !== null ? value : localStorage.getItem(key.replace(/^axion\./, 'kestrel.'));
-    };
+    const readLocal = key => localStorage.getItem(key);
     /* A document is a "pure 3D project" when it has feature history, spatial
        constraints or a native body. Used only for first-start workspace choice. */
     function is3DDocument(doc) {
@@ -180,8 +176,6 @@
             this.setupWorker();
             this.log('Ready', 'L line Ă‚Â· C circle Ă‚Â· REC rectangle Ă‚Â· M move Ă‚Â· Ctrl+K commands.');
             root.axion = this;
-            // TODO: remove after migration — legacy instance alias.
-            root.kestrel = this;
             document.documentElement.dataset.ready = 'true';
         }
         bind() {

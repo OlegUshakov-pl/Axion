@@ -85,6 +85,11 @@ optional kernel wrapped from `tools/` (transitional `TODO: remove after
 migration`); the frontend keeps its own solver until it is wired to the core.
 The core degrades gracefully when the optional kernel is absent.
 
+Phase 5 removed temporary compatibility shims; `docs/MIGRATION.md` lists the
+remaining intentional on-disk legacy support. `install.sh` (POSIX) and
+`install.bat` (Windows) provide one-command developer setup, and
+`python3 tools/verify.py` is the full check.
+
 Phase 3 added a single command dispatcher, extracted `commands`, `document`,
 `document-state`, `browser`, `timeline`, `properties`, `ribbon`, `viewport`
 and `api-client` modules, removed dead code from the audit, and connected the

@@ -53,7 +53,7 @@ def _tools_on_path():
 
 
 def _tool(name: str):
-    # TODO: remove after migration — algorithms move into axion.core in Phase 4.
+    # Transitional: algorithms are moved into axion.core incrementally; see docs/ARCHITECTURE.md.
     with _tools_on_path():
         return importlib.import_module(name)
 

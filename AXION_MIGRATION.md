@@ -301,10 +301,10 @@ GET    /api/health
 
 ### Phase 5 — Cleanup & Polish
 
-- [ ] Remove all temporary compatibility shims.
-- [ ] Full test suite green.
-- [ ] Documentation complete.
-- [ ] One-command developer setup.
+- [x] Remove all temporary compatibility shims.
+- [x] Full test suite green.
+- [x] Documentation complete.
+- [x] One-command developer setup.
 
 ---
 
