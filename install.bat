@@ -152,7 +152,7 @@ rem     Only CPython 3.11-3.14 is offered for the venv that may host OpenCascade
 :try_py
 set "TRY_PY_ARGS=%~1"
 if not defined TRY_PY_ARGS (
-    python -c "import sys;sys.exit(0 if (3,11)<=sys.version_info else 1)" >nul 2>nul
+    python -c "import sys;sys.exit(0 if (3,11)<=sys.version_info<(3,15) else 1)" >nul 2>nul
     if not errorlevel 1 set "PY=python"
     exit /b 0
 )
