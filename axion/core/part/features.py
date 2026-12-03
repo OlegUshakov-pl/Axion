@@ -24,8 +24,11 @@ FEATURE_VERSION = 1
 
 def validate_feature(feature: object, index: int = 0) -> dict:
     """Validate one feature record; raise :class:`ValidationError`."""
+    if hasattr(feature, "to_dict") and not isinstance(feature, Mapping):
+        feature = feature.to_dict()
     if not isinstance(feature, Mapping):
         raise ValidationError(f"features[{index}] must be an object.")
+    feature = dict(feature)
     feature_id = feature.get("id")
     if not isinstance(feature_id, str) or not feature_id:
         raise ValidationError(f"features[{index}].id must be a non-empty string.")
