@@ -35,11 +35,11 @@
     function install(app) {
         if (!app || typeof app.run !== 'function' || app.__productivityInstalled) return !!app?.__productivityInstalled;
         const previous = app.run;
-        app.run = async function (id, ...args) {
+        K.Commands?.register(async function (id, ...args) {
             id = aliases.get(String(id).toUpperCase()) || id;
-            if (!ids.has(id)) return previous.call(this, id, ...args);
+            if (!ids.has(id)) return K.Commands ? K.Commands.next(this, id, ...args) : previous.call(this, id, ...args);
             try {return execute(this, id);} catch (error) {this.toast(error.message); return false;}
-        };
+        });
         app.__productivityInstalled = true;
         D.installed = true;
         return true;

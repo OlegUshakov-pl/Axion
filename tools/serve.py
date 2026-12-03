@@ -243,7 +243,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def native_worker(self, script):
         """Execute one allowlisted native task in a disposable, bounded subprocess."""
-        if script not in ('kernel.py', 'font_engine.py', 'part_worker.py'):
+        if script not in ('kernel.py', 'part_worker.py'):
             self.json_response(404, {'error': 'Unknown worker.'})
             return
         if self.headers.get('Transfer-Encoding') or self.headers.get('Content-Type', '').split(';')[0] != 'application/json':

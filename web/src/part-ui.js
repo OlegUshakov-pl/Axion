@@ -421,8 +421,8 @@
         });
 
         const run = proto.run;
-        proto.run = async function (id, ...args) {
-            if (!commands.some(c => c[0] === id)) return run.call(this, id, ...args);
+        K.Commands.register(async function (id, ...args) {
+            if (!commands.some(c => c[0] === id)) return K.Commands.next(this, id, ...args);
             this.cancel(false);
             if (id === 'part-new') {
                 this.doc.part = new K.PartDocument({ name: this.doc.name, origin: { origin: [0, 0, 0], visible: { planes: true, axes: true, center: true } } }).serialize();
@@ -468,6 +468,6 @@
                 return;
             }
             if (FIELDS[id]) { this.partFeaturePanel(id); return; }
-        };
+        });
     };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3093,6 +3093,64 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script><script>
+/* Axion — single command dispatcher.
+ *
+ * Every command enters through App.prototype.run. Feature UI modules register
+ * handlers with K.Commands.register(...); handlers call
+ * K.Commands.next(this, id, ...args) to delegate, and the base command switch
+ * is used when no registered handler claims a command.
+ */
+(function (root) {
+    'use strict';
+    const K = root.Axion = root.Axion || {};
+    const handlers = [];
+    const chains = new WeakMap();
+    let baseRun = null;
+
+    function invoke(app, id, args) {
+        const stack = chains.get(app) || [];
+        const index = stack.length ? stack[stack.length - 1] : 0;
+        const handler = handlers[index];
+        if (!handler) {
+            if (typeof baseRun !== 'function') throw Error('No base command handler is registered.');
+            return baseRun.call(app, id, ...args);
+        }
+        if (stack.length) stack[stack.length - 1] = index + 1;
+        else { stack.push(index + 1); chains.set(app, stack); }
+        return handler.call(app, id, ...args);
+    }
+
+    function dispatch(app, id, args) {
+        const stack = chains.get(app) || [];
+        stack.push(0);
+        chains.set(app, stack);
+        try {
+            return invoke(app, id, Array.isArray(args) ? args : []);
+        } finally {
+            stack.pop();
+            if (!stack.length) chains.delete(app);
+        }
+    }
+
+    K.Commands = {
+        install(App, fallback) {
+            baseRun = fallback;
+            App.prototype.run = function (id, ...args) { return dispatch(this, id, args); };
+            return this;
+        },
+        register(handler) {
+            if (typeof handler === 'function') handlers.push(handler);
+            return this;
+        },
+        next(app, id, ...args) {
+            return invoke(app, id, args);
+        },
+        dispatch,
+        get size() { return handlers.length; }
+    };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script><script>
 /* Read-only native material analysis and explicit, transactional result retention. */
 (function(root) {
     'use strict';
@@ -7932,7 +7990,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
             return form;
         };
         const run = proto.run;
-        proto.run = async function (id, ...args) {
+        K.Commands.register(async function (id, ...args) {
             if (id === 'part-sketch-edit') {
                 this.cancel(false);
                 const part = this.ensurePart(), picked = root.axion?.partSelectedRef;
@@ -7942,8 +8000,8 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
                 }
                 this.partSketchEditor(target); return;
             }
-            return run.call(this, id, ...args);
-        };
+            return K.Commands.next(this, id, ...args);
+        });
     };
     K.PartSketchEditor = { toWorld, toLocal, frame };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -8327,7 +8385,6 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         };
 
         /* expose pieces for reuse + tests */
-        K.PartSketchMode = { SketchMode, ORIGIN_PLANES, ORIGIN_AXES, CENTER_POINT, originFrames, explicitFrame, planeFromFace, planeCameraPose, applyPlaneCamera, setViewToPlane, partitionBrowser, SKETCH_RIBBON, COMMANDS };
     }
 
     const SQ = 50; /* origin square half-size in world units */
@@ -9359,11 +9416,11 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
             const previous=this.tool?.points.at(-1);if(previous&&(this.settings.ortho||this.settings.polar||this.shift)){const b=P.toLocal(this.doc,previous),dx=p[0]-b[0],dy=p[1]-b[1];if(this.settings.ortho||this.shift){if(Math.abs(dx)>Math.abs(dy))p[1]=b[1];else p[0]=b[0];}else{const step=this.settings.polarAngle*Math.PI/180,a=Math.round(Math.atan2(dy,dx)/step)*step,r=Math.hypot(dx,dy);p=[b[0]+Math.cos(a)*r,b[1]+Math.sin(a)*r,0];}}
             return P.toWorld(this.doc,p);
         };
-        App.prototype.run=async function(id,...args){
-            const doc=this.doc;if(!doc)return originalRun.call(this,id,...args);const p=P.ensure(doc), selected=doc.selected(true), ids=selected.map(e=>e.id), field=this.field.bind(this);
+        K.Commands.register(async function (id,...args) {
+            const doc=this.doc;if(!doc)return K.Commands.next(this, id, ...args);const p=P.ensure(doc), selected=doc.selected(true), ids=selected.map(e=>e.id), field=this.field.bind(this);
             const selectedBlock=()=>{const e=selected.find(e=>e.type==='INSERT');if(!e)throw Error('Select a block reference.');return[e,p.blocks.find(b=>b.id===e.block)];};
             if(id==='explode'&&selected.some(e=>P.CUSTOM.has(e.type))){if(!selected.every(e=>P.CUSTOM.has(e.type)))throw Error('Select only production objects for this explode operation.');P.explode(doc,ids);return;}
-            if(!definitions.some(c=>c[0]===id))return originalRun.call(this,id,...args);
+            if(!definitions.some(c=>c[0]===id))return K.Commands.next(this, id, ...args);
             this.cancel(false);
             switch(id){
             case 'block-create':this.dialog({title:'Create reusable block',html:`<p>${ids.length} selected object(s). The definition remains shared by all instances.</p><div class="form-grid">${field('name','Name','Block '+(p.blocks.length+1),'text')}${field('base','Base point XYZ','0,0,0','text')}</div>`,onSubmit:f=>{P.defineBlock(doc,f.name,ids,xyz(f.base));}});break;
@@ -9395,7 +9452,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
             case 'plot-layout':if(!p.layouts.length)throw Error('Create a layout with LAYOUT first.');this.dialog({title:'Export scaled paper layout',html:`<div class="form-grid">${select('layout','Layout',p.layouts.map((l,i)=>[i,l.name]))}${select('mode','Output',[['svg','Download SVG (physical mm)'],['preview','Open print preview']])}</div>`,onSubmit: async f=>{const l=p.layouts[Number(f.layout)],svg=P.layoutSVG(doc,l);if(f.mode==='svg'){const saved=await this.writeOut(svg,l.name+'.svg','image/svg+xml');if(!saved)return;}else {const win=window.open('','_blank');if(!win)throw Error('Allow the print-preview window.');win.document.open();win.document.write(`<!doctype html><title>${esc(l.name)}</title><style>@page{size:${l.width}mm ${l.height}mm;margin:0}body{margin:0}svg{display:block}</style>${svg}`);win.document.close();win.opener=null;win.focus();win.print();}}});break;
             case 'ucs-manager':this.dialog({title:'User coordinate system',html:`<p>Orthonormal axes define the drawing plane. Lines, paths, rectangles, circles, arcs, ellipses, polygons and coordinate input use this plane. WCS: origin 0,0,0; X 1,0,0; Y 0,1,0.</p><div class="form-grid">${field('origin','Origin XYZ',p.ucs.origin.join(','),'text')}${field('x','X axis',p.ucs.x.join(','),'text')}${field('y','Y axis',p.ucs.y.join(','),'text')}</div>`,onSubmit:f=>{const ucs={origin:xyz(f.origin),x:xyz(f.x),y:xyz(f.y)};P.frame(ucs);doc.transaction('Set UCS',()=>{p.ucs=ucs;});this.lastPoint=ucs.origin.slice();}});break;
             }
-        };
+        });
         // Constructor installs legacy aliases after command entries. Correct the linear alias.
         const init=App.prototype.init;App.prototype.init=async function(){for(const [id,,aliases]of definitions)for(const alias of aliases.split(' · '))this.aliases.set(alias,id);return init.call(this);};
     };
@@ -9425,8 +9482,8 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
     const note='<div class="dialog-note">Real curves, surfaces and topology are retained in native projects. The viewport uses a display mesh. Operations need the optional local OpenCascade engine; use the dedicated ACIS commands for planar SAT/SAB translation.</div>';
     K.installKernelUI=function(App){
         const run=App.prototype.run;
-        App.prototype.run=async function(id,...args){
-            if(!commands.some(c=>c[0]===id))return run.call(this,id,...args);
+        K.Commands.register(async function (id,...args) {
+            if(!commands.some(c=>c[0]===id))return K.Commands.next(this, id, ...args);
             this.cancel(false);const app=this,doc=this.doc,selected=doc.selected(true),field=(...a)=>this.field(...a),op=id.slice(6);
             const view=()=>{if(app.doc===doc){app.setView('iso');app.setStyle('shaded-edges');app.fit(false);}};
             const add=async(params,operation=op)=>{const rev=doc.revision;const result=await N.request(operation,[],params);if(rev!==doc.revision)throw Error('Drawing changed; retry the native operation.');doc.transaction('Native '+operation,()=>{const e=doc.add(N.body(result));doc.selection=new Set([e.id]);});view();};
@@ -9514,7 +9571,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
             if(op==='detach'){
                 native();this.dialog({title:'Convert native solid to mesh?',html:'<p>This intentionally removes the authoritative B-rep data from the selected objects. The display triangulation becomes the editable geometry. Undo restores the native body.</p>',submit:'Convert to mesh',onSubmit:()=>doc.transaction('Convert B-rep to mesh',()=>{for(const e of selected){const copy=K.clone(e);delete copy.solid;doc.replace(e.id,copy);}})});return;
             }
-        };
+        });
     };
 })(window);
 
@@ -9551,8 +9608,8 @@ K.installConstraintsUI=function(App){
   }ctx.restore();
  };
  const prior=App.prototype.run;
- App.prototype.run=async function(id,...args){
-  if(!cmds.some(c=>c[0]===id)&&!id.startsWith('gc-'))return prior.call(this,id,...args);
+ K.Commands.register(async function (id,...args) {
+  if(!cmds.some(c=>c[0]===id)&&!id.startsWith('gc-'))return K.Commands.next(this, id, ...args);
   this.cancel(false);const app=this,doc=this.doc,field=(...a)=>this.field(...a),s=C.state(doc),sel=doc.selected(true);
   if(id==='constraint-add'||id.startsWith('gc-')){
    const ents=doc.entities.filter(e=>['LINE','POLYLINE','POINT','CIRCLE','ARC'].includes(e.type));if(!ents.length)throw Error('Draw sketch geometry first.');
@@ -9580,7 +9637,7 @@ K.installConstraintsUI=function(App){
    d.transaction('Create parametric rectangle',()=>{const e=d.add({type:'POLYLINE',closed:true,points:[[0,0,0],[100,0,0],[100,60,0],[0,60,0]]});const st=C.state(d,true);st.parameters=[{name:'Width',expression:'100'},{name:'Height',expression:'Width * 0.6'}];const ref=(p,segment=0)=>({entity:e.id,point:p,segment});let k=0;const add=(type,a,b,value,target)=>st.constraints.push({id:'demo'+(++k),type,a,...(b?{b}:{}),...(value!=null?{value}:{}),...(target?{target}:{})});add('fixed',ref(0),null,null,[0,0]);add('horizontal',ref(0,0));add('vertical',ref(1,1));add('horizontal',ref(2,2));add('vertical',ref(3,3));add('distance-x',ref(0),ref(1),'Width');add('distance-y',ref(0),ref(3),'Height');});
    app.addDocument(d);app.setView('top');app.fit(false);app.toast('Change Width in Parameters; Height follows its expression.');return;
   }
- };
+ });
 };
 })(window);
 
@@ -9619,7 +9676,7 @@ K.installSpatialUI=function(App){const run=App.prototype.run,inspector=App.proto
   }});
   const select=document.querySelector('#modal [name="kind"]');function show(){const n=C.TYPES[select.value];['a','b','c'].forEach((k,i)=>document.getElementById('spatial-ref-'+k).hidden=i>=n);document.querySelector('#modal [name="value"]').closest('.form-field').hidden=!C.DIM.has(select.value);}select.addEventListener('change',show);show();
  };
- App.prototype.run=async function(id,...args){id=['DRIVEJOINT','JOINTS'].includes(String(id).toUpperCase())?'spatial-joints':commands.find(c=>c[2]===String(id).toUpperCase())?.[0]||id;if(!commands.some(c=>c[0]===id))return run.call(this,id,...args);
+ K.Commands.register(async function (id,...args) {id=['DRIVEJOINT','JOINTS'].includes(String(id).toUpperCase())?'spatial-joints':commands.find(c=>c[2]===String(id).toUpperCase())?.[0]||id;if(!commands.some(c=>c[0]===id))return K.Commands.next(this, id, ...args);
   try{const doc=this.doc,revision=doc.revision,field=(...a)=>this.field(...a),fresh=()=>{if(this.doc!==doc||doc.revision!==revision)throw Error('Drawing changed; reopen 3D editing.');};
    if(id==='spatial-example'){const d=demo();this.addDocument(d);d.selection=new Set([d.entities[1].id]);this.camera.setView('iso');this.setStyle('shaded-edges');this.selectionChanged();this.fit();return;}
    if(['spatial-add','spatial-mate','spatial-distance'].includes(id))return this.spatialDialog(id==='spatial-mate'?'plane-mate':id==='spatial-distance'?'distance':'coincident');
@@ -9645,7 +9702,7 @@ K.installSpatialUI=function(App){const run=App.prototype.run,inspector=App.proto
    if(id==='spatial-report'){const r=C.solve(doc,{apply:false});return void this.dialog({title:'Spatial degrees of freedom',wide:true,closeOnly:true,html:`<p>${esc(r.status)} · ${r.variables} free scalars · ${r.equations} equations · local rank ${r.rank} · <strong>${r.degreesOfFreedom} remaining DOF</strong></p><p>${r.redundantEquations} redundant equality components; ${r.inequalities||0} unilateral bounds. DOF counts bilateral equations; a limit stop may still allow inward travel. This numerical local diagnostic is not a proof of global satisfiability. Algebraic vector equations also contain redundant components.</p><pre style="white-space:pre-wrap">${esc(JSON.stringify(r,null,2))}</pre>`});}
    if(id==='spatial-manage'){const s=C.state(doc)||{enabled:true,constraints:[]};this.dialog({title:'Manage 3D constraints',wide:true,html:`<label><input name="enabled" type="checkbox"${s.enabled?' checked':''}>Enable the 3D solver</label><p>Check Delete to remove a relationship, or Suppress to retain it without driving geometry. Conflicting changes leave the drawing unchanged.</p><table class="report-table"><thead><tr><th>Relationship</th><th>Expression</th><th>Suppress</th><th>Delete</th></tr></thead><tbody>${s.constraints.map((c,i)=>`<tr><td>${esc(c.type)}<small> ${esc(c.id)}</small></td><td>${C.DIM.has(c.type)?`<input name="value${i}" value="${esc(c.value??0)}">`:'—'}</td><td><input name="suppress${i}" type="checkbox"${c.suppressed?' checked':''}></td><td><input name="delete${i}" type="checkbox"></td></tr>`).join('')}</tbody></table>`,onSubmit:f=>{fresh();doc.transaction('Edit 3D constraints',()=>{const dest=C.state(doc,true);dest.enabled=!!f.enabled;dest.constraints=dest.constraints.filter((c,i)=>{c.suppressed=!!f['suppress'+i];if(C.DIM.has(c.type))c.value=f['value'+i];return !f['delete'+i];});});this.selectionChanged();}});return;}
   }catch(e){this.fail(e);}
- };
+ });
  App.prototype.refreshInspector=function(...args){const out=inspector.apply(this,args),s=C.state(this.doc);if(s&&this.doc.selected().some(e=>s.constraints.some(c=>[c.a,c.b,c.c].some(r=>r?.entity===e.id)))){const panel=document.getElementById('inspector'),div=document.createElement('div');div.className='property-hint';div.textContent='Spatial constraints: '+(this.doc.spatialReport?.status||'saved equations')+'. Assembly → 3D degrees of freedom reports the current system.';panel.append(div);}return out;};
 };
 })(window);
@@ -9718,8 +9775,8 @@ K.installDynamicUI=function(App){
    catch(error){this.fail(error);this.refreshInspector();}
   });document.getElementById('inspector').append(section);
  };
- App.prototype.run=async function(id,...args){
-  if(!commands.some(c=>c[0]===id))return originalRun.call(this,id,...args);
+ K.Commands.register(async function (id,...args) {
+  if(!commands.some(c=>c[0]===id))return K.Commands.next(this, id, ...args);
   const doc=this.doc,app=this,field=(...args)=>app.field(...args);
   try{
    if(id==='dynamic-demo'){app.addDocument(demo());app.setView('top');app.setRibbon('Blocks');app.fit(false);return;}
@@ -9772,7 +9829,7 @@ K.installDynamicUI=function(App){
     const definition=K.clone(b.dynamic);definition.actions.push(a);D.setDefinition(doc,b.id,definition);
    }});
   }catch(error){this.fail(error);}
- };
+ });
  const oldIO=App.prototype.io;
  App.prototype.io=function(operation,...args){if(operation==='write-dxf'&&this.doc.production.blocks.some(b=>b.dynamic))this.log('DXF','Dynamic blocks are exported as evaluated static variants. Save .kcad to retain parameters and actions.');return oldIO.call(this,operation,...args);};
 };
@@ -9793,12 +9850,12 @@ K.installDynamicUI=function(App){
   App.prototype.textDialog=function(entity=null){const doc=this.doc,current=entity?.textStyle||doc.production.currentTextStyle||'STANDARD',s=F.style(doc,current),initial=F.properties(entity||{textStyle:current},doc);
    this.dialog({title:entity?'Edit text':'Create text',wide:true,html:`<p>Font files stay local. Use FONTLOAD to supply a referenced SHX/SHP or outline font. Missing resources are listed by FONTREPORT.</p><div class="form-grid"><div class="form-field full"><label>Text content</label><textarea id="field-text" name="text" required maxlength="10000">${esc(entity?.text||'New annotation')}</textarea></div>${select('textStyle','Text style',F.styles(doc).map(s=>[s.name,s.name+(s.font?' — '+s.font:' — browser default')]),current)}${this.field('height','Text height ('+doc.units+')',entity?.height||s.height||this.defaults.textHeight,'number','min="0.000001"')}${this.field('rotation','Rotation (degrees)',(entity?.rotation||0)*180/Math.PI)}${select('align','Alignment',['left','center','right'].map(v=>[v,v]),entity?.align||'left')}${this.field('widthFactor','Width factor',initial.widthFactor,'number','min="0.001" max="1000"')}${this.field('oblique','Oblique angle (degrees)',initial.oblique,'number','min="-85" max="85"')}${this.field('lineSpacing','Line spacing (heights)',initial.lineSpacing,'number','min="0.1" max="10"')}${flags(initial)}</div><p>Changing the style keeps explicit character overrides. Apply text style clears those overrides.</p>`,submit:entity?'Apply text':'Place text',onSubmit:f=>{const props={text:f.text,textStyle:f.textStyle,height:Number(f.height),rotation:Number(f.rotation)*Math.PI/180,align:f.align,widthFactor:Number(f.widthFactor),oblique:Number(f.oblique),lineSpacing:Number(f.lineSpacing),backwards:!!f.backwards,upsideDown:!!f.upsideDown,vertical:!!f.vertical};if(!(props.height>0))throw Error('Text height must be positive.');F.validate({entities:[props]});if(entity){if(!doc.editable(doc.byId.get(entity.id)))throw Error('Text is no longer editable.');doc.transaction('Edit text',()=>{const out={...doc.byId.get(entity.id),...props};delete out.direction;doc.replace(entity.id,out);});}else{this.defaults.textHeight=props.height;this.startTool('text',props);}}});
   };
-  App.prototype.run=async function(id,...args){if(!commands.some(c=>c[0]===id))return run.call(this,id,...args);try{const doc=this.doc,current=doc.production.currentTextStyle||'STANDARD';
+  K.Commands.register(async function (id,...args) {if(!commands.some(c=>c[0]===id))return K.Commands.next(this, id, ...args);try{const doc=this.doc,current=doc.production.currentTextStyle||'STANDARD';
    if(id==='font-load'){const input=document.createElement('input');input.type='file';input.accept='.shx,.shp,.ttf,.otf,.woff,.woff2';input.multiple=true;input.id='font-file-input';input.hidden=true;document.getElementById(input.id)?.remove();document.body.append(input);input.onchange=async()=>{try{for(const file of input.files){if(file.size>F.limits.bytes)throw Error('Font exceeds 16 MiB.');const font=await F.load(file.name,await file.arrayBuffer());this.log('Font',file.name+' loaded: '+font.format);this.toast(file.name+' loaded');}this.run('font-report');}catch(e){this.fail(e);}finally{input.remove();}};input.click();return;}
    if(id==='font-report'){const warnings=F.report(doc),fonts=[...F.registry].map(([name,f])=>`<tr><td>${esc(name)}</td><td>${esc(f.format)}</td><td>${f.glyphs?.size||'browser'}</td></tr>`).join('');return void this.dialog({title:'Font dependencies',wide:true,closeOnly:true,html:`<p>${warnings.length?warnings.map(esc).join('<br>'):'No unresolved font dependency in visible model-space text.'}</p><table style="width:100%"><tr><th>Local resource</th><th>Format</th><th>Glyphs</th></tr>${fonts}</table><p>Resources last for this tab/session. Native projects preserve style references, not font files. SVG stroke glyphs are self-contained; outline SVG requires the same fonts on the viewing device. Big Font SHX is not implemented. Rich MTEXT has its own composition report and documented limits.</p>`});}
    if(id==='text-style-apply'){const ids=doc.selected(true).filter(e=>['TEXT','MTEXT'].includes(e.type)).map(e=>e.id);if(!ids.length)throw Error('Select editable text objects.');return void this.dialog({title:'Apply text style',html:select('style','Style',F.styles(doc).map(s=>[s.name,s.name]),current)+'<p>Clear per-entity width, slant and writing flags. Existing text height is retained unless the style specifies a fixed height.</p>',onSubmit:f=>{const s=F.style(doc,f.style);doc.transaction('Apply text style',()=>{for(const id of ids){const e=doc.byId.get(id);if(!e||!doc.editable(e))throw Error('Selected text is no longer editable.');e.textStyle=s.name;for(const k of ['font','widthFactor','oblique','backwards','upsideDown','vertical'])delete e[k];if(s.height)e.height=s.height;}});}});}
    return void this.dialog({title:'Text styles',wide:true,html:`<p>Manage local drawing styles. Font is a filename, not a network URL. STYLE references survive native save and supported DXF exchange.</p><div class="form-grid">${select('current','Current style',F.styles(doc).map(s=>[s.name,s.name]),current)}${this.field('name','Create / update style name',current,'text')}${this.field('font','Font filename',F.style(doc,current).font||'','text')}${this.field('height','Fixed height (0 = per text)',F.style(doc,current).height||0,'number','min="0"')}${this.field('width','Default width',F.style(doc,current).width||1,'number','min="0.001"')}${this.field('oblique','Default oblique angle',F.style(doc,current).oblique||0,'number','min="-85" max="85"')}${flags(F.style(doc,current))}<label class="form-check"><input type="checkbox" name="makeCurrent" checked>Make edited style current</label></div><details><summary>Advanced table editor</summary><label><input type="checkbox" name="advanced">Apply the JSON table instead of form values</label><textarea name="definitions" rows="14" style="width:100%;font-family:monospace">${esc(JSON.stringify(F.styles(doc),null,2))}</textarea></details>`,onSubmit:f=>{let list;if(f.advanced)list=JSON.parse(f.definitions);else{const s={name:P.name(f.name),font:f.font.trim(),height:Number(f.height),width:Number(f.width),oblique:Number(f.oblique),backwards:!!f.backwards,upsideDown:!!f.upsideDown,vertical:!!f.vertical};list=K.clone(F.styles(doc));const i=list.findIndex(x=>x.name.toLowerCase()===s.name.toLowerCase());if(i<0)list.push(s);else list[i]=s;}setStyles(doc,list,!f.advanced&&f.makeCurrent?P.name(f.name):f.current);}});
-  }catch(e){this.fail(e);}};
+  }catch(e){this.fail(e);}});
  };
 })(window);
 
@@ -9825,12 +9882,12 @@ K.installMTextUI=function(App){const run=App.prototype.run,textDialog=App.protot
   let timer;document.getElementById('modal').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(preview,100);},{signal:previewAbort.signal});preview();
  };
  function read(f,e){const out={type:'MTEXT',text:f.text||'',height:Number(f.height),width:Number(f.width),attachment:Number(f.attachment),spacingFactor:Number(f.spacingFactor),spacingStyle:Number(f.spacingStyle),textStyle:f.textStyle,textDirection:f.textDirection,rotation:Number(f.rotation)*Math.PI/180};const n=Number(f.columnCount);if(!Number.isInteger(n)||n<1||n>32)throw Error('Choose 1–32 columns.');out.columns=n>1?{count:n,width:out.width,gutter:Number(f.columnGutter),height:Number(f.columnHeight),autoHeight:Number(f.columnHeight)===0,reverse:!!f.reverse}:undefined;out.background=f.background?{color:f.backgroundColor,padding:.2}:undefined;if(e&&Number(f.rotation)*Math.PI/180===(e.rotation||0)){out.direction=e.direction;out.normal=e.normal;out.textAxisX=e.textAxisX;out.textAxisY=e.textAxisY;}else{out.direction=undefined;out.textAxisX=undefined;out.textAxisY=undefined;}return out;}
- App.prototype.run=async function(id,...args){id=commands.find(c=>c[2]===String(id).toUpperCase())?.[0]||id;if(id==='explode'&&this.doc.selected(true).some(e=>e.type==='MTEXT')){if(!this.doc.selected(true).every(e=>e.type==='MTEXT')){this.fail(Error('Explode rich text separately from other objects.'));return;}id='mtext-explode';}if(!commands.some(c=>c[0]===id))return run.call(this,id,...args);try{const doc=this.doc,selected=doc.selected(true).filter(e=>e.type==='MTEXT');
+ K.Commands.register(async function (id,...args) {id=commands.find(c=>c[2]===String(id).toUpperCase())?.[0]||id;if(id==='explode'&&this.doc.selected(true).some(e=>e.type==='MTEXT')){if(!this.doc.selected(true).every(e=>e.type==='MTEXT')){this.fail(Error('Explode rich text separately from other objects.'));return;}id='mtext-explode';}if(!commands.some(c=>c[0]===id))return K.Commands.next(this, id, ...args);try{const doc=this.doc,selected=doc.selected(true).filter(e=>e.type==='MTEXT');
   if(id==='mtext')return this.mtextDialog();if(id==='mtext-edit'){if(selected.length!==1)throw Error('Select one editable MTEXT.');return this.mtextDialog(selected[0]);}
   if(id==='mtext-explode'){if(!selected.length)throw Error('Select rich MTEXT.');T.explode(doc,selected.map(e=>e.id));this.selectionChanged();return;}
   if(id==='mtext-report'){if(!selected.length)throw Error('Select rich MTEXT.');return void this.dialog({title:'MTEXT composition',closeOnly:true,wide:true,html:selected.map(e=>{const c=T.compose(e,doc);return `<h3>${esc(e.id)}</h3><p>${c.allLines.length} lines; ${c.runs.length} shaped runs; ${c.width.toFixed(3)} × ${c.height.toFixed(3)} ${esc(doc.units)}</p><p>${c.warnings.map(esc).join('<br>')||'No parser/layout warnings.'}</p>`;}).join('')});}
   if(id==='mtext-demo'){await run.call(this,'new');const d=this.doc;d.transaction('Rich annotation example',()=>{const e=d.add('MTEXT',{position:[0,0,0],height:5,width:140,text:'{\\H1.5x;FABRICATION NOTES}\\P{\\C3;01}  Deburr all edges.\\P{\\C1;\\LCRITICAL\\l}: hole tolerance ±0.05\\PPlate thickness \\S3/8; in\\PUnicode: Zażółć gęślą jaźń — שלום 123 — مرحبا\\P\\pxqc;Centered paragraph\\P\\pxqj;Justified notes wrap into a defined drawing width while retaining the original formatting controls.',attachment:1,background:{color:'#ffffff',padding:.3},color:'#172b3a'});d.selection=new Set([e.id]);});this.selectionChanged();this.fit();}
- }catch(error){this.fail(error);}};
+ }catch(error){this.fail(error);}});
 };
 })(window);
 
@@ -9897,8 +9954,8 @@ K.installMTextUI=function(App){const run=App.prototype.run,textDialog=App.protot
             for (const message of output.report.warnings) this.log('Fidelity', message);
             this.toast(saved.fallback ? 'Edited DXF downloaded (browser download used).' : output.report.unchanged ? 'Original DXF restored.' : 'Edited DXF saved with remaining source records retained.');
         };
-        App.prototype.run = async function (id, ...args) {
-            if (!commands.some(c => c[0] === id)) return run.call(this, id, ...args);
+        K.Commands.register(async function (id, ...args) {
+            if (!commands.some(c => c[0] === id)) return K.Commands.next(this, id, ...args);
             try {
                 if (id === 'source-preserved') { if (!this.doc.sourceDocument) throw Error('No original source is attached to this drawing. Use DXFEXPORT.'); return await this.exportDXF(); }
                 if (id === 'source-original') {
@@ -9921,7 +9978,7 @@ K.installMTextUI=function(App){const run=App.prototype.run,textDialog=App.protot
                 }
                 this.compatibilityExport(binary);
             } catch (error) { this.fail(error); }
-        };
+        });
     };
 })(window);
 
@@ -9964,11 +10021,11 @@ K.installMTextUI=function(App){const run=App.prototype.run,textDialog=App.protot
     function install(app) {
         if (!app || typeof app.run !== 'function' || app.__productivityInstalled) return !!app?.__productivityInstalled;
         const previous = app.run;
-        app.run = async function (id, ...args) {
+        K.Commands?.register(async function (id, ...args) {
             id = aliases.get(String(id).toUpperCase()) || id;
-            if (!ids.has(id)) return previous.call(this, id, ...args);
+            if (!ids.has(id)) return K.Commands ? K.Commands.next(this, id, ...args) : previous.call(this, id, ...args);
             try {return execute(this, id);} catch (error) {this.toast(error.message); return false;}
-        };
+        });
         app.__productivityInstalled = true;
         D.installed = true;
         return true;
@@ -10046,8 +10103,8 @@ K.installMTextUI=function(App){const run=App.prototype.run,textDialog=App.protot
     }
     K.installAcisUI = function(App) {
         const run = App.prototype.run;
-        App.prototype.run = async function(id, ...args) {
-            if (!commands.some(c => c[0] === id)) return run.call(this, id, ...args);
+        K.Commands.register(async function (id, ...args) {
+            if (!commands.some(c => c[0] === id)) return K.Commands.next(this, id, ...args);
             this.cancel(false);
             const app = this, doc = this.doc, revision = doc.revision;
             const current = () => { if (app.doc !== doc || doc.revision !== revision) throw Error('Drawing changed; reopen the ACIS dialog.'); };
@@ -10093,7 +10150,7 @@ K.installMTextUI=function(App){const run=App.prototype.run,textDialog=App.protot
                     app.download(N.decode(result.data), app.filename(result.format), result.format === 'sat' ? 'text/plain' : result.format === 'dxf' ? 'application/dxf' : 'application/octet-stream');
                     app.log('ACIS', `${result.bodies} native bodies exported as ${result.format.toUpperCase()}; planar B-rep geometry only.`);
                 }});
-        };
+        });
     };
 })(window);
 
@@ -10107,9 +10164,9 @@ K.installMTextUI=function(App){const run=App.prototype.run,textDialog=App.protot
     U.groups.Solids.push({name:'Material checks',columns:[commands.map(c=>c[0])]});
     K.installNativeAnalysisUI=function(App) {
         const run=App.prototype.run;
-        App.prototype.run=async function(id,...args) {
+        K.Commands.register(async function (id,...args) {
             const alias=commands.find(c=>c[2]===String(id).toUpperCase());if(alias)id=alias[0];
-            if(!commands.some(c=>c[0]===id))return run.call(this,id,...args);
+            if(!commands.some(c=>c[0]===id))return K.Commands.next(this, id, ...args);
             this.cancel(false);
             const app=this,doc=this.doc,revision=doc.revision;
             const entities=doc.selection.size?doc.selected():doc.entities.filter(e=>e.solid&&doc.visible(e));
@@ -10165,7 +10222,7 @@ K.installMTextUI=function(App){const run=App.prototype.run,textDialog=App.protot
                     };
                 },onSubmit:()=>{current();if(!session||!result)throw Error('Run Analyze before retaining results.');A.retain(session,result);app.selectionChanged();app.invalidate();}
             });
-        };
+        });
     };
 })(window);
 
@@ -10178,7 +10235,7 @@ const commands=[['native-edges','Extract editable edges','XEDGES','copy'],['nati
 for(const [id,label,alias,icon]of commands)U.commands.push({id,label,alias,icon,description:label+' — native geometry, not display polylines'});
 U.groups.Solids.push({name:'Drafting from solids',columns:[commands.map(c=>c[0])]});
 K.installNativeCurvesUI=function(App){const run=App.prototype.run;
- App.prototype.run=async function(id,...args){id=commands.find(c=>c[2]===String(id).toUpperCase())?.[0]||id;if(!commands.some(c=>c[0]===id))return run.call(this,id,...args);
+ K.Commands.register(async function (id,...args) {id=commands.find(c=>c[2]===String(id).toUpperCase())?.[0]||id;if(!commands.some(c=>c[0]===id))return K.Commands.next(this, id, ...args);
   try{
    this.cancel(false);const doc=this.doc,entities=doc.selected(false),revision=doc.revision,section=id==='native-section-curves',field=(...a)=>this.field(...a);
    C.prepare(doc,entities);const defaults='<p>Sources are retained unchanged. New independent LINE, ARC, CIRCLE, ELLIPSE and rational SPLINE geometry uses the current layer. Unsupported carriers reject instead of silently approximating.</p>';
@@ -10193,7 +10250,7 @@ K.installNativeCurvesUI=function(App){const run=App.prototype.run;
     const added=C.retain(session,result);this.selectionChanged();this.toast(added.length?`${added.length} editable curves; ${result.degenerateEdges} degenerate edges omitted.`:'The section produced no curve edges.');
    }});
   }catch(error){this.fail(error);}
- };
+ });
 };
 })(window);
 
@@ -10242,7 +10299,7 @@ K.installFieldsUI=function(App){const run=App.prototype.run;
             for(const [name,value]of Object.entries(values)){const el=body.querySelector('[name="'+name+'"]');if(!el||value===undefined)continue;if(el.type==='checkbox')el.checked=value;else el.value=String(value);}}
         body.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(update,120);});body.addEventListener('change',event=>{if(event.target.name==='binding')loadBinding(host.fieldBindings.find(b=>b.target===event.target.value));if(event.target.name==='kind'){const template=body.querySelector('[name=template]');if(event.target.value==='formula'&&template.value==='{{Value}}')template.value='{{Result}}';else if(event.target.value!=='formula'&&template.value==='{{Result}}')template.value='{{Value}}';}update();});update();
     };
-    App.prototype.run=async function(id,...args){id=commands.find(c=>c[2]===String(id).toUpperCase())?.[0]||id;if(id==='FIELDEDIT')id='field';if(!commands.some(c=>c[0]===id))return run.call(this,id,...args);
+    K.Commands.register(async function (id,...args) {id=commands.find(c=>c[2]===String(id).toUpperCase())?.[0]||id;if(id==='FIELDEDIT')id='field';if(!commands.some(c=>c[0]===id))return K.Commands.next(this, id, ...args);
         try{const app=this,doc=this.doc,rev=doc.revision,selected=doc.selected(true),ids=selected.map(e=>e.id),field=this.field.bind(this),guard=()=>{if(app.doc!==doc||doc.revision!==rev)throw Error('Drawing changed; reopen the field dialog.');};
             if(id==='field'){this.cancel(false);return this.fieldDialog();}
             if(id==='field-update'){doc.transaction('Update annotation fields',()=>{});this.selectionChanged();const report=doc.fieldReport||[];this.toast(report.length+' fields evaluated; '+report.filter(r=>!r.ok).length+' unresolved.');return;}
@@ -10251,7 +10308,7 @@ K.installFieldsUI=function(App){const run=App.prototype.run;
             if(id==='drawing-properties'){const rows=F.propertyRows(doc),names=['Title','Subject','Author','Keywords','Comments'];return void this.dialog({title:'Drawing properties',wide:true,html:'<div class="form-grid">'+field('name','Drawing name',doc.name,'text')+names.map(n=>field(n,n,rows.find(p=>p.name===n)?.value||'','text')).join('')+'</div>'+json('custom','Additional typed properties: name and value',rows.filter(p=>!names.includes(p.name)))+'<p>These properties are native drawing metadata, not filesystem metadata. Linked annotation fields update in the same undoable transaction.</p>',onSubmit:v=>{guard();F.setProperties(doc,[...names.map(name=>({name,value:v[name]})),...JSON.parse(v.custom)],v.name);this.selectionChanged();}});}
             if(id==='field-table'){if(!ids.length)throw Error('Select the source objects for a linked table.');const native=selected.every(e=>e.solid?.solidCount>0),cols=[{label:'Type',property:'type'},{label:'Layer',property:'layer'},...(native?[{label:'Volume ('+doc.units+'³)',property:'volume'},{label:'Surface area ('+doc.units+'²)',property:'surfaceArea'}]:[{label:'Length ('+doc.units+')',property:'length'},{label:'Area ('+doc.units+'²)',property:'area'}]).map(c=>({...c,...(doc.units==='unitless'?{}:{units:doc.units})}))];return void this.dialog({title:'Linked data table',wide:true,html:`<p>${ids.length} fixed source identities. Changes update each linked cell. Missing or incompatible properties show ####. New drawing objects are not automatically appended; table rows remain stable.</p><div class="form-grid">${field('position','Insertion XYZ (current UCS)','0,0,0','text')}${field('precision','Decimal places',2,'number','min="0" max="12" step="1"')}</div>`+json('columns','Columns: label, property, optional units or attribute tag',cols)+'<p>Edit cell formulas with FIELD. Convert selected table fields to ordinary editable text with FIELDREMOVE. Standard DXF contains evaluated table graphics.</p>',onSubmit:v=>{guard();F.linkedTable(doc,ids,P.toWorld(doc,xyz(v.position)),{columns:JSON.parse(v.columns),precision:Number(v.precision)});this.selectionChanged();}});}
         }catch(error){this.fail(error);}
-    };
+    });
 };
 })(window);
 
@@ -10265,7 +10322,7 @@ U.groups.Text.push({name:'Text search',large:['find-text'],columns:[]});
 K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.prototype.dialog,keyDown=App.prototype.keyDown;
  App.prototype.keyDown=function(event){if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='f'&&!document.getElementById('modal').open&&!document.getElementById('command-palette').open&&!event.target.matches('input,textarea,select,[contenteditable=true]')){event.preventDefault();this.run('find-text');return;}return keyDown.call(this,event);};
  App.prototype.dialog=function(...args){this._searchAbort?.abort();return dialog.apply(this,args);};
- App.prototype.run=async function(id,...args){if(['FIND','REPLACE','FINDTEXT'].includes(String(id).toUpperCase()))id='find-text';if(id!=='find-text')return run.call(this,id,...args);try{this.cancel(false);this.textSearchDialog();}catch(error){this.fail(error);}};
+ K.Commands.register(async function (id,...args) {if(['FIND','REPLACE','FINDTEXT'].includes(String(id).toUpperCase()))id='find-text';if(id!=='find-text')return K.Commands.next(this, id, ...args);try{this.cancel(false);this.textSearchDialog();}catch(error){this.fail(error);}});
  App.prototype.textSearchDialog=function(){const doc=this.doc,originalSelection=new Set(doc.selection),previous=this._textSearchSettings||{};let plan=null,current=0,page=0;
   this.dialog({title:'Find and replace annotation text',wide:true,closeOnly:true,submit:'Close',html:`<p>Search text, MTEXT, dimension overrides, leaders, table cells and top-level attributes. Matching is literal and Unicode-aware. MTEXT style controls are preserved; linked fields and locked objects are read-only.</p><div class="form-grid">${this.field('find','Find text',previous.find||'','text')}${this.field('replacement','Replace with',previous.replacement||'','text')}<label class="form-check"><input type="checkbox" name="caseSensitive"${previous.caseSensitive?' checked':''}>Match case</label><label class="form-check"><input type="checkbox" name="wholeWord"${previous.wholeWord?' checked':''}>Whole words</label><label class="form-check"><input type="checkbox" name="selectionOnly"${previous.selectionOnly?' checked':''}>Original selection only (${originalSelection.size})</label><label class="form-check"><input type="checkbox" name="includeHidden"${previous.includeHidden?' checked':''}>Include hidden objects (read-only)</label><label class="form-check"><input type="checkbox" name="includeLocked"${previous.includeLocked===false?'':' checked'}>Include locked layers (read-only)</label><div class="form-field"><label>Annotation type</label><select name="type"><option value="all">All annotation types</option>${['TEXT','MTEXT','LEADER','DIMENSION','TABLE','INSERT'].map(t=>`<option value="${t}"${previous.type===t?' selected':''}>${t}</option>`).join('')}</select></div></div><div class="modal-inline-actions"><button class="button primary" type="button" id="text-search">Find all</button><button class="button secondary" type="button" id="search-previous" disabled>Previous</button><button class="button secondary" type="button" id="search-next" disabled>Next / zoom</button><button class="button secondary" type="button" id="replace-current" disabled>Replace current</button><button class="button secondary" type="button" id="replace-all" disabled>Replace all editable</button><button class="button secondary" type="button" id="select-search-results" disabled>Select results</button></div><p role="status" id="search-status" style="margin-top:16px">Enter text and choose Find all.</p><div id="search-results"></div><div class="modal-inline-actions"><button type="button" class="button secondary" id="search-page-back" disabled>Previous 100</button><button type="button" class="button secondary" id="search-page-next" disabled>Next 100</button></div>`});
   const host=document.getElementById('modal-body'),controller=new AbortController();this._searchAbort=controller;
@@ -10711,8 +10768,8 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         });
 
         const run = proto.run;
-        proto.run = async function (id, ...args) {
-            if (!commands.some(c => c[0] === id)) return run.call(this, id, ...args);
+        K.Commands.register(async function (id, ...args) {
+            if (!commands.some(c => c[0] === id)) return K.Commands.next(this, id, ...args);
             this.cancel(false);
             if (id === 'part-new') {
                 this.doc.part = new K.PartDocument({ name: this.doc.name, origin: { origin: [0, 0, 0], visible: { planes: true, axes: true, center: true } } }).serialize();
@@ -10758,7 +10815,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 return;
             }
             if (FIELDS[id]) { this.partFeaturePanel(id); return; }
-        };
+        });
     };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -10995,6 +11052,195 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
 
 </script>
 <script>
+/* Axion — shared document state store.
+ *
+ * Browser tree, Timeline, Properties and status read from one snapshot instead
+ * of reaching into ad-hoc app fields. `syncLocal` always reflects the live
+ * document; `syncCore` additionally reads back document state from the Python
+ * core through the local API when it is available.
+ */
+(function (root) {
+    'use strict';
+    const K = root.Axion = root.Axion || {};
+
+    const listeners = new Set();
+
+    function snapshot(doc) {
+        if (!doc) return null;
+        const part = doc.part && Array.isArray(doc.part.features) ? doc.part : null;
+        const production = doc.production || null;
+        const spatial = production && production.spatial ? production.spatial : null;
+        return {
+            uuid: doc.id || null,
+            name: doc.name || 'Untitled',
+            type: doc.type || 'drawing2d',
+            units: doc.units || 'mm',
+            schemaVersion: 1,
+            revision: doc.revision || 0,
+            entityCount: Array.isArray(doc.entities) ? doc.entities.length : 0,
+            layerCount: Array.isArray(doc.layers) ? doc.layers.length : 0,
+            selectedCount: doc.selection ? doc.selection.size : 0,
+            bodyCount: Array.isArray(doc.entities)
+                ? doc.entities.filter(entity => entity && entity.solid).length : 0,
+            featureCount: part ? part.features.length : 0,
+            constraintCount: spatial && Array.isArray(spatial.constraints) ? spatial.constraints.length : 0,
+            part: !!part,
+        };
+    }
+
+    const DocumentState = {
+        snapshot: null,
+        core: null,
+        listeners,
+        subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+        set(next) {
+            this.snapshot = next;
+            for (const fn of listeners) { try { fn(next); } catch { } }
+            return next;
+        },
+        syncLocal(doc) { return this.set(snapshot(doc)); },
+        async syncCore(app) {
+            const local = this.syncLocal(app && app.doc);
+            const api = K.Api;
+            if (api && typeof api.available === 'function') {
+                try {
+                    if (await api.available()) {
+                        const info = await api.command('document.info').catch(() => null);
+                        const geometry = await api.geometry().catch(() => null);
+                        if (info) {
+                            const enriched = {
+                                ...local,
+                                core: info,
+                                bodyCount: geometry && typeof geometry.bodyCount === 'number'
+                                    ? geometry.bodyCount : local.bodyCount
+                            };
+                            this.core = info;
+                            return this.set(enriched);
+                        }
+                    }
+                } catch { }
+            }
+            return local;
+        }
+    };
+
+    K.DocumentState = DocumentState;
+    K.documentSnapshot = snapshot;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script><script>
+/* Axion — document lifecycle helpers backed by K.DocumentState. */
+(function (root) {
+    'use strict';
+    const K = root.Axion = root.Axion || {};
+    K.Document = {
+        snapshot(doc) { return K.DocumentState ? K.DocumentState.syncLocal(doc) : null; },
+        subscribe(fn) { return K.DocumentState ? K.DocumentState.subscribe(fn) : (() => { }); },
+        current() { return K.DocumentState ? K.DocumentState.snapshot : null; }
+    };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script><script>
+/* Axion — Browser tree module. Renders real document state from K.DocumentState. */
+(function (root) {
+    'use strict';
+    const K = root.Axion = root.Axion || {};
+    K.Browser = {
+        render(app, query = '') { return app.renderBrowserTree(query); },
+        refresh(app, query = '') { app.refreshExplorer(); return app.renderBrowserTree(query); }
+    };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script><script>
+/* Axion — operation history Timeline driven by real document state. */
+(function (root) {
+    'use strict';
+    const K = root.Axion = root.Axion || {};
+    const esc = value => K.UI.escape(value);
+
+    function timelineIcon(label) {
+        const l = String(label || '').toLowerCase();
+        if (l.includes('native') || l.includes('solid')) return 'solid';
+        if (l.includes('extrude')) return 'extrude';
+        if (l.includes('fillet')) return 'fillet';
+        if (l.includes('chamfer')) return 'chamfer';
+        if (l.includes('erase') || l.includes('delete')) return 'erase';
+        if (l.includes('copy') || l.includes('array')) return 'copy';
+        if (l.includes('move')) return 'move';
+        if (l.includes('rotate')) return 'rotate';
+        if (l.includes('dimension')) return 'dimension';
+        if (l.includes('text')) return 'text';
+        if (l.includes('layer')) return 'layers';
+        if (l.includes('hatch')) return 'hatch';
+        if (l.includes('sketch') || l.includes('line')) return 'sketch';
+        return 'history';
+    }
+
+    function timelineDiff(before, after) {
+        const previous = new Map(before.entities.map(e => [e.id, JSON.stringify(e)]));
+        return after.entities.filter(e => previous.get(e.id) !== JSON.stringify(e)).map(e => e.id);
+    }
+
+    function render(app) {
+        const doc = app.doc;
+        const container = document.getElementById('timeline-items');
+        if (!doc || !container) return;
+        const state = K.DocumentState ? K.DocumentState.syncLocal(doc) : null;
+        const entries = [
+            { label: 'Document', kind: 'start', i: -1 },
+            ...doc.undoStack.map((item, i) => ({ label: item.label, kind: 'done', i })),
+            ...doc.redoStack.slice().reverse().map((item, j) => ({ label: item.label, kind: 'undone', i: doc.undoStack.length + j }))
+        ];
+        container.innerHTML = entries.map((entry, index) =>
+            `${index ? '<span class="timeline-connector"></span>' : ''}` +
+            `<button class="timeline-item ${entry.kind} ${app.timelineIndex === index ? 'selected' : ''}" ` +
+            `data-timeline="${index}" data-label="${esc(entry.label)}" title="${esc(entry.label)}">` +
+            `${K.UI.icon(timelineIcon(entry.label))}<span>${esc(entry.label)}</span></button>`
+        ).join('');
+        const hint = document.getElementById('timeline-hint');
+        if (hint) hint.textContent = app.timelineIndex != null
+            ? 'Operation selected · double-click for details'
+            : 'Click an operation · double-click for details';
+        return state;
+    }
+
+    K.Timeline = { render, timelineIcon, timelineDiff };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script><script>
+/* Axion — Properties panel module. */
+(function (root) {
+    'use strict';
+    const K = root.Axion = root.Axion || {};
+    K.Properties = {
+        refresh(app) { return app.refreshInspector(); }
+    };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script><script>
+/* Axion — contextual ribbon module. */
+(function (root) {
+    'use strict';
+    const K = root.Axion = root.Axion || {};
+    K.Ribbon = {
+        refresh(app) { return app.refreshRibbon(); },
+        setTab(app, tab) { return app.setRibbon(tab); }
+    };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script><script>
+/* Axion — viewport module. Rendering stays in renderer.js. */
+(function (root) {
+    'use strict';
+    const K = root.Axion = root.Axion || {};
+    K.Viewport = {
+        renderer(app) { return app.renderer; },
+        invalidate(app) { return app.invalidate(); },
+        fit(app, animate) { return app.fit(animate); }
+    };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script><script>
 /* Axion — camera-driven ViewCube. Plain JavaScript, no dependencies. */
 (function (root) {
     'use strict';
@@ -11936,17 +12182,11 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             $('summary-selected').textContent = doc.selection.size;
             $('summary-units').textContent = doc.units;
         }
-        timelineIcon(label) { const l = label.toLowerCase(); if (l.includes('native') || l.includes('solid')) return 'solid'; if (l.includes('extrude')) return 'extrude'; if (l.includes('fillet')) return 'fillet'; if (l.includes('chamfer')) return 'chamfer'; if (l.includes('erase') || l.includes('delete')) return 'erase'; if (l.includes('copy') || l.includes('array')) return 'copy'; if (l.includes('move')) return 'move'; if (l.includes('rotate')) return 'rotate'; if (l.includes('dimension')) return 'dimension'; if (l.includes('text')) return 'text'; if (l.includes('layer')) return 'layers'; if (l.includes('hatch')) return 'hatch'; if (l.includes('sketch') || l.includes('line')) return 'sketch'; return 'history'; }
+        timelineIcon(label) { return K.Timeline.timelineIcon(label); }
         refreshTimeline() {
-            if (!this.doc || !$('timeline-items')) return;
-            const doc = this.doc, entries = [{ label: 'Document', kind: 'start', i: -1 }, ...doc.undoStack.map((item, i) => ({ label: item.label, kind: 'done', i })), ...doc.redoStack.slice().reverse().map((item, j) => ({ label: item.label, kind: 'undone', i: doc.undoStack.length + j }))];
-            $('timeline-items').innerHTML = entries.map((entry, index) => `${index ? '<span class="timeline-connector"></span>' : ''}<button class="timeline-item ${entry.kind} ${this.timelineIndex === index ? 'selected' : ''}" data-timeline="${index}" data-label="${esc(entry.label)}" title="${esc(entry.label)}">${U.icon(this.timelineIcon(entry.label))}<span>${esc(entry.label)}</span></button>`).join('');
-            $('timeline-hint').textContent = this.timelineIndex != null ? 'Operation selected Ă˘â‚¬â€ť double-click for details' : 'Click an operation Ă‚Â· double-click for details';
+            K.Timeline.render(this);
         }
-        timelineDiff(before, after) {
-            const previous = new Map(before.entities.map(e => [e.id, JSON.stringify(e)]));
-            return after.entities.filter(e => previous.get(e.id) !== JSON.stringify(e)).map(e => e.id);
-        }
+        timelineDiff(before, after) { return K.Timeline.timelineDiff(before, after); }
         timelineEntities(index) {
             if (!this.doc || index < 0) return [];
             const doc = this.doc, stack = doc.undoStack;
@@ -11979,6 +12219,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         }
         renderBrowserTree(query = '') {
             const doc = this.doc, escHtml = esc, icon = U.icon;
+            if (K.DocumentState) K.DocumentState.syncLocal(doc);
             this.browserExpanded ||= new Set(['views', 'origin', 'bodies', 'sketches', 'components', 'constraints']);
             const match = text => !query || String(text).toLowerCase().includes(query);
             const NOTHING = '<div class="empty-explorer">Nothing to show.</div>';
@@ -12649,7 +12890,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             }
             this.doc.replace(e.id, e);
         } }); }
-        async run(id, ...args) {
+        async baseRun(id, ...args) {
             $('file-menu').hidden = true;
             $('context-menu').hidden = true;
             $('marking-menu').hidden = true;
@@ -16681,8 +16922,8 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         async dwgDialog(existing = null) { const caps = existing || await this.getCapabilities(); this.dialog({ title: 'DWG codec status', html: `<table class="report-table"><tr><td>Local bridge</td><td>${caps.bridge ? 'Connected' : 'Not connected'}</td></tr><tr><td>DWG Ă˘â€ â€™ DXF</td><td>${caps.dwgRead ? 'Converter detected' : 'Not installed'}</td></tr><tr><td>DXF Ă˘â€ â€™ DWG</td><td>${caps.dwgWrite ? 'Converter detected' : 'Not installed'}</td></tr></table><div class="dialog-note ${caps.dwgRead ? 'success' : 'warning'}"><strong>${caps.dwgRead ? 'DWG import converter is available' : 'Native DWG codec is not bundled'}</strong>${esc(caps.reason || 'The bridge invokes separately installed GNU LibreDWG command-line converters. Detection does not certify every DWG version or entity type.')}</div><h3>Local setup</h3><p>From the application folder run <code>python3 tools/serve.py</code>, then open <code>http://localhost:8000</code>. Install GNU LibreDWG separately and ensure <code>dwg2dxf</code> and, for export, <code>dxf2dwg</code> are on PATH. Read the included README before enabling conversion.</p><p>All conversion is local. No drawing is uploaded to a remote conversion service. Without a codec, use DXF exchange or the native .kcad format.</p><div class="dialog-note">DWG version and object support depend on the installed codec and this application's DXF subset. Proprietary extension objects, ACIS solids and application metadata are not preserved.</div>`, submit: 'Close', closeOnly: true }); }
     }
     K.App = App;
+    K.Commands?.install(App, App.prototype.baseRun);
     K.installProductionUI?.(App);
-    K.installAdvancedUI?.(App);
     K.installKernelUI?.(App); K.installConstraintsUI?.(App); K.installDynamicUI?.(App);
     K.installFontsUI?.(App); K.installSourceUI?.(App); K.installProductivityUI?.(App); K.installMTextUI?.(App); K.installSpatialUI?.(App); K.installAcisUI?.(App); K.installNativeAnalysisUI?.(App);
     K.installNativeCurvesUI?.(App); K.installFieldsUI?.(App); K.installTextSearchUI?.(App);

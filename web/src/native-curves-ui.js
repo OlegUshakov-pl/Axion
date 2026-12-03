@@ -5,7 +5,7 @@ const commands=[['native-edges','Extract editable edges','XEDGES','copy'],['nati
 for(const [id,label,alias,icon]of commands)U.commands.push({id,label,alias,icon,description:label+' — native geometry, not display polylines'});
 U.groups.Solids.push({name:'Drafting from solids',columns:[commands.map(c=>c[0])]});
 K.installNativeCurvesUI=function(App){const run=App.prototype.run;
- App.prototype.run=async function(id,...args){id=commands.find(c=>c[2]===String(id).toUpperCase())?.[0]||id;if(!commands.some(c=>c[0]===id))return run.call(this,id,...args);
+ K.Commands.register(async function (id,...args) {id=commands.find(c=>c[2]===String(id).toUpperCase())?.[0]||id;if(!commands.some(c=>c[0]===id))return K.Commands.next(this, id, ...args);
   try{
    this.cancel(false);const doc=this.doc,entities=doc.selected(false),revision=doc.revision,section=id==='native-section-curves',field=(...a)=>this.field(...a);
    C.prepare(doc,entities);const defaults='<p>Sources are retained unchanged. New independent LINE, ARC, CIRCLE, ELLIPSE and rational SPLINE geometry uses the current layer. Unsupported carriers reject instead of silently approximating.</p>';
@@ -20,6 +20,6 @@ K.installNativeCurvesUI=function(App){const run=App.prototype.run;
     const added=C.retain(session,result);this.selectionChanged();this.toast(added.length?`${added.length} editable curves; ${result.degenerateEdges} degenerate edges omitted.`:'The section produced no curve edges.');
    }});
   }catch(error){this.fail(error);}
- };
+ });
 };
 })(window);

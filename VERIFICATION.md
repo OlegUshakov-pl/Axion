@@ -2,7 +2,7 @@
 
 Source commit: `local`
 
-**1833 checks passed; zero failed.**
+**1839 checks passed; zero failed.**
 
 | Suite | Passed | Failed |
 |---|---:|---:|
@@ -14,9 +14,11 @@ Source commit: `local`
 | api-results | 9 | 0 |
 | assembly-results | 3 | 0 |
 | browser-results | 73 | 0 |
+| commands-results | 3 | 0 |
 | constraints-browser-results | 13 | 0 |
 | constraints-results | 70 | 0 |
 | core-results | 63 | 0 |
+| document-state-results | 3 | 0 |
 | document-types-results | 15 | 0 |
 | dxf-interop-results | 10 | 0 |
 | dynamic-blocks-browser-results | 13 | 0 |

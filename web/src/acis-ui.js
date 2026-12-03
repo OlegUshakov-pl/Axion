@@ -15,8 +15,8 @@
     }
     K.installAcisUI = function(App) {
         const run = App.prototype.run;
-        App.prototype.run = async function(id, ...args) {
-            if (!commands.some(c => c[0] === id)) return run.call(this, id, ...args);
+        K.Commands.register(async function (id, ...args) {
+            if (!commands.some(c => c[0] === id)) return K.Commands.next(this, id, ...args);
             this.cancel(false);
             const app = this, doc = this.doc, revision = doc.revision;
             const current = () => { if (app.doc !== doc || doc.revision !== revision) throw Error('Drawing changed; reopen the ACIS dialog.'); };
@@ -62,6 +62,6 @@
                     app.download(N.decode(result.data), app.filename(result.format), result.format === 'sat' ? 'text/plain' : result.format === 'dxf' ? 'application/dxf' : 'application/octet-stream');
                     app.log('ACIS', `${result.bodies} native bodies exported as ${result.format.toUpperCase()}; planar B-rep geometry only.`);
                 }});
-        };
+        });
     };
 })(window);

@@ -376,7 +376,6 @@
         };
 
         /* expose pieces for reuse + tests */
-        K.PartSketchMode = { SketchMode, ORIGIN_PLANES, ORIGIN_AXES, CENTER_POINT, originFrames, explicitFrame, planeFromFace, planeCameraPose, applyPlaneCamera, setViewToPlane, partitionBrowser, SKETCH_RIBBON, COMMANDS };
     }
 
     const SQ = 50; /* origin square half-size in world units */

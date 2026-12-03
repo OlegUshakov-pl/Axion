@@ -65,8 +65,8 @@ K.installDynamicUI=function(App){
    catch(error){this.fail(error);this.refreshInspector();}
   });document.getElementById('inspector').append(section);
  };
- App.prototype.run=async function(id,...args){
-  if(!commands.some(c=>c[0]===id))return originalRun.call(this,id,...args);
+ K.Commands.register(async function (id,...args) {
+  if(!commands.some(c=>c[0]===id))return K.Commands.next(this, id, ...args);
   const doc=this.doc,app=this,field=(...args)=>app.field(...args);
   try{
    if(id==='dynamic-demo'){app.addDocument(demo());app.setView('top');app.setRibbon('Blocks');app.fit(false);return;}
@@ -119,7 +119,7 @@ K.installDynamicUI=function(App){
     const definition=K.clone(b.dynamic);definition.actions.push(a);D.setDefinition(doc,b.id,definition);
    }});
   }catch(error){this.fail(error);}
- };
+ });
  const oldIO=App.prototype.io;
  App.prototype.io=function(operation,...args){if(operation==='write-dxf'&&this.doc.production.blocks.some(b=>b.dynamic))this.log('DXF','Dynamic blocks are exported as evaluated static variants. Save .kcad to retain parameters and actions.');return oldIO.call(this,operation,...args);};
 };

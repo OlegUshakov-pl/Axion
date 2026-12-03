@@ -197,7 +197,7 @@ python3 tools/verify.py --previews
 | `src/kernel.js`, `native-*.js` (optional) | Local B-rep kernel bridge and ACIS adapters |
 | `src/constraints.js`, `spatial-constraints.js`, `dynamic-blocks.js` | Solver and block engines |
 | `src/part-document.js`, `part-sketches.js`, `part-sketch-ui.js`, `part-ui.js`; `tools/part_model.py`, `part_sketch.py`, `part_worker.py` | Parametric part documents, sketch editor, rebuild engine and local worker |
-| `src/part-sketch-mode.js`, `part-sketch-draw.js`, `part-sketch-constrain.js`, `part-sketch-features.js`, `part-sketch-shortcuts.js` | TASK-3 Inventor-style part sketching: Origin + plane picking + sketch mode + Look At; snaps/inference + construction + dynamic input; constraints + `D` + driven + DOF + project; profiles + Extrude/Revolve + sketch-feature link; shortcuts (additive) |
+| `src/part-sketch-mode.js`, `part-sketch-draw.js`, `part-sketch-constrain.js`, `part-sketch-features.js` | TASK-3 Inventor-style part sketching: Origin + plane picking + sketch mode + Look At; snaps/inference + construction + dynamic input; constraints + `D` + driven + DOF + project; profiles + Extrude/Revolve + sketch-feature link |
 | `src/fonts.js`, `mtext.js`, `fields.js`, `source-document.js`, `text-search.js` | Fonts, rich text, fields, source fidelity |
 | `src/ui.js`, `app.js` | UI and editing workflows |
 | `tools/serve.py` | Local server and optional DWG codec bridge |

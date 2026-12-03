@@ -283,10 +283,10 @@ GET    /api/health
 
 ### Phase 3 — Frontend Simplification
 
-- [ ] Single command dispatcher.
-- [ ] Split monolithic `app.js`.
-- [ ] Remove dead code identified in the audit.
-- [ ] Connect Browser tree and Timeline to real document state from core.
+- [x] Single command dispatcher.
+- [x] Split monolithic `app.js`.
+- [x] Remove dead code identified in the audit.
+- [x] Connect Browser tree and Timeline to real document state from core.
 
 ### Phase 4 — Feature Migration (order)
 

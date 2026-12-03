@@ -54,9 +54,16 @@ examples/               Sample documents
 ### `web`
 
 - No geometry or kernel logic.
-- One command dispatcher replaces the old `App.prototype.run` wrappers.
-- `src/app.js` is a thin orchestrator over `document`, `viewport`, `browser`,
-  `timeline`, `properties`, `ribbon` and `commands` modules.
+- `commands.js` is the single command dispatcher: `App.prototype.run` is one
+  function and feature modules register handlers with `K.Commands.register`
+  instead of monkey-patching; handlers delegate with `K.Commands.next`.
+- `document-state.js` is the shared document state store feeding the Browser
+  tree and Timeline; `document.js`, `browser.js`, `timeline.js`,
+  `properties.js`, `ribbon.js`, `viewport.js`, `api-client.js` are the
+  feature modules.
+- `app.js` is being reduced to a thin orchestrator; large self-contained
+  responsibilities are extracted into modules, and Browser/Timeline read real
+  document state.
 
 ## 4. Current state (Phase 0)
 
@@ -74,6 +81,11 @@ browser client is `web/src/api-client.js`. Feature rebuild and constraint
 solving still use the legacy Python workers and frontend code until their
 dedicated migration phases; the core wrapper degrades gracefully when the
 optional kernel is absent.
+
+Phase 3 added a single command dispatcher, extracted `commands`, `document`,
+`document-state`, `browser`, `timeline`, `properties`, `ribbon`, `viewport`
+and `api-client` modules, removed dead code from the audit, and connected the
+Browser tree and Timeline to shared real document state.
 
 Until Phase 5, compatibility aliases are marked with
 `TODO: remove after migration`.

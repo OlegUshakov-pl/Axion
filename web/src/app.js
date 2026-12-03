@@ -520,17 +520,11 @@
             $('summary-selected').textContent = doc.selection.size;
             $('summary-units').textContent = doc.units;
         }
-        timelineIcon(label) { const l = label.toLowerCase(); if (l.includes('native') || l.includes('solid')) return 'solid'; if (l.includes('extrude')) return 'extrude'; if (l.includes('fillet')) return 'fillet'; if (l.includes('chamfer')) return 'chamfer'; if (l.includes('erase') || l.includes('delete')) return 'erase'; if (l.includes('copy') || l.includes('array')) return 'copy'; if (l.includes('move')) return 'move'; if (l.includes('rotate')) return 'rotate'; if (l.includes('dimension')) return 'dimension'; if (l.includes('text')) return 'text'; if (l.includes('layer')) return 'layers'; if (l.includes('hatch')) return 'hatch'; if (l.includes('sketch') || l.includes('line')) return 'sketch'; return 'history'; }
+        timelineIcon(label) { return K.Timeline.timelineIcon(label); }
         refreshTimeline() {
-            if (!this.doc || !$('timeline-items')) return;
-            const doc = this.doc, entries = [{ label: 'Document', kind: 'start', i: -1 }, ...doc.undoStack.map((item, i) => ({ label: item.label, kind: 'done', i })), ...doc.redoStack.slice().reverse().map((item, j) => ({ label: item.label, kind: 'undone', i: doc.undoStack.length + j }))];
-            $('timeline-items').innerHTML = entries.map((entry, index) => `${index ? '<span class="timeline-connector"></span>' : ''}<button class="timeline-item ${entry.kind} ${this.timelineIndex === index ? 'selected' : ''}" data-timeline="${index}" data-label="${esc(entry.label)}" title="${esc(entry.label)}">${U.icon(this.timelineIcon(entry.label))}<span>${esc(entry.label)}</span></button>`).join('');
-            $('timeline-hint').textContent = this.timelineIndex != null ? 'Operation selected Ă˘â‚¬â€ť double-click for details' : 'Click an operation Ă‚Â· double-click for details';
+            K.Timeline.render(this);
         }
-        timelineDiff(before, after) {
-            const previous = new Map(before.entities.map(e => [e.id, JSON.stringify(e)]));
-            return after.entities.filter(e => previous.get(e.id) !== JSON.stringify(e)).map(e => e.id);
-        }
+        timelineDiff(before, after) { return K.Timeline.timelineDiff(before, after); }
         timelineEntities(index) {
             if (!this.doc || index < 0) return [];
             const doc = this.doc, stack = doc.undoStack;
@@ -563,6 +557,7 @@
         }
         renderBrowserTree(query = '') {
             const doc = this.doc, escHtml = esc, icon = U.icon;
+            if (K.DocumentState) K.DocumentState.syncLocal(doc);
             this.browserExpanded ||= new Set(['views', 'origin', 'bodies', 'sketches', 'components', 'constraints']);
             const match = text => !query || String(text).toLowerCase().includes(query);
             const NOTHING = '<div class="empty-explorer">Nothing to show.</div>';
@@ -1233,7 +1228,7 @@
             }
             this.doc.replace(e.id, e);
         } }); }
-        async run(id, ...args) {
+        async baseRun(id, ...args) {
             $('file-menu').hidden = true;
             $('context-menu').hidden = true;
             $('marking-menu').hidden = true;
@@ -5265,8 +5260,8 @@
         async dwgDialog(existing = null) { const caps = existing || await this.getCapabilities(); this.dialog({ title: 'DWG codec status', html: `<table class="report-table"><tr><td>Local bridge</td><td>${caps.bridge ? 'Connected' : 'Not connected'}</td></tr><tr><td>DWG Ă˘â€ â€™ DXF</td><td>${caps.dwgRead ? 'Converter detected' : 'Not installed'}</td></tr><tr><td>DXF Ă˘â€ â€™ DWG</td><td>${caps.dwgWrite ? 'Converter detected' : 'Not installed'}</td></tr></table><div class="dialog-note ${caps.dwgRead ? 'success' : 'warning'}"><strong>${caps.dwgRead ? 'DWG import converter is available' : 'Native DWG codec is not bundled'}</strong>${esc(caps.reason || 'The bridge invokes separately installed GNU LibreDWG command-line converters. Detection does not certify every DWG version or entity type.')}</div><h3>Local setup</h3><p>From the application folder run <code>python3 tools/serve.py</code>, then open <code>http://localhost:8000</code>. Install GNU LibreDWG separately and ensure <code>dwg2dxf</code> and, for export, <code>dxf2dwg</code> are on PATH. Read the included README before enabling conversion.</p><p>All conversion is local. No drawing is uploaded to a remote conversion service. Without a codec, use DXF exchange or the native .kcad format.</p><div class="dialog-note">DWG version and object support depend on the installed codec and this application's DXF subset. Proprietary extension objects, ACIS solids and application metadata are not preserved.</div>`, submit: 'Close', closeOnly: true }); }
     }
     K.App = App;
+    K.Commands?.install(App, App.prototype.baseRun);
     K.installProductionUI?.(App);
-    K.installAdvancedUI?.(App);
     K.installKernelUI?.(App); K.installConstraintsUI?.(App); K.installDynamicUI?.(App);
     K.installFontsUI?.(App); K.installSourceUI?.(App); K.installProductivityUI?.(App); K.installMTextUI?.(App); K.installSpatialUI?.(App); K.installAcisUI?.(App); K.installNativeAnalysisUI?.(App);
     K.installNativeCurvesUI?.(App); K.installFieldsUI?.(App); K.installTextSearchUI?.(App);

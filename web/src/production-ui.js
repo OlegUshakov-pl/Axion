@@ -71,11 +71,11 @@
             const previous=this.tool?.points.at(-1);if(previous&&(this.settings.ortho||this.settings.polar||this.shift)){const b=P.toLocal(this.doc,previous),dx=p[0]-b[0],dy=p[1]-b[1];if(this.settings.ortho||this.shift){if(Math.abs(dx)>Math.abs(dy))p[1]=b[1];else p[0]=b[0];}else{const step=this.settings.polarAngle*Math.PI/180,a=Math.round(Math.atan2(dy,dx)/step)*step,r=Math.hypot(dx,dy);p=[b[0]+Math.cos(a)*r,b[1]+Math.sin(a)*r,0];}}
             return P.toWorld(this.doc,p);
         };
-        App.prototype.run=async function(id,...args){
-            const doc=this.doc;if(!doc)return originalRun.call(this,id,...args);const p=P.ensure(doc), selected=doc.selected(true), ids=selected.map(e=>e.id), field=this.field.bind(this);
+        K.Commands.register(async function (id,...args) {
+            const doc=this.doc;if(!doc)return K.Commands.next(this, id, ...args);const p=P.ensure(doc), selected=doc.selected(true), ids=selected.map(e=>e.id), field=this.field.bind(this);
             const selectedBlock=()=>{const e=selected.find(e=>e.type==='INSERT');if(!e)throw Error('Select a block reference.');return[e,p.blocks.find(b=>b.id===e.block)];};
             if(id==='explode'&&selected.some(e=>P.CUSTOM.has(e.type))){if(!selected.every(e=>P.CUSTOM.has(e.type)))throw Error('Select only production objects for this explode operation.');P.explode(doc,ids);return;}
-            if(!definitions.some(c=>c[0]===id))return originalRun.call(this,id,...args);
+            if(!definitions.some(c=>c[0]===id))return K.Commands.next(this, id, ...args);
             this.cancel(false);
             switch(id){
             case 'block-create':this.dialog({title:'Create reusable block',html:`<p>${ids.length} selected object(s). The definition remains shared by all instances.</p><div class="form-grid">${field('name','Name','Block '+(p.blocks.length+1),'text')}${field('base','Base point XYZ','0,0,0','text')}</div>`,onSubmit:f=>{P.defineBlock(doc,f.name,ids,xyz(f.base));}});break;
@@ -107,7 +107,7 @@
             case 'plot-layout':if(!p.layouts.length)throw Error('Create a layout with LAYOUT first.');this.dialog({title:'Export scaled paper layout',html:`<div class="form-grid">${select('layout','Layout',p.layouts.map((l,i)=>[i,l.name]))}${select('mode','Output',[['svg','Download SVG (physical mm)'],['preview','Open print preview']])}</div>`,onSubmit: async f=>{const l=p.layouts[Number(f.layout)],svg=P.layoutSVG(doc,l);if(f.mode==='svg'){const saved=await this.writeOut(svg,l.name+'.svg','image/svg+xml');if(!saved)return;}else {const win=window.open('','_blank');if(!win)throw Error('Allow the print-preview window.');win.document.open();win.document.write(`<!doctype html><title>${esc(l.name)}</title><style>@page{size:${l.width}mm ${l.height}mm;margin:0}body{margin:0}svg{display:block}</style>${svg}`);win.document.close();win.opener=null;win.focus();win.print();}}});break;
             case 'ucs-manager':this.dialog({title:'User coordinate system',html:`<p>Orthonormal axes define the drawing plane. Lines, paths, rectangles, circles, arcs, ellipses, polygons and coordinate input use this plane. WCS: origin 0,0,0; X 1,0,0; Y 0,1,0.</p><div class="form-grid">${field('origin','Origin XYZ',p.ucs.origin.join(','),'text')}${field('x','X axis',p.ucs.x.join(','),'text')}${field('y','Y axis',p.ucs.y.join(','),'text')}</div>`,onSubmit:f=>{const ucs={origin:xyz(f.origin),x:xyz(f.x),y:xyz(f.y)};P.frame(ucs);doc.transaction('Set UCS',()=>{p.ucs=ucs;});this.lastPoint=ucs.origin.slice();}});break;
             }
-        };
+        });
         // Constructor installs legacy aliases after command entries. Correct the linear alias.
         const init=App.prototype.init;App.prototype.init=async function(){for(const [id,,aliases]of definitions)for(const alias of aliases.split(' · '))this.aliases.set(alias,id);return init.call(this);};
     };

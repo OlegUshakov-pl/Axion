@@ -60,8 +60,8 @@
             for (const message of output.report.warnings) this.log('Fidelity', message);
             this.toast(saved.fallback ? 'Edited DXF downloaded (browser download used).' : output.report.unchanged ? 'Original DXF restored.' : 'Edited DXF saved with remaining source records retained.');
         };
-        App.prototype.run = async function (id, ...args) {
-            if (!commands.some(c => c[0] === id)) return run.call(this, id, ...args);
+        K.Commands.register(async function (id, ...args) {
+            if (!commands.some(c => c[0] === id)) return K.Commands.next(this, id, ...args);
             try {
                 if (id === 'source-preserved') { if (!this.doc.sourceDocument) throw Error('No original source is attached to this drawing. Use DXFEXPORT.'); return await this.exportDXF(); }
                 if (id === 'source-original') {
@@ -84,6 +84,6 @@
                 }
                 this.compatibilityExport(binary);
             } catch (error) { this.fail(error); }
-        };
+        });
     };
 })(window);

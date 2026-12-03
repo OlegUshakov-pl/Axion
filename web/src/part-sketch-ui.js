@@ -184,7 +184,7 @@
             return form;
         };
         const run = proto.run;
-        proto.run = async function (id, ...args) {
+        K.Commands.register(async function (id, ...args) {
             if (id === 'part-sketch-edit') {
                 this.cancel(false);
                 const part = this.ensurePart(), picked = root.axion?.partSelectedRef;
@@ -194,8 +194,8 @@
                 }
                 this.partSketchEditor(target); return;
             }
-            return run.call(this, id, ...args);
-        };
+            return K.Commands.next(this, id, ...args);
+        });
     };
     K.PartSketchEditor = { toWorld, toLocal, frame };
 })(typeof window !== 'undefined' ? window : globalThis);

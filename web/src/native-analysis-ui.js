@@ -7,9 +7,9 @@
     U.groups.Solids.push({name:'Material checks',columns:[commands.map(c=>c[0])]});
     K.installNativeAnalysisUI=function(App) {
         const run=App.prototype.run;
-        App.prototype.run=async function(id,...args) {
+        K.Commands.register(async function (id,...args) {
             const alias=commands.find(c=>c[2]===String(id).toUpperCase());if(alias)id=alias[0];
-            if(!commands.some(c=>c[0]===id))return run.call(this,id,...args);
+            if(!commands.some(c=>c[0]===id))return K.Commands.next(this, id, ...args);
             this.cancel(false);
             const app=this,doc=this.doc,revision=doc.revision;
             const entities=doc.selection.size?doc.selected():doc.entities.filter(e=>e.solid&&doc.visible(e));
@@ -65,6 +65,6 @@
                     };
                 },onSubmit:()=>{current();if(!session||!result)throw Error('Run Analyze before retaining results.');A.retain(session,result);app.selectionChanged();app.invalidate();}
             });
-        };
+        });
     };
 })(window);

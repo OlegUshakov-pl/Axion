@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const K = {Productivity: {}, UI: {commands: [], groups: {}}, Production: {}};
+vm.runInNewContext(fs.readFileSync(path.join(root, 'web/src/commands.js'), 'utf8'), {Axion: K});
 vm.runInNewContext(fs.readFileSync(path.join(root, 'web/src/productivity-ui.js'), 'utf8'), {Axion: K});
 class App {
     constructor() {
@@ -22,6 +23,7 @@ async function test(name, action) {
 }
 (async () => {
     await test('synchronous installation preserves Promise-returning unknown commands', async () => {
+        K.Commands.install(App, App.prototype.run);
         K.installProductivityUI(App);
         const app = new App(), result = app.run('existing');
         assert.equal(typeof result.catch, 'function');

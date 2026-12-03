@@ -29,8 +29,8 @@ K.installConstraintsUI=function(App){
   }ctx.restore();
  };
  const prior=App.prototype.run;
- App.prototype.run=async function(id,...args){
-  if(!cmds.some(c=>c[0]===id)&&!id.startsWith('gc-'))return prior.call(this,id,...args);
+ K.Commands.register(async function (id,...args) {
+  if(!cmds.some(c=>c[0]===id)&&!id.startsWith('gc-'))return K.Commands.next(this, id, ...args);
   this.cancel(false);const app=this,doc=this.doc,field=(...a)=>this.field(...a),s=C.state(doc),sel=doc.selected(true);
   if(id==='constraint-add'||id.startsWith('gc-')){
    const ents=doc.entities.filter(e=>['LINE','POLYLINE','POINT','CIRCLE','ARC'].includes(e.type));if(!ents.length)throw Error('Draw sketch geometry first.');
@@ -58,6 +58,6 @@ K.installConstraintsUI=function(App){
    d.transaction('Create parametric rectangle',()=>{const e=d.add({type:'POLYLINE',closed:true,points:[[0,0,0],[100,0,0],[100,60,0],[0,60,0]]});const st=C.state(d,true);st.parameters=[{name:'Width',expression:'100'},{name:'Height',expression:'Width * 0.6'}];const ref=(p,segment=0)=>({entity:e.id,point:p,segment});let k=0;const add=(type,a,b,value,target)=>st.constraints.push({id:'demo'+(++k),type,a,...(b?{b}:{}),...(value!=null?{value}:{}),...(target?{target}:{})});add('fixed',ref(0),null,null,[0,0]);add('horizontal',ref(0,0));add('vertical',ref(1,1));add('horizontal',ref(2,2));add('vertical',ref(3,3));add('distance-x',ref(0),ref(1),'Width');add('distance-y',ref(0),ref(3),'Height');});
    app.addDocument(d);app.setView('top');app.fit(false);app.toast('Change Width in Parameters; Height follows its expression.');return;
   }
- };
+ });
 };
 })(window);
