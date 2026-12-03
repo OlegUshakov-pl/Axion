@@ -21,7 +21,14 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 import webbrowser
 
+# Allow both `python tools/serve.py` and import as a module from the repo root.
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from axion.server.api import Api
+from axion.server.security import RequestError, read_json, reject_reason
+
 MAX_BYTES = 64 * 1024 * 1024
 CONVERT_LOCK = threading.BoundedSemaphore(1)
 
@@ -53,7 +60,8 @@ def capabilities() -> dict:
 
 
 class Handler(SimpleHTTPRequestHandler):
-    server_version = 'AxionLocal/1.0'
+    server_version = 'AxionLocal/2.0'
+    api = Api()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
@@ -69,19 +77,9 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def local_request(self, post: bool = False) -> bool:
-        host = self.headers.get('Host', '')
-        allowed = {f'localhost:{self.server.server_port}', f'127.0.0.1:{self.server.server_port}'}
-        if host not in allowed:
-            self.json_response(403, {'error': 'Only a localhost Host header is allowed.'})
-            return False
-        origin = self.headers.get('Origin')
-        if origin and origin != 'http://' + host:
-            self.json_response(403, {'error': 'Cross-origin requests are not allowed.'})
-            return False
-        # TODO: remove after migration — legacy request header.
-        client = self.headers.get('X-Axion-Client') or self.headers.get('X-Kestrel-Client')
-        if post and client != '1':
-            self.json_response(403, {'error': 'Missing local application request header.'})
+        reason = reject_reason(self.headers, self.server.server_port, post)
+        if reason:
+            self.json_response(403, {'error': reason})
             return False
         return True
 
@@ -112,6 +110,9 @@ class Handler(SimpleHTTPRequestHandler):
         path = self.web_path()
         if path == '/api/capabilities':
             self.json_response(200, capabilities())
+        elif path in ('/api/health', '/api/geometry'):
+            status, response = self.api.get(path)
+            self.json_response(status, response)
         elif path.startswith('/api/'):
             self.json_response(404, {'error': 'Unknown API endpoint.'})
         elif path == '/favicon.ico':
@@ -142,6 +143,19 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.local_request(post=True):
             return
         path = urlsplit(self.path).path
+        api_routes = {
+            '/api/document/new', '/api/document/open', '/api/document/save',
+            '/api/command', '/api/rebuild', '/api/view/project', '/api/view/section',
+        }
+        if path in api_routes:
+            try:
+                payload = read_json(self.headers, self.rfile)
+            except RequestError as error:
+                self.json_response(error.status, {'error': error.message})
+                return
+            status, response = self.api.post(path, payload)
+            self.json_response(status, response)
+            return
         if path == '/api/kernel':
             self.native_worker('kernel.py')
             return
