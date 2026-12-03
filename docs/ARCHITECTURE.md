@@ -61,9 +61,10 @@ examples/               Sample documents
   tree and Timeline; `document.js`, `browser.js`, `timeline.js`,
   `properties.js`, `ribbon.js`, `viewport.js`, `api-client.js` are the
   feature modules.
-- `app.js` is being reduced to a thin orchestrator; large self-contained
-  responsibilities are extracted into modules, and Browser/Timeline read real
-  document state.
+- `app.js` keeps application wiring; the base command handler is extracted to
+  `commands-base.js`, feature handlers are registered modules, and
+  Browser/Timeline read real document state. A full thin-orchestrator split
+  continues in Phase 4.
 
 ## 4. Current state (Phase 0)
 
