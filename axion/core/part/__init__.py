@@ -14,9 +14,23 @@ from axion.core.part.feature_objects import (
 )
 from axion.core.part.features import FEATURE_TYPES, validate_feature, validate_history
 from axion.core.part.rebuild import RebuildResult, rebuild
+from axion.core.part.work_features import (
+    CENTER_POINT,
+    ORIGIN_AXES,
+    ORIGIN_PLANES,
+    WorkAxis,
+    WorkAxisFeature,
+    WorkPlane,
+    WorkPlaneFeature,
+    explicit_frame,
+    origin_frames,
+    plane_from_face,
+)
 
 __all__ = [
-    "ChamferFeature", "ExtrudeFeature", "Feature", "FilletFeature", "HoleFeature",
-    "PartDocument", "RevolveFeature", "ShellFeature", "FEATURE_TYPES",
-    "RebuildResult", "feature_from_dict", "rebuild", "validate_feature", "validate_history",
+    "CENTER_POINT", "ChamferFeature", "ExtrudeFeature", "FEATURE_TYPES", "Feature",
+    "FilletFeature", "HoleFeature", "ORIGIN_AXES", "ORIGIN_PLANES", "PartDocument",
+    "RebuildResult", "RevolveFeature", "ShellFeature", "WorkAxis", "WorkAxisFeature",
+    "WorkPlane", "WorkPlaneFeature", "explicit_frame", "feature_from_dict",
+    "origin_frames", "plane_from_face", "rebuild", "validate_feature", "validate_history",
 ]
