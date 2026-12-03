@@ -62,6 +62,7 @@ def main() -> None:
         for path in sorted((ROOT / 'tests').glob('*.test.py')):
             if path.name != 'browser.test.py':
                 run(sys.executable, str(path.relative_to(ROOT)))
+        run(sys.executable, '-m', 'pytest', 'tests/core', test=False)
         run(sys.executable, 'tests/browser.test.py')
         for path in sorted((ROOT / 'tests').glob('*.browser.py')):
             run(sys.executable, str(path.relative_to(ROOT)))

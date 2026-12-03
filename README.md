@@ -37,6 +37,20 @@ Open `http://localhost:8000/`. The server binds to localhost only.
 
 The standalone `Axion.html` is built with `python3 tools/build.py` and can also be served by a static HTTPS host. WebGPU is used only if its adapter and pipelines initialize; otherwise Canvas rendering takes over, and the status bar shows the active renderer.
 
+## Headless Python core
+
+The `axion` package contains a pure-Python document model that works without a browser, a server or the CAD kernel:
+
+```python
+from axion.core import PartDocument, load, save
+
+part = PartDocument(name="Bracket", units="mm")
+save(part, "bracket.axprt")
+document = load("bracket.axprt")
+```
+
+Native documents are ZIP archives with `manifest.json` and `document.json`; extensions are `.axprt` (part), `.axasm` (assembly) and `.axdrw` (drawing). Legacy `.kcad` files (versions 1–4) are opened through `migrate_kcad()` and keep their original record for later translation. See [docs/FORMATS.md](docs/FORMATS.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Core tests run with `python3 -m pytest`.
+
 ## Fusion-inspired interface
 
 The workspace uses a flat, system-font UI with light-gray as the default theme. Settings (file menu or `SETTINGS`) switches between light and dark; `THEME` toggles quickly, and the choice is stored locally.

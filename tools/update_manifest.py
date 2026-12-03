@@ -4,7 +4,7 @@ from pathlib import Path
 import hashlib
 
 ROOT = Path(__file__).resolve().parent.parent
-EXCLUDED = {'.git', '.github', '.import', '.transfer', '_site', '__pycache__', '.venv'}
+EXCLUDED = {'.git', '.github', '.import', '.transfer', '_site', '__pycache__', '.pytest_cache', '.venv'}
 
 def main():
     lines = []

@@ -60,11 +60,16 @@ examples/               Sample documents
 
 ## 4. Current state (Phase 0)
 
-Phase 0 establishes the directory layout and branding only. The frontend is
-still the existing classic-script application; its modules currently live in
-`web/src/` and the generated standalone bundle is `Axion.html`. The Python
-core packages are intentionally empty skeletons — their classes are added in
-Phase 1, the server API in Phase 2 and the frontend split in Phase 3.
+Phase 0 established the directory layout and branding. Phase 1 added the
+headless document model and the native ZIP formats. The frontend is still the
+existing classic-script application; its modules live in `web/src/` and the
+generated standalone bundle is `Axion.html`. The server API is added in Phase 2
+and the frontend split in Phase 3.
+
+`axion.core` currently provides `Document`, `PartDocument`,
+`AssemblyDocument`, `DrawingDocument`, `save`, `load` and `migrate_kcad`.
+Geometry, feature rebuild and constraint solving remain in the frontend and
+the Python workers until their dedicated migration phases.
 
 Until Phase 5, compatibility aliases are marked with
 `TODO: remove after migration`.

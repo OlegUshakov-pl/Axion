@@ -31,9 +31,14 @@ def rejects(fn):
 with tempfile.TemporaryDirectory() as folder:
     root = Path(folder)
     (root / 'tests/results').mkdir(parents=True)
+    (root / 'tests/core').mkdir(parents=True)
     (root / 'web/src').mkdir(parents=True)
+    (root / 'axion/core').mkdir(parents=True)
+    (root / 'pyproject.toml').write_text('[project]\n')
     (root / 'web/index.html').write_text('editor')
     (root / 'web/src/app.js').write_text('const app = true;')
+    (root / 'axion/core/__init__.py').write_text('')
+    (root / 'tests/core/test_sample.py').write_text('')
     (root / 'Axion.html').write_text('bundle')
     report_path = root / 'tests/results/unit-results.json'
     def evidence():

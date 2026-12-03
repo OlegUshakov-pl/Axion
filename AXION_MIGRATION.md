@@ -269,11 +269,11 @@ GET    /api/health
 
 ### Phase 1 — Core Skeleton + Formats
 
-- [ ] Implement `PartDocument`, `AssemblyDocument`, `DrawingDocument` skeletons.
-- [ ] Implement `save` / `load` for `.axprt`, `.axasm`, `.axdrw`.
-- [ ] Implement `migrate_kcad()` (at least structural migration).
-- [ ] Add `pytest` tests: create → save → load → verify round-trip.
-- [ ] Basic validation and schemaVersion handling.
+- [x] Implement `PartDocument`, `AssemblyDocument`, `DrawingDocument` skeletons.
+- [x] Implement `save` / `load` for `.axprt`, `.axasm`, `.axdrw`.
+- [x] Implement `migrate_kcad()` (at least structural migration).
+- [x] Add `pytest` tests: create → save → load → verify round-trip.
+- [x] Basic validation and schemaVersion handling.
 
 ### Phase 2 — Server API
 

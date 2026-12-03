@@ -6,13 +6,15 @@ from pathlib import Path
 
 
 def fingerprint(root: Path) -> str:
-    paths = [root / 'web/index.html']
+    paths = [root / 'web/index.html', root / 'pyproject.toml']
     paths += sorted(root.glob('requirements*.txt'))
-    for folder in ('web', 'tools', '.github/workflows', 'third_party'):
+    for folder in ('axion', 'web', 'tools', '.github/workflows', 'third_party'):
         paths += sorted(p for p in (root / folder).rglob('*') if p.is_file()
                         and '__pycache__' not in p.parts and p.suffix != '.pyc')
     paths += sorted(p for p in (root / 'tests').glob('*') if p.is_file()
                     and p.suffix in ('.js', '.py', '.html'))
+    paths += sorted(p for p in (root / 'tests/core').glob('*') if p.is_file()
+                    and p.suffix == '.py')
     paths += [p for p in (root / 'tests/fixtures').glob('unicode-bidi-sample.json') if p.is_file()]
     h = hashlib.sha256()
     for path in sorted(set(paths)):
