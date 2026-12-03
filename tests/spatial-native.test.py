@@ -12,7 +12,7 @@ def near(a,b,t=1e-6):assert abs(a-b)<t*max(1,abs(b)),(a,b)
 def native(op,params=None,inputs=None):return N.execute({'op':op,'params':params or {},'inputs':inputs or []})
 box=native('box',{'width':10,'depth':20,'height':30})
 header="""
-for(const f of ['math','geometry','model','exchange','production','kernel','constraints','spatial-constraints'])require('./src/'+f+'.js');
+for(const f of ['math','geometry','model','exchange','production','kernel','constraints','spatial-constraints'])require('./web/src/'+f+'.js');
 const K=globalThis.Kestrel,C=K.SpatialConstraints,M=K.Math.M;
 const source=JSON.parse(require('fs').readFileSync(0,'utf8')),d=new K.Drawing();d.currentLayer='0';const e=d.add(K.Kernel.body(source));
 """

@@ -7,7 +7,7 @@ from ezdxf.lldxf.encoding import decode_dxf_unicode
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 script=r'''
-const fs=require('fs');for(const n of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts','source-document'])require('./src/'+n+'.js');
+const fs=require('fs');for(const n of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts','source-document'])require('./web/src/'+n+'.js');
 const K=globalThis.Kestrel,X=K.Exchange,S=K.SourceDocument,d=new K.Drawing('Precision');d.currentLayer='0';
 d.add('POINT',{position:[1.2345678901234567,-1.234567890123456e-11,987654321.9876543]});
 d.add('TEXT',{position:[1,2,0],height:3,text:'  Łódź 工程  '});

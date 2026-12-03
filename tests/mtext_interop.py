@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(e
 results=[]
 modules=['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts','unicode-bidi','mtext','source-document']
 def node(body):
-    source='const fs=require("fs");for(const m of '+json.dumps(modules)+')require("./src/"+m+".js");const K=Kestrel;'+body
+    source='const fs=require("fs");for(const m of '+json.dumps(modules)+')require("./web/src/"+m+".js");const K=Kestrel;'+body
     return json.loads(subprocess.check_output(['node','-e',source],cwd=ROOT,text=True,encoding='utf-8'))
 def test(name,fn):
     try:fn();results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)

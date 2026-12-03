@@ -1,7 +1,7 @@
 /* Run: node tests/document-types.test.js — Task 1: Document Types + .kcad v4. */
 'use strict';
 const assert = require('node:assert/strict');
-for (const file of ['math', 'geometry', 'model', 'csg', 'exchange', 'production', 'constraints', 'part-document', 'part-sketches', 'workspaces']) require('../src/' + file + '.js');
+for (const file of ['math', 'geometry', 'model', 'csg', 'exchange', 'production', 'constraints', 'part-document', 'part-sketches', 'workspaces']) require('../web/src/' + file + '.js');
 const K = globalThis.Kestrel, results = [];
 function test(name, fn) { try { fn(); results.push({ name, status: 'passed' }); console.log('PASS', name); } catch (error) { results.push({ name, status: 'failed', error: error.message }); console.error('FAIL', name, error.stack); } }
 

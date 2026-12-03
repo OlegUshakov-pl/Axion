@@ -31,9 +31,9 @@ def rejects(fn):
 with tempfile.TemporaryDirectory() as folder:
     root = Path(folder)
     (root / 'tests/results').mkdir(parents=True)
-    (root / 'src').mkdir()
-    (root / 'index.html').write_text('editor')
-    (root / 'src/app.js').write_text('const app = true;')
+    (root / 'web/src').mkdir(parents=True)
+    (root / 'web/index.html').write_text('editor')
+    (root / 'web/src/app.js').write_text('const app = true;')
     (root / 'Kestrel-CAD.html').write_text('bundle')
     report_path = root / 'tests/results/unit-results.json'
     def evidence():
@@ -46,9 +46,9 @@ with tempfile.TemporaryDirectory() as folder:
     evidence()
     test('matching fresh source, bundle and reports permit publication', lambda: quality.require_verified(root))
     def stale_source():
-        (root/'src/app.js').write_text('const app = false;')
+        (root/'web/src/app.js').write_text('const app = false;')
         rejects(lambda: quality.require_verified(root))
-        (root/'src/app.js').write_text('const app = true;')
+        (root/'web/src/app.js').write_text('const app = true;')
     test('source edits invalidate test evidence', stale_source)
     def stale_bundle():
         (root/'Kestrel-CAD.html').write_text('changed bundle')

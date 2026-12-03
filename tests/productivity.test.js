@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const root=path.resolve(__dirname,'..');
 const names=new Set(['math.js','geometry.js','model.js','exchange.js','production.js','kernel.js','constraints.js','dynamic-blocks.js','fonts.js','source-document.js','productivity.js']);
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const html=fs.readFileSync(path.join(root,'web/index.html'),'utf8');
 const scripts=[...html.matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map(m=>m[1]);
 for(const file of scripts)if(names.has(path.basename(file)))require(path.join(root,file));
 const K=globalThis.Kestrel,D=K?.Productivity;

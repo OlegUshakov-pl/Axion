@@ -2,7 +2,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 for(const file of ['math','geometry','model','csg','exchange','production','constraints','spatial-constraints','part-document','part-sketches','part-sketch-mode'])
-  require('../src/'+file+'.js');
+  require('../web/src/'+file+'.js');
 const K=globalThis.Kestrel,M=K.PartSketchMode,results=[];
 function test(name,fn){try{const r=fn();if(r&&typeof r.then==='function')return r.then(()=>{results.push({name,status:'passed'});console.log('PASS',name);},e=>{results.push({name,status:'failed',error:e.message});console.error('FAIL',name,e.stack);});results.push({name,status:'passed'});console.log('PASS',name);}catch(e){results.push({name,status:'failed',error:e.message});console.error('FAIL',name,e.stack);}}
 const close=(a,b,eps=1e-9)=>assert.ok(Math.abs(a-b)<=eps,`${a} ~= ${b}`);

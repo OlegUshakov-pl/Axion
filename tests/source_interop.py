@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[]
 NODE=r"""
-for(const f of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts','source-document'])require('./src/'+f+'.js');
+for(const f of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts','source-document'])require('./web/src/'+f+'.js');
 const K=globalThis.Kestrel,S=K.SourceDocument,input=JSON.parse(require('fs').readFileSync(0,'utf8'));
 const raw=Buffer.from(input.bytes,'base64'),doc=K.Drawing.from(K.Exchange.parseDXF(raw,'Independent').data);
 if(input.edit)doc.transaction('Translate',()=>doc.transform(doc.entities.map(e=>e.id),K.Math.M.translation(7,11,13)));

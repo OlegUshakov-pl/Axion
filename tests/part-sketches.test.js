@@ -1,7 +1,7 @@
 /* Run: node tests/part-sketches.test.js — editable part sketch records. */
 'use strict';
 const assert=require('node:assert/strict');
-for(const file of ['math','geometry','model','csg','exchange','production','constraints','part-document','part-sketches'])require('../src/'+file+'.js');
+for(const file of ['math','geometry','model','csg','exchange','production','constraints','part-document','part-sketches'])require('../web/src/'+file+'.js');
 const K=globalThis.Kestrel,PartDocument=K.PartDocument,results=[];
 function test(name,fn){try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(error){results.push({name,status:'failed',error:error.message});console.error('FAIL',name,'\n ',error.stack);}}
 const part=()=>new PartDocument({version:1,parameters:[{name:'w',expression:60},{name:'h',expression:40}],features:[]});

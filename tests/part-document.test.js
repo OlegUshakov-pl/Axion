@@ -1,8 +1,8 @@
 /* Run: node tests/part-document.test.js — feature-list editing and rebuild client. */
 'use strict';
 const assert=require('node:assert/strict');
-for(const file of ['math','geometry','model','csg','exchange','production','constraints'])require('../src/'+file+'.js');
-const PartDocument=require('../src/part-document.js');
+for(const file of ['math','geometry','model','csg','exchange','production','constraints'])require('../web/src/'+file+'.js');
+const PartDocument=require('../web/src/part-document.js');
 const K=globalThis.Kestrel;
 const results=[];
 function test(name,fn){try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(error){results.push({name,status:'failed',error:error.message});console.error('FAIL',name,'\n ',error.stack);}}

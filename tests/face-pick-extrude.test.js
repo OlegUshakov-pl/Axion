@@ -1,7 +1,7 @@
 /* Run: node tests/face-pick-extrude.test.js — Task 3 + Task 4 additive structure. */
 'use strict';
 const assert = require('node:assert/strict');
-for (const file of ['math', 'geometry', 'model', 'csg', 'exchange', 'production', 'constraints', 'part-document', 'part-sketches', 'part-sketch-features', 'kernel']) require('../src/' + file + '.js');
+for (const file of ['math', 'geometry', 'model', 'csg', 'exchange', 'production', 'constraints', 'part-document', 'part-sketches', 'part-sketch-features', 'kernel']) require('../web/src/' + file + '.js');
 const K = globalThis.Kestrel, results = [];
 function test(name, fn) { try { fn(); results.push({ name, status: 'passed' }); console.log('PASS', name); } catch (error) { results.push({ name, status: 'failed', error: error.message }); console.error('FAIL', name, error.stack); } }
 

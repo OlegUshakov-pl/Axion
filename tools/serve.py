@@ -90,10 +90,23 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(content)
 
+    def web_path(self) -> str:
+        """Map the site root onto the frontend directory in ``web/``.
+
+        ``/src/...`` is kept as a stable alias for existing diagnostics pages;
+        the canonical location is ``/web/src/...``.
+        """
+        path = urlsplit(self.path).path
+        if path in ('/', '/index.html'):
+            self.path = '/web/index.html'
+        elif path.startswith('/src/'):
+            self.path = '/web' + path
+        return urlsplit(self.path).path
+
     def do_GET(self):
         if not self.local_request():
             return
-        path = urlsplit(self.path).path
+        path = self.web_path()
         if path == '/api/capabilities':
             self.json_response(200, capabilities())
         elif path.startswith('/api/'):
@@ -111,6 +124,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_HEAD(self):
         if self.local_request():
+            self.web_path()
             translated = Path(self.translate_path(self.path)).resolve()
             if not translated.is_relative_to(ROOT) or any(part.startswith('.') for part in translated.relative_to(ROOT).parts):
                 self.send_error(403)

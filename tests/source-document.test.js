@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs');
-for (const file of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts','source-document']) require('../src/' + file + '.js');
+for (const file of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts','source-document']) require('../web/src/' + file + '.js');
 const K = globalThis.Kestrel, S = K.SourceDocument, X = K.Exchange, { M } = K.Math, tests = [];
 function test(name, fn) { try { fn(); tests.push({ name, status: 'passed' }); console.log('PASS', name); } catch (e) { tests.push({ name, status: 'failed', error: e.stack }); console.error('FAIL', name, e); } }
 const equalBytes = (a,b) => assert.ok(Buffer.from(a).equals(Buffer.from(b)), 'bytes differ');

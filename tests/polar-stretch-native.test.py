@@ -12,7 +12,7 @@ def native(op,params=None,inputs=None):return N.execute({'op':op,'params':params
 box=native('box',{'width':2,'depth':2,'height':2})
 def expand(mode):
     code="""
-for(const n of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks'])require('./src/'+n+'.js');
+for(const n of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks'])require('./web/src/'+n+'.js');
 const K=globalThis.Kestrel,M=K.Math.M,args=JSON.parse(require('fs').readFileSync(0,'utf8')),d=new K.Drawing();d.currentLayer='0';
 const member=K.Geo.transform({...K.Kernel.body(args.box),id:'part',layer:'0'},M.translation(9,-1,-1));
 const action={type:'polar-stretch',targets:['part'],baseLength:10,length:'Reach',angle:90,min:[8,-2,-2],max:[12,2,2]};

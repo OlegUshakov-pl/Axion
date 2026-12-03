@@ -11,7 +11,7 @@ from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
 sources=[cq.Edge.makeLine((1,2,3),(5,7,9)),cq.Edge.makeCircle(4,(2,3,5),(0,1,0)),cq.Edge.makeCircle(5,(1,2,3),(0,0,1),20,200),cq.Edge.makeEllipse(8,3,(1,2,3),(0,1,0),(1,0,0),10,230),cq.Edge.makeSpline([cq.Vector(0,0,0),cq.Vector(2,5,1),cq.Vector(4,0,3)],periodic=True),cq.Edge(BRepBuilderAPI_MakeEdge(Geom_Hyperbola(gp_Hypr(gp_Ax2(gp_Pnt(),gp_Dir(0,0,1)),4,2)),-1.,1.).Edge())]
 curves=[C.extract_edge(e) for e in sources];input_file=OUT/'native-curves-fixture.json';input_file.write_text(json.dumps(curves));output=OUT/'native-curves.dxf';reoutput=OUT/'native-curves-roundtrip.dxf'
 script=r'''
-const fs=require('fs');for(const n of ['math','geometry','model','exchange','production','kernel','native-curves'])require('./src/'+n+'.js');
+const fs=require('fs');for(const n of ['math','geometry','model','exchange','production','kernel','native-curves'])require('./web/src/'+n+'.js');
 const K=globalThis.Kestrel,d=new K.Drawing();for(const e of JSON.parse(fs.readFileSync(process.argv[1],'utf8')))d.add(K.NativeCurves.curve(e));
 fs.writeFileSync(process.argv[2],K.Exchange.writeDXF(d.serialize()));const parsed=K.Exchange.parseDXF(fs.readFileSync(process.argv[2],'utf8'),'native curves');
 fs.writeFileSync(process.argv[3],K.Exchange.writeDXF(parsed.data));

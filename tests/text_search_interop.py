@@ -7,7 +7,7 @@ from ezdxf.lldxf.encoding import decode_dxf_unicode
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True);tests=[]
 modules=['math','geometry','model','exchange','production','kernel','constraints','spatial-constraints','dynamic-blocks','fonts','unicode-bidi','mtext','source-document','productivity','fields','text-search']
 source=r'''
-const fs=require('fs');for(const m of MODULES)require('./src/'+m+'.js');
+const fs=require('fs');for(const m of MODULES)require('./web/src/'+m+'.js');
 const K=Kestrel,d=new K.Drawing('Search exchange');d.transaction('Fixture',()=>{
  d.add('TEXT',{position:[0,0,0],height:3,text:'Valve valve'});
  d.add('MTEXT',{position:[0,20,0],height:3,width:100,text:'Va{\\C1;lve}\\PTorque = 8'});

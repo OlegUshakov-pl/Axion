@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 // Load Kestrel modules
 for (const f of ['math', 'geometry', 'model', 'csg', 'exchange', 'examples'])
-  require('../src/' + f + '.js');
+  require('../web/src/' + f + '.js');
 const K = globalThis.Kestrel;
 const { V, M, TAU } = K.Math;
 const G = K.Geo;

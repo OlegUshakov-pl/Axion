@@ -1,5 +1,5 @@
 'use strict';const assert=require('node:assert/strict'),fs=require('node:fs'),{fixture}=require('./font-fixture');
-for(const f of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts'])require('../src/'+f+'.js');
+for(const f of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts'])require('../web/src/'+f+'.js');
 const K=globalThis.Kestrel,F=K.Fonts,P=K.Production,{M}=K.Math,tests=[];
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`),test=(name,fn)=>{try{fn();tests.push({name,status:'passed'});console.log('PASS',name);}catch(e){tests.push({name,status:'failed',error:e.stack});console.error('FAIL',name,e);}};
 const legacy=F.parseSHX(fixture()),uni=F.parseSHX(fixture(true));

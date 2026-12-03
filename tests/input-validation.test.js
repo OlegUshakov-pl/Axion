@@ -2,7 +2,7 @@
  * Regression coverage for malformed input reaching the drawing database. */
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
-for (const f of ['math', 'geometry', 'model']) require('../src/' + f + '.js');
+for (const f of ['math', 'geometry', 'model']) require('../web/src/' + f + '.js');
 const K = globalThis.Kestrel, G = K.Geo, results = []; let failures = 0;
 function test(name, fn) {
     try { fn(); results.push({ name, status: 'passed' }); console.log('PASS', name); }

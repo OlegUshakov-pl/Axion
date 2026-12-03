@@ -4,7 +4,7 @@
    letter/grade stays at the full dimension text height. */
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 for (const f of ['math', 'geometry', 'model', 'csg', 'exchange', 'iso286', 'production', 'fonts', 'unicode-bidi', 'mtext'])
-    require('../src/' + f + '.js');
+    require('../web/src/' + f + '.js');
 const K = globalThis.Kestrel;
 const results = [];
 let failures = 0;

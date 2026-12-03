@@ -9,7 +9,7 @@ def check(name,fn):
     except Exception as e:results.append({'name':name,'status':'failed','error':str(e)});print('FAIL',name,e)
 def entities(options=None,values=None):
     code="""
-for(const n of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks'])require('./src/'+n+'.js');
+for(const n of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks'])require('./web/src/'+n+'.js');
 require('./tests/polar-stretch.fixture.js');const a=JSON.parse(require('fs').readFileSync(0,'utf8')),f=makePolarStretchFixture(a.options);
 Kestrel.DynamicBlocks.setValues(f.doc,f.insert.id,a.values);process.stdout.write(Kestrel.Exchange.writeDXF(f.doc));
 """

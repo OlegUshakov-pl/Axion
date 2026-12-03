@@ -3,7 +3,7 @@
    Manufacturing drafting: tolerances, surface finish, position callouts. */
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 for (const f of ['math', 'geometry', 'model', 'csg', 'exchange', 'iso286', 'production', 'constraints', 'fields', 'text-search'])
-    require('../src/' + f + '.js');
+    require('../web/src/' + f + '.js');
 const K = globalThis.Kestrel, G = K.Geo, X = K.Exchange, P = K.Production, { V } = K.Math, results = [];
 function test(name, fn) { try { fn(); results.push({ name, status: 'passed' }); console.log('PASS', name); }
     catch (e) { results.push({ name, status: 'failed', error: e.stack }); console.error('FAIL', name, e); } }

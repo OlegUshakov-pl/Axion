@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 # Produce only original synthetic drawing geometry and opaque drawing metadata.
 script="""
-for(const m of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts','source-document'])require('./src/'+m+'.js');
+for(const m of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts','source-document'])require('./web/src/'+m+'.js');
 const K=globalThis.Kestrel,d=new K.Drawing('Source browser');d.add('LINE',{points:[[0,0,0],[100,0,0]],layer:'0'});d.reindex();
 const s=K.Exchange.writeDXF(d).replace('AC1015','AC1021').replace('0\\nEOF\\n','0\\nSECTION\\n2\\nOBJECTS\\n0\\nACAD_PROXY_OBJECT\\n5\\nFAFF\\n1\\nOpaque application data\\n310\\nDEADBEEF0001\\n0\\nENDSEC\\n0\\nEOF\\n');
 console.log(JSON.stringify({ascii:s,binary:[...K.SourceDocument.toBinary(s)]}));

@@ -6,9 +6,9 @@ from pathlib import Path
 
 
 def fingerprint(root: Path) -> str:
-    paths = [root / 'index.html']
+    paths = [root / 'web/index.html']
     paths += sorted(root.glob('requirements*.txt'))
-    for folder in ('src', 'tools', '.github/workflows', 'third_party'):
+    for folder in ('web', 'tools', '.github/workflows', 'third_party'):
         paths += sorted(p for p in (root / folder).rglob('*') if p.is_file()
                         and '__pycache__' not in p.parts and p.suffix != '.pyc')
     paths += sorted(p for p in (root / 'tests').glob('*') if p.is_file()

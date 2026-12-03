@@ -20,10 +20,13 @@ def main() -> None:
             raise RuntimeError('Refusing to replace a symbolic-link staging directory')
         shutil.rmtree(OUT)
     OUT.mkdir()
-    for name in ('index.html', 'Kestrel-CAD.html', 'README.md', 'VERIFICATION.md', 'LICENSE', '.nojekyll', 'build-info.json'):
+    for name in ('Kestrel-CAD.html', 'README.md', 'VERIFICATION.md', 'LICENSE', '.nojekyll', 'build-info.json'):
         shutil.copy2(ROOT / name, OUT / name)
-    for name in ('src', 'examples', 'previews', 'docs', 'third_party'):
+    shutil.copy2(ROOT / 'web/index.html', OUT / 'index.html')
+    for name in ('examples', 'previews', 'docs', 'third_party'):
         shutil.copytree(ROOT / name, OUT / name)
+    for name in ('src', 'styles'):
+        shutil.copytree(ROOT / 'web' / name, OUT / name)
     (OUT / 'tests').mkdir()
     for name in ('webgpu.html', 'gpu.test.js'):
         shutil.copy2(ROOT / 'tests' / name, OUT / 'tests' / name)

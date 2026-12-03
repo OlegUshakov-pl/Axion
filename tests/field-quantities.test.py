@@ -16,7 +16,7 @@ fixtures['expected']={key:{'volume':shape.Volume() if shape.Solids() else 0,'are
 modules=['math','geometry','model','exchange','production','kernel','constraints','spatial-constraints','dynamic-blocks','fonts','unicode-bidi','mtext','source-document','productivity','fields']
 code=r'''
 const fs=require('fs'),assert=require('assert/strict');
-for(const m of MODULES)require('./src/'+m+'.js');
+for(const m of MODULES)require('./web/src/'+m+'.js');
 const K=Kestrel,F=K.Fields,M=K.Math.M,data=JSON.parse(fs.readFileSync(0,'utf8')),tests=[];
 const near=(a,b)=>assert(Math.abs(a-b)<=Math.max(1,Math.abs(b))*1e-9,`${a} != ${b}`);
 function fixture(key='box'){const doc=new K.Drawing();doc.transaction('Fixture',()=>{doc.units='mm';doc.add({...K.Kernel.body(data[key]),id:'body'});doc.add('TEXT',{id:'label',position:[0,0,0],height:3,text:''});});return doc;}

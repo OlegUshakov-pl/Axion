@@ -1,7 +1,7 @@
 /* Unicode 17 UAX #9: pinned, deterministic corpus. Full corpus via KESTREL_BIDI_FIXTURES. */
 'use strict';
 const fs=require('fs'),path=require('path'),zlib=require('zlib');
-globalThis.Kestrel={};require('../src/unicode-bidi');const U=Kestrel.Unicode;
+globalThis.Kestrel={};require('../web/src/unicode-bidi');const U=Kestrel.Unicode;
 let samples=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/unicode-bidi-sample.json'))).cases;
 if(process.env.KESTREL_BIDI_FIXTURES){
  const root=process.env.KESTREL_BIDI_FIXTURES; samples=[];
