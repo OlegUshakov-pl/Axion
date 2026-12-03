@@ -37,7 +37,8 @@ with sync_playwright() as p:
     # Verify that the GPU harness honestly says UNAVAILABLE in this context.
     html = (ROOT / 'tests/webgpu.html').read_text(encoding='utf-8')
     def inline(match):
-        code = (ROOT / 'tests' / match.group(1)).resolve().read_text(encoding='utf-8')
+        reference = match.group(1).replace('../src/', '../web/src/')
+        code = (ROOT / 'tests' / reference).resolve().read_text(encoding='utf-8')
         return '<script>' + code.replace('</script', '<\\/script') + '</script>'
     html = re.sub(r'<script src="([^"]+)"></script>', inline, html)
     page.set_content(html, wait_until='domcontentloaded')
