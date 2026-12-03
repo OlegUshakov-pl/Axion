@@ -78,10 +78,12 @@ and the frontend split in Phase 3.
 `DrawingDocument`, `save`, `load`, `migrate_kcad` and the optional kernel
 wrapper with headless geometry, projection and rebuild helpers. `axion.server`
 provides the local-only JSON API (`security`, `api`, `app`) and the thin
-browser client is `web/src/api-client.js`. Feature rebuild and constraint
-solving still use the legacy Python workers and frontend code until their
-dedicated migration phases; the core wrapper degrades gracefully when the
-optional kernel is absent.
+browser client is `web/src/api-client.js`. Part feature history is validated in pure Python and rebuilt through
+`axion.core.part.rebuild`; the planar constraint solver is a pure-Python port
+(`axion.core.sketch.solver`). Actual OCCT geometry is still produced by the
+optional kernel wrapped from `tools/` (transitional `TODO: remove after
+migration`); the frontend keeps its own solver until it is wired to the core.
+The core degrades gracefully when the optional kernel is absent.
 
 Phase 3 added a single command dispatcher, extracted `commands`, `document`,
 `document-state`, `browser`, `timeline`, `properties`, `ribbon`, `viewport`

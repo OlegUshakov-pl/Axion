@@ -46,11 +46,12 @@ def test_sketch_plane_validation() -> None:
 def test_constraint_validation_and_solver_interface() -> None:
     assert "coincident" in CONSTRAINT_TYPES and "distance" in CONSTRAINT_TYPES
     with pytest.raises(ValidationError, match="Unsupported constraint type"):
-        validate_constraints([{"type": "made-up"}])
+        validate_constraints([{"id": "c", "type": "made-up", "a": {"entity": "x"}}], entity_ids={"x"})
     with pytest.raises(ValidationError, match="constraints must be a list"):
         validate_constraints({"type": "horizontal"})
     result = solve(
         {"id": "s", "entities": [{"id": "l", "type": "LINE", "points": [[0, 0], [1, 0]]}]},
-        [{"type": "horizontal"}],
+        [{"id": "h", "type": "horizontal", "a": {"entity": "l"}}],
     )
-    assert result.status == "unsupported"  # honest: no headless backend bound yet
+    assert result.converged
+
