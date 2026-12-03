@@ -3,7 +3,7 @@
 Analysis date: 2026-12-01. Reference source: `inventcraft/` in this workspace
 (`OlegUshakov-pl/inventcraft`, a fork of `Artis-98/inventcraft`), commit
 `20ebd53b` (2026-11-30, "perf: reduce drawing lag on large CAD drawings").
-This phase produced **only this file**; no code was changed.
+This phase produced **only this file**; no code was changed. The vendored inventcraft/ reference tree is no longer shipped in the repo; this document and THIRD-PARTY-NOTICES.md retain the analysis and MIT attribution.
 
 > Historical document: it describes the pre-migration KestrelCAD codebase,
 > now named Axion. Paths such as `src/` refer to the former frontend location,
