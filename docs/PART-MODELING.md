@@ -89,7 +89,7 @@ local kernel.
 
 ## Document types (.kcad v4)
 
-A Part is a document type (doc.type === 'part'), created with File > New > Part (Ctrl+N,P). .kcad **version 4** stores documentType; version 1/2/3 files open with migration (feature history → part, assembly constraints → ssembly, else drawing2d). A part always has an Origin (see below) and an empty feature timeline at creation.
+A Part is a document type (doc.type === 'part'), created with File > New > Part (Ctrl+N,P). .kcad **version 4** stores documentType; version 1/2/3 files open with migration (feature history → part, assembly constraints → assembly, else drawing2d). A part always has an Origin (see below) and an empty feature timeline at creation.
 
 ## Origin / 0,0,0 (Task 2)
 

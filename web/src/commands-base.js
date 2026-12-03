@@ -489,7 +489,7 @@
                         this.toast('No command to repeat yet.', true);
                         break;
                     }
-                    this.log('REPEAT', last.label + ' Ă˘â‚¬â€ť ' + last.id.toUpperCase());
+                    this.log('REPEAT', last.label + ' — ' + last.id.toUpperCase());
                     await this.run(last.id, K.clone(last.params || {}));
                     break;
                 }

@@ -11730,7 +11730,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                         this.toast('No command to repeat yet.', true);
                         break;
                     }
-                    this.log('REPEAT', last.label + ' Ă˘â‚¬â€ť ' + last.id.toUpperCase());
+                    this.log('REPEAT', last.label + ' — ' + last.id.toUpperCase());
                     await this.run(last.id, K.clone(last.params || {}));
                     break;
                 }
@@ -12166,7 +12166,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script><script>
-/* Axion Ă˘â‚¬â€ť command-driven editing application. Plain JavaScript, no framework. */
+/* Axion — command-driven editing application. Plain JavaScript, no framework. */
 (function (root) {
     'use strict';
     const K = root.Axion, { V, M, EPS, TAU, angle, sweep, lineIntersection, segmentDistance, inside, polygonArea, faceNormal } = K.Math, G = K.Geo, U = K.UI, W = K.Workspaces, $ = id => document.getElementById(id), esc = U.escape;
@@ -12258,7 +12258,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             this.aliases = new Map();
             for (const c of U.commands) {
                 this.aliases.set(c.id.toUpperCase(), c.id);
-                for (const alias of c.alias.split(/\s*[Ă‚Â·]\s*/))
+                for (const alias of c.alias.split(/\s*[·]\s*/))
                     this.aliases.set(alias.trim().toUpperCase(), c.id);
             }
             for (const [a, id] of Object.entries({ RECT: 'rectangle', RECTANGLE: 'rectangle', PL: 'polyline', DLI: 'dimension', DIM: 'dimension', DIMLINEAR: 'dimension', DIMVERT: 'dim-vertical', VERTDIM: 'dim-vertical', DIMHOR: 'dim-horizontal', HORDIM: 'dim-horizontal', DELETE: 'erase', DEL: 'erase', SAVEAS: 'save', QSAVE: 'save', '3DO': 'orbit', SHADE: 'shaded-edges', SEISO: 'view-iso', ZOOMEXTENTS: 'fit', CLOSE: 'close-tool', 'PART EXTRUDE': 'part-extrude', PARTEXTRUDE: 'part-extrude' }))
@@ -12327,7 +12327,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             }
             this.workspaceId = savedWorkspace || (is3DDocument(this.doc) || params.get('demo') === '3d' ? 'MODEL' : 'DRAWING');
             this.setRibbonWorkspace(this.workspaceId, { silent: true });
-            this.renderer.onBackend = backend => { this.backendReady = true; $('engine-label').textContent = backend === 'WebGPU' ? 'WebGPU Ă‚Â· GPU pipeline' : 'Canvas 2D Ă‚Â· Compatibility'; $('engine-badge').classList.toggle('fallback', backend !== 'WebGPU'); this.log('Renderer', backend === 'WebGPU' ? 'WebGPU active Ă‚Â· 4Ä‚â€” MSAA Ă‚Â· instanced lines Ă‚Â· depth-tested meshes' : `Canvas 2D fallback: ${this.renderer.fallbackReason}`); this.invalidate(); };
+            this.renderer.onBackend = backend => { this.backendReady = true; $('engine-label').textContent = backend === 'WebGPU' ? 'WebGPU · GPU pipeline' : 'Canvas 2D · Compatibility'; $('engine-badge').classList.toggle('fallback', backend !== 'WebGPU'); this.log('Renderer', backend === 'WebGPU' ? 'WebGPU active · 4× MSAA · instanced lines · depth-tested meshes' : `Canvas 2D fallback: ${this.renderer.fallbackReason}`); this.invalidate(); };
             this.renderer.onError = message => { this.log('Renderer', message, 'error'); this.toast(message, true); };
             this.renderer.drawOverlay = ctx => this.drawOverlay(ctx);
             new ResizeObserver(() => { const r = $('viewport').getBoundingClientRect(); this.renderer.resize(r.width, r.height); this.invalidate(); }).observe($('viewport'));
@@ -12342,7 +12342,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             this.refresh();
             this.invalidate();
             this.setupWorker();
-            this.log('Ready', 'L line Ă‚Â· C circle Ă‚Â· REC rectangle Ă‚Â· M move Ă‚Â· Ctrl+K commands.');
+            this.log('Ready', 'L line · C circle · REC rectangle · M move · Ctrl+K commands.');
             root.axion = this;
             document.documentElement.dataset.ready = 'true';
         }
@@ -12589,7 +12589,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             }
             window.addEventListener('beforeunload', () => this.autosave());
         }
-        /* Task 1 Ă˘â‚¬â€ť create a typed document. */
+        /* Task 1 — create a typed document. */
         nextDocName(type, base) {
             const stem = base || W.typeLabel(type).replace(/[^A-Za-z0-9]/g, '') || 'Drawing';
             const nameBase = type === 'part' ? 'Part' : type === 'assembly' ? 'Assembly' : type === 'drawing' ? 'Drawing' : 'Drawing';
@@ -12631,7 +12631,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             prevDoc.camera = this.camera.serialize(); /* per-document camera */
             prevDoc.timelineIndex = this.timelineIndex; /* per-document timeline selection */
         } this.cancel(false); this.activeId = id; const doc = this.doc; if (!doc)
-            return; this.timelineIndex = doc.timelineIndex != null ? doc.timelineIndex : null; this.sheet = false; this.modelCamera = null; /* Task 1 Ă˘â‚¬â€ť ribbon follows document type; each document keeps its own undo-stack + camera + timeline. */ this.workspaceId = W.workspaceFor(doc); this.setRibbon(this.ribbonTab || W.docTypes[W.docTypeOf(doc)].defaultTab); if (doc.camera) {
+            return; this.timelineIndex = doc.timelineIndex != null ? doc.timelineIndex : null; this.sheet = false; this.modelCamera = null; /* Task 1 — ribbon follows document type; each document keeps its own undo-stack + camera + timeline. */ this.workspaceId = W.workspaceFor(doc); this.setRibbon(this.ribbonTab || W.docTypes[W.docTypeOf(doc)].defaultTab); if (doc.camera) {
             this.camera.restore(doc.camera);
             this.workspace = Math.abs(this.camera.pitch - Math.PI / 2) < .01 ? '2d' : '3d';
             this.renderer.style = this.workspace === '3d' ? 'shaded-edges' : 'wireframe';
@@ -12653,7 +12653,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             close(); }
         refresh() { if (!this.doc)
             return; this.viewcube?.sync(); this.refreshTabs(); this.refreshExplorer(); this.refreshInspector(); this.refreshRibbon(); this.refreshStatus(); this.refreshTimeline(); $('workspace-select').value = this.workspace; $('style-select').value = this.renderer.style; $('view-select').value = Math.abs(this.camera.pitch - Math.PI / 2) < .001 ? 'top' : Math.abs(this.camera.pitch) < .001 ? (Math.abs(this.camera.yaw + Math.PI / 2) < .001 ? 'front' : Math.abs(this.camera.yaw) < .001 ? 'right' : Math.abs(this.camera.yaw - Math.PI / 2) < .001 ? 'back' : 'left') : 'iso'; $('title-name').textContent = this.doc.name; $('document-units').textContent = UNIT_LABELS[this.doc.units]; $('drawing-kind').textContent = this.workspace === '3d' ? '3D MODEL SPACE' : 'MODEL SPACE'; this.updateToolPrompt(); }
-        refreshTabs() { $('document-tabs').innerHTML = this.docs.map(d => `<button class="document-tab ${d.id === this.activeId ? 'active' : ''}" data-doc="${d.id}" role="tab" aria-selected="${d.id === this.activeId}">${U.icon('drawing')}<span>${esc(d.name)} <small class="doc-type">[${esc(W.typeLabel(W.docTypeOf(d)))}]</small>${d.dirty ? ' <span class="dirty-mark">*</span>' : ''}</span>${d.dirty ? '<span class="dirty-dot">Ă‚Â·</span>' : ''}<span class="tab-close" role="button" aria-label="Close ${esc(d.name)}" title="Close drawing">Ä‚â€”</span></button>`).join(''); }
+        refreshTabs() { $('document-tabs').innerHTML = this.docs.map(d => `<button class="document-tab ${d.id === this.activeId ? 'active' : ''}" data-doc="${d.id}" role="tab" aria-selected="${d.id === this.activeId}">${U.icon('drawing')}<span>${esc(d.name)} <small class="doc-type">[${esc(W.typeLabel(W.docTypeOf(d)))}]</small>${d.dirty ? ' <span class="dirty-mark">*</span>' : ''}</span>${d.dirty ? '<span class="dirty-dot">·</span>' : ''}<span class="tab-close" role="button" aria-label="Close ${esc(d.name)}" title="Close drawing">×</span></button>`).join(''); }
         refreshExplorer() {
             if (!this.doc)
                 return;
@@ -12665,13 +12665,13 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             $('model-tab')?.classList.toggle('active', this.explorerTab === 'model');
             $('layers-tab').classList.toggle('active', this.explorerTab === 'layers');
             $('objects-tab').classList.toggle('active', this.explorerTab === 'objects');
-            $('explorer-search').placeholder = this.explorerTab === 'model' ? 'Filter browserĂ˘â‚¬Â¦' : this.explorerTab === 'layers' ? 'Filter layersĂ˘â‚¬Â¦' : 'Filter objectsĂ˘â‚¬Â¦';
+            $('explorer-search').placeholder = this.explorerTab === 'model' ? 'Filter browser…' : this.explorerTab === 'layers' ? 'Filter layers…' : 'Filter objects…';
             $('explorer-subtitle').textContent = this.explorerTab === 'model' ? 'MODEL TREE' : this.explorerTab === 'layers' ? 'LAYER NAME' : 'DRAWING OBJECTS';
             if (this.explorerTab === 'model') {
                 $('explorer-list').innerHTML = this.renderBrowserTree(query);
             }
             else if (this.explorerTab === 'layers') {
-                $('explorer-list').innerHTML = doc.layers.filter(l => l.name.toLowerCase().includes(query)).map(l => `<div class="layer-row ${l.id === doc.currentLayer ? 'current' : ''} ${l.visible ? '' : 'off'}" data-layer="${l.id}" title="Click to make current Ă‚Â· Shift+click to select layer objects"><span class="color-dot" style="background:${l.color}"></span><span class="layer-name">${esc(l.name)}</span><span class="layer-count">${counts[l.id] || 'Ă˘â‚¬â€ť'}</span><button class="icon-button" data-layer-toggle="visible" title="${l.visible ? 'Hide' : 'Show'} layer" aria-label="${l.visible ? 'Hide' : 'Show'} ${esc(l.name)}">${U.icon(l.visible ? 'eye' : 'eyeoff')}</button><button class="icon-button ${l.locked ? 'locked' : ''}" data-layer-toggle="locked" title="${l.locked ? 'Unlock' : 'Lock'} layer" aria-label="${l.locked ? 'Unlock' : 'Lock'} ${esc(l.name)}">${U.icon(l.locked ? 'lock' : 'unlock')}</button></div>`).join('') || '<div class="empty-explorer">No layers match this filter.</div>';
+                $('explorer-list').innerHTML = doc.layers.filter(l => l.name.toLowerCase().includes(query)).map(l => `<div class="layer-row ${l.id === doc.currentLayer ? 'current' : ''} ${l.visible ? '' : 'off'}" data-layer="${l.id}" title="Click to make current · Shift+click to select layer objects"><span class="color-dot" style="background:${l.color}"></span><span class="layer-name">${esc(l.name)}</span><span class="layer-count">${counts[l.id] || '—'}</span><button class="icon-button" data-layer-toggle="visible" title="${l.visible ? 'Hide' : 'Show'} layer" aria-label="${l.visible ? 'Hide' : 'Show'} ${esc(l.name)}">${U.icon(l.visible ? 'eye' : 'eyeoff')}</button><button class="icon-button ${l.locked ? 'locked' : ''}" data-layer-toggle="locked" title="${l.locked ? 'Unlock' : 'Lock'} layer" aria-label="${l.locked ? 'Unlock' : 'Lock'} ${esc(l.name)}">${U.icon(l.locked ? 'lock' : 'unlock')}</button></div>`).join('') || '<div class="empty-explorer">No layers match this filter.</div>';
             }
             else {
                 const matches = doc.entities.filter(e => [e.type, e.name || '', doc.layer(e).name, e.id].join(' ').toLowerCase().includes(query));
@@ -12708,7 +12708,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             this.doc.selection = new Set(ids);
             this.selectionChanged();
             document.querySelectorAll('#timeline .timeline-item').forEach((b, index) => b.classList.toggle('selected', index === this.timelineIndex));
-            $('timeline-hint').textContent = 'Operation selected Ă˘â‚¬â€ť double-click for details';
+            $('timeline-hint').textContent = 'Operation selected — double-click for details';
         }
         timelineDoubleClick(event) {
             const item = event.target.closest('[data-timeline]');
@@ -12740,7 +12740,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             html += `<button class="browser-row browser-command" data-action="units">${icon('settings')}<span>Document Settings</span><small>${escHtml(doc.units)}</small></button>`;
             const views = [['top', 'Top'], ['front', 'Front'], ['right', 'Right'], ['left', 'Left'], ['back', 'Back'], ['bottom', 'Bottom'], ['iso', 'Isometric']].filter(([, l]) => match(l)).map(([v, l]) => `<button class="browser-row browser-view" data-view="${v}">${icon('top')}<span>${l}</span></button>`).join('');
             html += section('views', 'Named Views', views ? 7 : 0, views);
-            const origin = [['top', 'XY Plane'], ['front', 'XZ Plane'], ['right', 'YZ Plane'], ['right', 'X axis'], ['front', 'Y axis'], ['top', 'Z axis']].filter(([, l]) => match(l)).map(([v, l]) => `<button class="browser-row browser-view" data-view="${v}" title="Reference view Ă˘â‚¬â€ť not model geometry">${icon('surface')}<span>${l}</span></button>`).join('');
+            const origin = [['top', 'XY Plane'], ['front', 'XZ Plane'], ['right', 'YZ Plane'], ['right', 'X axis'], ['front', 'Y axis'], ['top', 'Z axis']].filter(([, l]) => match(l)).map(([v, l]) => `<button class="browser-row browser-view" data-view="${v}" title="Reference view — not model geometry">${icon('surface')}<span>${l}</span></button>`).join('');
             const docType = W.docTypeOf(doc);
             /* Origin belongs to Part (and, after Task 2, Assembly); not a
                standalone-drawing section. Legacy 2D documents keep it. */
@@ -12755,7 +12755,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                     `<div class="browser-row browser-view" data-origin-center="center" title="Center point (grounded)">${icon('point')}<span>Center</span></div>`;
                 html += section('origin', 'Origin', 7, oChildren);
             }
-            /* Task 1 Ă˘â‚¬â€ť Drawing documents expose a Sheets section. */
+            /* Task 1 — Drawing documents expose a Sheets section. */
             if (docType === 'drawing') {
                 const layouts = (doc.production && Array.isArray(doc.production.layouts) ? doc.production.layouts : []);
                 const sheets = (layouts.length ? layouts : [{ name: 'Sheet1' }]).filter(l => match(l.name || 'Sheet')).map(l => `<button class="browser-row browser-view"><span>${escHtml(l.name || 'Sheet')}</span></button>`).join('');
@@ -12798,7 +12798,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             const jointHtml = joints.length > 0 ? joints.map(j => {
                 const typeLabels = { rigid: 'Rigid', revolute: 'Revolute', planar: 'Planar' };
                 const typeLabel = typeLabels[j.type] || j.type;
-                return `<div class="browser-row" title="${j.type} joint: ${j.bodyA} Ă˘â€ â€ť ${j.bodyB}"><span class="color-dot" style="background:#ffa0a0"></span>${typeLabel} joint${j.id?.endsWith('A') ? '' : ''}</div>`;
+                return `<div class="browser-row" title="${j.type} joint: ${j.bodyA} ↔ ${j.bodyB}"><span class="color-dot" style="background:#ffa0a0"></span>${typeLabel} joint${j.id?.endsWith('A') ? '' : ''}</div>`;
             }).join('') : '<div class="empty-explorer">No joints defined.</div>';
             html += section('joints', `Joints (${joints.length})`, joints.length, () => jointHtml);
             return html + '</div>';
@@ -12945,11 +12945,11 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         } document.querySelectorAll('[data-action]').forEach(b => { const id = b.dataset.action; const active = (this.tool?.id === id) || (this.navMode === id) || (Object.hasOwn(this.settings, id) && this.settings[id] === true) || id === this.renderer.style || id === 'perspective' && this.camera.perspective; b.classList.toggle('active', !!active); if (id === 'undo')
             b.disabled = this.doc.undoStack.length === 0; if (id === 'redo')
             b.disabled = this.doc.redoStack.length === 0;
-            /* Task 1 Ă˘â‚¬â€ť buttons unavailable for this document type are disabled
+            /* Task 1 — buttons unavailable for this document type are disabled
                with a tooltip; they are never removed. */
             const blocked = !W.commandAllowed(W.docTypeOf(this.doc), id);
             b.classList.toggle('doc-type-blocked', blocked);
-            if (blocked) { b.disabled = true; b.setAttribute('data-blocked-tip', 'ÄĹĄÄÂµÄÂ´ÄÄľĹÂĹâ€šĹÂÄĹĽÄËťÄÄľ ÄË› ' + W.typeLabel(W.docTypeOf(this.doc))); if (!b.dataset.originalTitle) b.dataset.originalTitle = b.title; b.title = 'ÄĹĄÄÂµÄÂ´ÄÄľĹÂĹâ€šĹÂÄĹĽÄËťÄÄľ ÄË› ' + W.typeLabel(W.docTypeOf(this.doc)); b.dataset.typeBlocked = '1'; }
+            if (blocked) { b.disabled = true; b.setAttribute('data-blocked-tip', 'Недоступно в ' + W.typeLabel(W.docTypeOf(this.doc))); if (!b.dataset.originalTitle) b.dataset.originalTitle = b.title; b.title = 'Недоступно в ' + W.typeLabel(W.docTypeOf(this.doc)); b.dataset.typeBlocked = '1'; }
             else { if (b.dataset.typeBlocked) { delete b.dataset.typeBlocked; if (id !== 'undo' && id !== 'redo') b.disabled = false; } if (b.dataset.originalTitle) { b.title = b.dataset.originalTitle; delete b.dataset.originalTitle; } b.removeAttribute('data-blocked-tip'); }
             }); }
         refreshStatus() { if (!this.doc)
@@ -12991,7 +12991,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         } catch (e) { /* status bar best-effort */ } }
         setRibbon(tab) {
             const resolved = W.resolveTab(this.workspaceId, tab);
-            /* Task 1 Ă˘â‚¬â€ť ribbon depends on document type. Tabs not available for
+            /* Task 1 — ribbon depends on document type. Tabs not available for
                this document type are hidden; legacy 2D documents keep the full
                ribbon. FINISH SKETCH / PART SKETCH are contextual add-ons. */
             const docType = W.docTypeOf(this.doc);
@@ -13018,13 +13018,13 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 b.hidden = !allowedTabs.includes(name);
                 b.classList.toggle('active', active);
                 b.setAttribute('aria-selected', active);
-                if (!allowedTabs.includes(name)) b.title = 'ÄĹĄÄÂµÄÂ´ÄÄľĹÂĹâ€šĹÂÄĹĽÄËťÄÄľ ÄË› ' + W.typeLabel(docType);
+                if (!allowedTabs.includes(name)) b.title = 'Недоступно в ' + W.typeLabel(docType);
             });
             this.refreshRibbon();
         }
         setRibbonWorkspace(id, options = {}) {
             if (!W.config[id]) return;
-            /* Task 1 Ă˘â‚¬â€ť a typed document pins its workspace; only legacy 2D
+            /* Task 1 — a typed document pins its workspace; only legacy 2D
                documents may switch workspace freely. */
             const docType = W.docTypeOf(this.doc);
             if (W.docTypes[docType] && W.docTypes[docType].tabs != null) {
@@ -13062,7 +13062,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             this.renderer.style = 'wireframe';
             this.setRibbon('SKETCH');
         } this.fit(false); this.refresh(); this.invalidate(); }
-        rotateView(direction) { if (this.viewcube) { this.viewcube.rotateView(direction); return; } this.camera.yaw += direction * Math.PI / 2; this.camera.update(); this.workspace = '3d'; this.refresh(); this.invalidate(); this.log('View', 'Rotated 90Ă‚Â° ' + (direction > 0 ? 'right' : 'left') + '.'); }
+        rotateView(direction) { if (this.viewcube) { this.viewcube.rotateView(direction); return; } this.camera.yaw += direction * Math.PI / 2; this.camera.update(); this.workspace = '3d'; this.refresh(); this.invalidate(); this.log('View', 'Rotated 90° ' + (direction > 0 ? 'right' : 'left') + '.'); }
         setView(name) { this.camera.setView(name); $('view-select').value = name; if (name !== 'top' && name !== 'bottom') {
             this.workspace = '3d';
             if (this.renderer.style === 'wireframe' && this.doc && this.doc.entities.some(e => e.type === 'MESH'))
@@ -13119,7 +13119,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             localStorage.setItem('axion.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults, workspace: this.workspaceId }));
         }
         catch { } }
-        saveSoon() { clearTimeout(this.autoSaveTimer); $('save-state').textContent = 'Saving locallyĂ˘â‚¬Â¦'; this.autoSaveTimer = setTimeout(() => this.autosave(), 800); }
+        saveSoon() { clearTimeout(this.autoSaveTimer); $('save-state').textContent = 'Saving locally…'; this.autoSaveTimer = setTimeout(() => this.autosave(), 800); }
         autosave() { if (!this.doc)
             return; try {
             this.doc.camera = this.camera.serialize();
@@ -13145,7 +13145,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 `<button class="menu-item" data-action="new-drawing2d">${U.icon('new')}<span>2D Drawing (legacy)</span></button>` +
                 `<button class="menu-item" data-action="new">${U.icon('new')}<span>${esc(U.get('new').label)}</span></button>` +
                 '</div>';
-            $('file-menu').innerHTML = '<div class="popover-title">DRAWING & EXCHANGE</div>' + items.map(id => id === '-' ? '<div class="menu-separator"></div>' : id === 'new' ? `<div class="menu-item menu-submenu-parent has-submenu" data-action="new">${U.icon(U.get('new').icon)}<span>New</span><span class="menu-shortcut">Ctrl+N</span><span class="submenu-arrow">Ă˘â€“Â¸</span>${sub}</div>` : `<button class="menu-item" data-action="${id}">${U.icon(U.get(id).icon)}<span>${esc(U.get(id).label)}</span><span class="menu-shortcut">${id === 'open' ? 'Ctrl+O' : id === 'save' ? 'Ctrl+S' : ''}</span></button>`).join('');
+            $('file-menu').innerHTML = '<div class="popover-title">DRAWING & EXCHANGE</div>' + items.map(id => id === '-' ? '<div class="menu-separator"></div>' : id === 'new' ? `<div class="menu-item menu-submenu-parent has-submenu" data-action="new">${U.icon(U.get('new').icon)}<span>New</span><span class="menu-shortcut">Ctrl+N</span><span class="submenu-arrow">▸</span>${sub}</div>` : `<button class="menu-item" data-action="${id}">${U.icon(U.get(id).icon)}<span>${esc(U.get(id).label)}</span><span class="menu-shortcut">${id === 'open' ? 'Ctrl+O' : id === 'save' ? 'Ctrl+S' : ''}</span></button>`).join('');
         }
         dialog({ title, html, submit = 'Apply', wide = false, onSubmit = () => { }, onOpen, closeOnly = false, nonModal = false }) { this.closeDialog(); $('modal-title').textContent = title; $('modal-body').innerHTML = html; $('modal-submit').textContent = submit; $('modal-cancel').hidden = closeOnly; $('modal-error').hidden = true; $('modal-submit').disabled = false; $('modal').classList.toggle('wide', wide); $('modal-form').onsubmit = async (event) => { event.preventDefault(); $('modal-submit').disabled = true; $('modal-error').hidden = true; try {
             const result = await onSubmit(Object.fromEntries(new FormData($('modal-form'))));
@@ -13174,9 +13174,9 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 return;
             const doc = this.doc, selected = doc.selected(), one = selected.length === 1 ? selected[0] : null, layerOptions = doc.layers.map(l => `<option value="${l.id}" ${one?.layer === l.id || !selected.length && doc.currentLayer === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
             const row = (label, html) => `<div class="property-row"><label>${esc(label)}</label>${html}</div>`, read = (label, value) => row(label, `<span title="${esc(value)}">${esc(value)}</span>`), input = (label, key, value, type = 'number', attrs = '') => row(label, `<input aria-label="${esc(label)}" data-prop="${key}" type="${type}" value="${esc(type === 'number' ? Number(Number(value || 0).toFixed(4)) : value || '')}" ${type === 'number' ? 'step="any"' : ''} ${attrs}>`), section = title => `<div class="property-section"><div class="property-section-title">${title}</div>`;
-            let html = `<div class="inspector-type">${U.icon(one ? this.entityIcon(one) : selected.length ? 'selectall' : 'select')}<strong>${one ? esc(this.entityLabel(one)) : selected.length ? selected.length + ' objects' : 'No selection'}</strong><span>${one?.sourceHandle ? '#' + esc(one.sourceHandle) : 'Ă˘Ĺšâ€ž'}</span></div>`;
+            let html = `<div class="inspector-type">${U.icon(one ? this.entityIcon(one) : selected.length ? 'selectall' : 'select')}<strong>${one ? esc(this.entityLabel(one)) : selected.length ? selected.length + ' objects' : 'No selection'}</strong><span>${one?.sourceHandle ? '#' + esc(one.sourceHandle) : '⌄'}</span></div>`;
             html += section('GENERAL');
-            html += row(selected.length ? 'Layer' : 'Current layer', `<select data-prop="layer" aria-label="${selected.length ? 'Object layer' : 'Current layer'}">${selected.length > 1 ? '<option value="">Multiple / chooseĂ˘â‚¬Â¦</option>' : ''}${layerOptions}</select>`);
+            html += row(selected.length ? 'Layer' : 'Current layer', `<select data-prop="layer" aria-label="${selected.length ? 'Object layer' : 'Current layer'}">${selected.length > 1 ? '<option value="">Multiple / choose…</option>' : ''}${layerOptions}</select>`);
             const color = one?.color && one.color !== 'bylayer' ? one.color : this.defaults.color === 'bylayer' ? doc.layer(one || doc.currentLayer).color : this.defaults.color;
             html += row('Color', `<div class="color-value"><input type="color" data-prop="color" aria-label="Object color" value="${color}"><button data-action="color-bylayer">ByLayer</button></div>`);
             if (selected.length) {
@@ -13184,7 +13184,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 html += input('Lineweight', 'lineweight', one?.lineweight || 0, 'number', 'min="0" max="5"');
                 if (one) {
                     html += input('Name', 'name', one.name || '', 'text', 'maxlength="80"');
-                    html += read('Layer state', doc.layer(one).locked ? 'Locked Ă˘â‚¬â€ť read only' : doc.layer(one).visible ? 'Visible / editable' : 'Hidden');
+                    html += read('Layer state', doc.layer(one).locked ? 'Locked — read only' : doc.layer(one).visible ? 'Visible / editable' : 'Hidden');
                     if (one.group)
                         html += read('Group', one.groupName || one.group);
                 }
@@ -13217,7 +13217,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                         html += input('End angle', 'endAngleDeg', one.endAngle * 180 / Math.PI);
                     }
                     if (one.type === 'CIRCLE')
-                        html += read('Area', (Math.PI * (one.radius || 1) ** 2).toFixed(3) + ' ' + doc.units + 'Ă‚Ë›');
+                        html += read('Area', (Math.PI * (one.radius || 1) ** 2).toFixed(3) + ' ' + doc.units + '²');
                 }
                 else if (['POLYLINE', 'SPLINE', 'HATCH'].includes(one.type)) {
                     html += read('Vertices', (one.controlPoints || one.points).length);
@@ -13228,7 +13228,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                     const p = G.path(one), length = p.reduce((v, q, i) => v + (i ? V.dist(p[i - 1], q) : 0), 0) + (G.closed(one) ? V.dist(p[0], p.at(-1)) : 0);
                     html += read('Length', length.toFixed(3) + ' ' + doc.units);
                     if (G.closed(one))
-                        html += read('Plan area', Math.abs(polygonArea(p)).toFixed(3) + ' ' + doc.units + 'Ă‚Ë›');
+                        html += read('Plan area', Math.abs(polygonArea(p)).toFixed(3) + ' ' + doc.units + '²');
                     if (one.type === 'HATCH') {
                         html += input('Spacing', 'spacing', one.spacing || 10, 'number', 'min="0.001"');
                         html += row('Pattern', `<select data-prop="pattern">${['ANSI31', 'cross', 'solid'].map(v => `<option ${one.pattern === v ? 'selected' : ''}>${v}</option>`).join('')}</select>`);
@@ -13285,7 +13285,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                     html += read('Height Z', b.size[2].toFixed(3) + ' ' + doc.units);
                     html += read('Vertices', one.vertices.length.toLocaleString());
                     html += read('Faces', one.faces.length.toLocaleString());
-                    html += read('Signed volume', G.volume(one).toFixed(2) + ' ' + doc.units + 'Ă‚Ĺ‚');
+                    html += read('Signed volume', G.volume(one).toFixed(2) + ' ' + doc.units + '³');
                 }
                 else if (one.type === 'POINT')
                     pos('Position', 'position', one.position);
@@ -13409,7 +13409,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                 this.defaults.textHeight = props.height;
                 this.startTool('text', props);
             } } }); }
-        hatchDialog(entities) { this.cancel(false); const size = centerOf(entities).size, defaultSpacing = Math.max(.1, Math.max(size[0], size[1]) / 35); this.dialog({ title: 'Hatch selected boundaries', html: `<p>${entities.length} closed ${entities.length === 1 ? 'boundary' : 'boundaries'} selected. Patterns are clipped to each simple polygon.</p><div class="form-grid"><div class="form-field"><label>Pattern</label><select name="pattern"><option value="ANSI31">ANSI31 Ă˘â‚¬â€ť diagonal</option><option value="cross">Crosshatch</option><option value="solid">Solid fill</option></select></div>${this.field('spacing', 'Spacing (' + this.doc.units + ')', Number(defaultSpacing.toPrecision(3)), 'number', 'min="0.001"')}${this.field('angle', 'Angle (degrees)', 45)}</div><div class="dialog-note">The hatch is an independent entity. Islands and associative boundary updates are not part of this implementation.</div>`, submit: 'Create hatch', onSubmit: f => { const spacing = positive(f.spacing), a = finite(f.angle) * Math.PI / 180, ids = []; this.doc.transaction('Hatch boundaries', () => { for (const e of entities) {
+        hatchDialog(entities) { this.cancel(false); const size = centerOf(entities).size, defaultSpacing = Math.max(.1, Math.max(size[0], size[1]) / 35); this.dialog({ title: 'Hatch selected boundaries', html: `<p>${entities.length} closed ${entities.length === 1 ? 'boundary' : 'boundaries'} selected. Patterns are clipped to each simple polygon.</p><div class="form-grid"><div class="form-field"><label>Pattern</label><select name="pattern"><option value="ANSI31">ANSI31 — diagonal</option><option value="cross">Crosshatch</option><option value="solid">Solid fill</option></select></div>${this.field('spacing', 'Spacing (' + this.doc.units + ')', Number(defaultSpacing.toPrecision(3)), 'number', 'min="0.001"')}${this.field('angle', 'Angle (degrees)', 45)}</div><div class="dialog-note">The hatch is an independent entity. Islands and associative boundary updates are not part of this implementation.</div>`, submit: 'Create hatch', onSubmit: f => { const spacing = positive(f.spacing), a = finite(f.angle) * Math.PI / 180, ids = []; this.doc.transaction('Hatch boundaries', () => { for (const e of entities) {
                 const p = G.path(e, .5);
                 // Production hatch loops must list every ring: outer boundary first.
                 const h = this.addGeometry({ type: 'HATCH', points: p, ...(e.loops ? { loops: [p, ...e.loops] } : {}), pattern: f.pattern, spacing, angle: a, normal: faceNormal(p), layer: this.doc.layerMap.has('hatch') ? 'hatch' : this.doc.currentLayer });
@@ -13514,7 +13514,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                     a = V.add(a, V.cross(p[i], p[(i + 1) % p.length]));
                 area += Math.abs(V.dot(a, n)) / 2;
             }
-        } this.dialog({ title: 'Measurement results', html: `<div class="report-stat-grid" style="grid-template-columns:1fr 1fr"><div class="report-stat"><strong>${area.toLocaleString(undefined, { maximumFractionDigits: 3 })}</strong><span>${selected.some(e => e.type === 'MESH') ? 'Surface / boundary area' : 'Boundary area'} Ă‚Â· ${this.doc.units}Ă‚Ë›</span></div><div class="report-stat"><strong>${volume.toLocaleString(undefined, { maximumFractionDigits: 3 })}</strong><span>Mesh volume Ă‚Â· ${this.doc.units}Ă‚Ĺ‚</span></div></div><p>Curved boundary area and mesh surface area are evaluated from tessellated geometry, except circles.</p>`, submit: 'Close', closeOnly: true }); this.log('Measure', `Area ${area.toFixed(3)} ${this.doc.units}Ă‚Ë› Ă‚Â· volume ${volume.toFixed(3)} ${this.doc.units}Ă‚Ĺ‚.`); }
+        } this.dialog({ title: 'Measurement results', html: `<div class="report-stat-grid" style="grid-template-columns:1fr 1fr"><div class="report-stat"><strong>${area.toLocaleString(undefined, { maximumFractionDigits: 3 })}</strong><span>${selected.some(e => e.type === 'MESH') ? 'Surface / boundary area' : 'Boundary area'} · ${this.doc.units}²</span></div><div class="report-stat"><strong>${volume.toLocaleString(undefined, { maximumFractionDigits: 3 })}</strong><span>Mesh volume · ${this.doc.units}³</span></div></div><p>Curved boundary area and mesh surface area are evaluated from tessellated geometry, except circles.</p>`, submit: 'Close', closeOnly: true }); this.log('Measure', `Area ${area.toFixed(3)} ${this.doc.units}² · volume ${volume.toFixed(3)} ${this.doc.units}³.`); }
         primitiveDialog(kind) { this.cancel(false); const c = this.camera.target, defaultSize = Math.max(10, Math.round(this.camera.height / this.camera.zoom / 12 / 10) * 10); const labels = { box: 'Box', cylinder: 'Cylinder', sphere: 'Sphere', cone: 'Cone / frustum', torus: 'Torus' }; let fields = this.field('x', kind === 'box' ? 'Minimum corner X' : 'Center X', Number(c[0].toFixed(2))) + this.field('y', kind === 'box' ? 'Minimum corner Y' : 'Center Y', Number(c[1].toFixed(2))) + this.field('z', 'Base Z', 0); if (kind === 'box')
             fields += this.field('width', 'Width X', defaultSize) + this.field('depth', 'Depth Y', defaultSize * .7) + this.field('height', 'Height Z', defaultSize * .5);
         else if (kind === 'torus')
@@ -13547,7 +13547,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             $('modal').classList.add('docked');
             const source = context || [], initial = Math.max(this.settings.snapSpacing, 1);
             panel.hidden = false;
-            panel.innerHTML = `<div class="command-panel-head">${U.icon('extrude')}<strong>Extrude</strong><button data-command-panel-close title="Hide parameters" aria-label="Hide parameters">Ä‚â€”</button></div><div class="cp-row"><label>Profile</label><span>${source.length} selected</span></div><div class="cp-row"><label>Direction</label><select name="cp-direction"><option value="1">Normal (+)</option><option value="-1">Reversed (Ă˘Ââ€™)</option></select></div><div class="cp-row"><label>Distance</label><input name="cp-distance" type="number" step="any" value="${initial}"></div><div class="cp-row"><label>Operation</label><select name="cp-operation"><option value="keep">New body (keep source)</option><option value="cut">Cut source profiles</option></select></div><label class="cp-check"><input type="checkbox" name="cp-live" checked>Live preview in viewport</label><button class="button primary" data-command-panel-apply>Apply extrusion</button>`;
+            panel.innerHTML = `<div class="command-panel-head">${U.icon('extrude')}<strong>Extrude</strong><button data-command-panel-close title="Hide parameters" aria-label="Hide parameters">×</button></div><div class="cp-row"><label>Profile</label><span>${source.length} selected</span></div><div class="cp-row"><label>Direction</label><select name="cp-direction"><option value="1">Normal (+)</option><option value="-1">Reversed (−)</option></select></div><div class="cp-row"><label>Distance</label><input name="cp-distance" type="number" step="any" value="${initial}"></div><div class="cp-row"><label>Operation</label><select name="cp-operation"><option value="keep">New body (keep source)</option><option value="cut">Cut source profiles</option></select></div><label class="cp-check"><input type="checkbox" name="cp-live" checked>Live preview in viewport</label><button class="button primary" data-command-panel-apply>Apply extrusion</button>`;
             const distance = panel.querySelector('[name="cp-distance"]'), direction = panel.querySelector('[name="cp-direction"]'), operation = panel.querySelector('[name="cp-operation"]'), live = panel.querySelector('[name="cp-live"]');
             const update = () => {
                 const signed = Number(distance.value) * Number(direction.value), modal = document.querySelector('#modal [name="height"]');
@@ -13574,10 +13574,10 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             throw Error('Select a closed profile that does not cross the revolution axis.'); const b = centerOf(selected); this.dialog({ title: 'Revolve closed profiles', html: `<p>The profile revolves around a world axis through the specified origin. Profiles must not cross the axis.</p><div class="form-grid"><div class="form-field"><label>Axis</label><select name="axis"><option value="y">World Y</option><option value="x">World X</option><option value="z">World Z</option></select></div>${this.field('angle', 'Sweep (degrees)', 360, 'number', 'min="1" max="360"')}${this.field('x', 'Axis origin X', 0)}${this.field('y', 'Axis origin Y', 0)}${this.field('z', 'Axis origin Z', 0)}${this.field('segments', 'Angular segments', 64, 'number', 'min="8" max="128" step="1"')}<label class="form-check"><input type="checkbox" name="keep" checked>Keep source profiles</label></div>`, submit: 'Revolve', onSubmit: f => { const axis = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }[f.axis], origin = [finite(f.x), finite(f.y), finite(f.z)], degrees = finite(f.angle, 'Sweep', 1, 360), segments = Math.round(finite(f.segments, 'Segments', 8, 128)); const meshes = selected.map(e => ({ ...G.revolve(G.path(e, 1), origin, axis, degrees, segments), layer: e.layer, color: e.color })); this.doc.transaction('Revolve profiles', () => { const ids = meshes.map(e => this.addGeometry(e).id); if (!f.keep)
                 this.doc.remove(selected.map(e => e.id)); this.doc.selection = new Set(ids); }); this.workspace = '3d'; this.camera.setView('iso'); this.renderer.style = 'shaded-edges'; this.setRibbon('Model'); this.fit(false); this.refresh(); } }); }
         async booleanOperation(op) { const selected = this.ensureSelection(2, ['MESH']); if (selected.some(e => Math.abs(G.volume(e)) < 1e-8))
-            throw Error('Boolean operands must have non-zero enclosed volume.'); this.log(op, 'Computing mesh BooleanĂ˘â‚¬Â¦'); await new Promise(r => requestAnimationFrame(r)); const start = performance.now(); let result = K.clone(selected[0]); for (const e of selected.slice(1))
+            throw Error('Boolean operands must have non-zero enclosed volume.'); this.log(op, 'Computing mesh Boolean…'); await new Promise(r => requestAnimationFrame(r)); const start = performance.now(); let result = K.clone(selected[0]); for (const e of selected.slice(1))
             result = K.CSG.boolean(result, e, op); if (!result.faces.length && op === 'intersect')
             this.log('Intersect', 'Operands have no common volume.'); this.doc.transaction('Mesh ' + op, () => { this.doc.remove(selected.map(e => e.id)); if (result.faces.length)
-            this.addGeometry(result, true); }); this.renderer.style = 'shaded-edges'; this.refresh(); this.log(op, `${result.faces.length.toLocaleString()} result faces Ă‚Â· ${(performance.now() - start).toFixed(0)} ms CPU.`); }
+            this.addGeometry(result, true); }); this.renderer.style = 'shaded-edges'; this.refresh(); this.log(op, `${result.faces.length.toLocaleString()} result faces · ${(performance.now() - start).toFixed(0)} ms CPU.`); }
         transform3dDialog() { const selected = this.ensureSelection(), center = centerOf(selected).center; this.dialog({ title: 'Transform in 3D', html: `<p>Rotation is applied around the selection center, followed by translation.</p><div class="form-grid three">${this.field('x', 'Translate X', 0)}${this.field('y', 'Translate Y', 0)}${this.field('z', 'Translate Z', 0)}${this.field('rx', 'Rotate X (degrees)', 0)}${this.field('ry', 'Rotate Y (degrees)', 0)}${this.field('rz', 'Rotate Z (degrees)', 0)}${this.field('scale', 'Uniform scale', 1, 'number', 'min="0.000001"')}<label class="form-check"><input type="checkbox" name="copy">Create a copy</label></div>`, submit: 'Transform', onSubmit: f => { const rot = M.multiply(M.rotation(finite(f.rz) * Math.PI / 180, [0, 0, 1]), M.multiply(M.rotation(finite(f.ry) * Math.PI / 180, [0, 1, 0]), M.rotation(finite(f.rx) * Math.PI / 180, [1, 0, 0]))), mat = M.multiply(M.translation(finite(f.x), finite(f.y), finite(f.z)), M.around(center, M.multiply(rot, M.scale(positive(f.scale))))); this.doc.transaction('3D transform', () => this.doc.transform(selected.map(e => e.id), mat, !!f.copy)); } }); }
         sectionDialog() { const selected = this.ensureSelection(1, ['MESH']), b = centerOf(selected); this.dialog({ title: 'Create a horizontal section', html: `<p>Intersect the selected meshes with a plane at world Z. The result is independent line geometry.</p><div class="form-grid">${this.field('z', 'Section elevation Z', Number(b.center[2].toFixed(3)))}</div>`, submit: 'Create section', onSubmit: f => { const z = finite(f.z), segments = []; for (const e of selected)
                 for (const t of this.doc.geometry(e).triangles) {
@@ -13691,8 +13691,8 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             default: return 'Specify point';
         } }
         updateContextTab() { const tab = $('finish-sketch-tab'); if (!tab) return; tab.hidden = !(this.tool && U.sketchTools.has(this.tool.id)); }
-        updateToolPrompt() { this.updateContextTab(); const t = this.tool; $('tool-banner').hidden = !t; $('tool-banner-name').textContent = t ? t.id.toUpperCase() : ''; $('tool-banner-text').textContent = this.prompt(); $('command-prefix').textContent = t ? t.id.toUpperCase() + ': ' + this.prompt() : 'Command:'; $('command-input').placeholder = t ? 'Enter coordinates, a value, or an optionĂ˘â‚¬Â¦' : 'Type a command or searchĂ˘â‚¬Â¦'; if (!t)
-            $('dynamic-input').hidden = true; $('view-hint').textContent = this.workspace === '3d' ? 'Wheel to zoom Ă‚Â· Middle drag to pan Ă‚Â· Shift+middle to orbit' : 'Wheel to zoom Ă‚Â· Middle drag to pan Ă‚Â· Shift to add selection'; }
+        updateToolPrompt() { this.updateContextTab(); const t = this.tool; $('tool-banner').hidden = !t; $('tool-banner-name').textContent = t ? t.id.toUpperCase() : ''; $('tool-banner-text').textContent = this.prompt(); $('command-prefix').textContent = t ? t.id.toUpperCase() + ': ' + this.prompt() : 'Command:'; $('command-input').placeholder = t ? 'Enter coordinates, a value, or an option…' : 'Type a command or search…'; if (!t)
+            $('dynamic-input').hidden = true; $('view-hint').textContent = this.workspace === '3d' ? 'Wheel to zoom · Middle drag to pan · Shift+middle to orbit' : 'Wheel to zoom · Middle drag to pan · Shift to add selection'; }
         cancel(log = true) { if (this.tool && log)
             this.log(this.tool.id.toUpperCase(), 'Cancelled.'); this.tool = null; this.navMode = null; this.snapTarget = null; this.measureResult = null; this.previewEntities = []; $('dynamic-input').hidden = true; $('tool-banner').hidden = true; $('command-input').value = ''; $('command-suggestions').hidden = true; if (this.doc) {
             this.updateToolPrompt();
@@ -13878,7 +13878,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
         enclosingBoundary(p, allowEdge = false) {
             // AutoCAD-style pick point: find the smallest closed region that
             // contains the clicked world point. Regions may be single closed
-            // entities or areas enclosed by connected or crossing curves Ă˘â‚¬â€ť e.g.
+            // entities or areas enclosed by connected or crossing curves — e.g.
             // a chord line splits a circle into two hatchable half-discs.
             this.ensureIndex();
             const curves = [];
@@ -13976,7 +13976,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                     const A = tips[i].coord, B = tips[j].coord;
                     if (V.dist(A, B) > Math.max(extent * 0.02, tips[i].step * 2.5))
                         continue;
-                    // A gap may only be bridged when it continues the chain Ă˘â‚¬â€ť
+                    // A gap may only be bridged when it continues the chain —
                     // i.e. the bridge aligns with both end tangents. This keeps
                     // genuinely open shapes (L-chains, wide arcs) from closing.
                     const dirOf = t => {
@@ -14458,7 +14458,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                         // AutoCAD-style pick point: clicking inside a closed shape
                         // hatches the innermost enclosing boundary, whether it is
                         // one closed entity or a region of connected lines. The
-                        // raw cursor point is used Ă˘â‚¬â€ť snapping must not move the
+                        // raw cursor point is used — snapping must not move the
                         // pick onto the very boundary it should enclose.
                         const pick = screen ? this.camera.unproject(screen[0], screen[1], p[2] || 0) || this.camera.pointOnView(screen[0], screen[1]) : p;
                         const enclosed = this.enclosingBoundary(pick);
@@ -14477,7 +14477,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                     if (!G.closed(hit.e)) {
                         if (id === 'hatch') {
                             // The clicked edge may be part of a closed region drawn
-                            // from separate lines Ă˘â‚¬â€ť try the enclosing-region search
+                            // from separate lines — try the enclosing-region search
                             // with the raw cursor point, not the snapped one.
                             const pick = screen ? this.camera.unproject(screen[0], screen[1], p[2] || 0) || this.camera.pointOnView(screen[0], screen[1]) : p;
                             const enclosed = this.enclosingBoundary(pick, true);
@@ -14738,7 +14738,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                     t.points.push(p.slice());
                 else {
                     const a = t.points[0], delta = V.sub(p, a), distance = V.len(delta);
-                    this.log('Distance', `${distance.toFixed(6)} ${this.doc.units} | ĂŽâ€ťX ${delta[0].toFixed(4)}, ĂŽâ€ťY ${delta[1].toFixed(4)}, ĂŽâ€ťZ ${delta[2].toFixed(4)}`);
+                    this.log('Distance', `${distance.toFixed(6)} ${this.doc.units} | ΔX ${delta[0].toFixed(4)}, ΔY ${delta[1].toFixed(4)}, ΔZ ${delta[2].toFixed(4)}`);
                     this.toast(`${distance.toFixed(3)} ${this.doc.units}`);
                     this.cancel(false);
                     this.measureResult = { a, b: p, distance };
@@ -14984,7 +14984,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             if (!doc) return this.log('Assembly', 'No document open');
             const components = doc.entities.filter(e => e.type === 'INSERT' && e.metadata?.isComponent);
             if (components.length === 0) return this.log('Assembly', 'No components found');
-            // Rotate the first component 90Ă‚Â° around Z axis around its center
+            // Rotate the first component 90° around Z axis around its center
             const comp = components[0];
             // Compute center from solid bounds if available
             const center = [0, 0, 0]; // TODO: compute from solid center
@@ -14992,7 +14992,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             doc.transaction('Rotate component', () => {
                 doc.transform([comp.id], mat);
             });
-            this.log('Assembly', 'Component rotated 90Ă‚Â°');
+            this.log('Assembly', 'Component rotated 90°');
             this.invalidate();
         }
 
@@ -15307,7 +15307,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
         } return null; }
         trimExtend(entity, p, extend, cutters = []) {
             // The command snapshots the selection as cutting edges, but the
-            // trimmed entity itself can never cut itself Ă˘â‚¬â€ť and a selection
+            // trimmed entity itself can never cut itself — and a selection
             // containing only it must not hide every other cutter.
             // The exception is a curve crossing *itself*: AutoCAD trims a
             // self-intersecting polyline/spline against its own crossing
@@ -15729,7 +15729,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                 // not necessarily [0,1]: DXF and imported splines frequently
                 // use another domain. Sample indices map to a normalized
                 // parameter, so convert it back to this domain before knot
-                // insertion Ă˘â‚¬â€ť otherwise the cut lands at the wrong place and
+                // insertion — otherwise the cut lands at the wrong place and
                 // the resulting knot vectors are invalid.
                 const uMin = K0[degree], uMax = K0[cps.length];
                 if (!(uMax > uMin))
@@ -16070,7 +16070,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             const t = this.tool;
             if (!t || t.stage === 'selection' || (t.stage === 'pick' && t.id !== 'offset'))
                 return null;
-            const n = t.points.length, w = this.pointer.world || [0, 0, 0], fmt = (v, d = 3) => Number(Number(v || 0).toFixed(d)), hint = 'Tab Ă˘â‚¬â€ť next field Ă‚Â· Enter Ă˘â‚¬â€ť apply';
+            const n = t.points.length, w = this.pointer.world || [0, 0, 0], fmt = (v, d = 3) => Number(Number(v || 0).toFixed(d)), hint = 'Tab — next field · Enter — apply';
             const xy = () => ({ fields: [{ key: 'x', label: 'X', value: fmt(w[0]) }, { key: 'y', label: 'Y', value: fmt(w[1]) }], hint });
             const base = t.points.at(-1) || t.params.origin;
             const dx = base ? w[0] - base[0] : 0, dy = base ? w[1] - base[1] : 0, dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
@@ -16083,22 +16083,22 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                 case 'mirror':
                     if (!n)
                         return xy();
-                    return { fields: [{ key: 'length', label: 'Length', value: fmt(dist) }, { key: 'angle', label: 'AngleĂ‚Â°', value: fmt(ang, 2) }], hint: 'Length + Angle Ă‚Â· Enter applies' };
+                    return { fields: [{ key: 'length', label: 'Length', value: fmt(dist) }, { key: 'angle', label: 'Angle°', value: fmt(ang, 2) }], hint: 'Length + Angle · Enter applies' };
                 case 'circle':
                 case 'polygon':
                     if (!n)
                         return xy();
-                    return { fields: [{ key: 'radius', label: 'Radius', value: fmt(dist) }, { key: 'diameter', label: 'Diameter', value: fmt(dist * 2) }], hint: 'Radius or Diameter Ă‚Â· Enter applies' };
+                    return { fields: [{ key: 'radius', label: 'Radius', value: fmt(dist) }, { key: 'diameter', label: 'Diameter', value: fmt(dist * 2) }], hint: 'Radius or Diameter · Enter applies' };
                 case 'rectangle':
                     if (!n)
                         return xy();
-                    return { fields: [{ key: 'width', label: 'Width', value: fmt(Math.abs(dx)) }, { key: 'height', label: 'Height', value: fmt(Math.abs(dy)) }], hint: 'Width + Height Ă‚Â· Enter applies' };
+                    return { fields: [{ key: 'width', label: 'Width', value: fmt(Math.abs(dx)) }, { key: 'height', label: 'Height', value: fmt(Math.abs(dy)) }], hint: 'Width + Height · Enter applies' };
                 case 'ellipse':
                     if (!n)
                         return xy();
                     if (n === 1)
-                        return { fields: [{ key: 'length', label: 'Major', value: fmt(dist) }, { key: 'angle', label: 'AngleĂ‚Â°', value: fmt(ang, 2) }], hint: 'Major radius + Angle Ă‚Â· Enter applies' };
-                    return { fields: [{ key: 'minor', label: 'Minor', value: fmt(Math.abs(V.dot(V.sub(w, t.points[0]), V.norm([- (t.points[1][1] - t.points[0][1]), t.points[1][0] - t.points[0][0], 0])))) }], hint: 'Minor radius Ă‚Â· Enter applies' };
+                        return { fields: [{ key: 'length', label: 'Major', value: fmt(dist) }, { key: 'angle', label: 'Angle°', value: fmt(ang, 2) }], hint: 'Major radius + Angle · Enter applies' };
+                    return { fields: [{ key: 'minor', label: 'Minor', value: fmt(Math.abs(V.dot(V.sub(w, t.points[0]), V.norm([- (t.points[1][1] - t.points[0][1]), t.points[1][0] - t.points[0][0], 0])))) }], hint: 'Minor radius · Enter applies' };
                 case 'arc':
                     return xy();
                 case 'dimension':
@@ -16113,7 +16113,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                         return xy();
                     try {
                         const side = t.id === 'dim-vertical' ? [-1, 0, 0] : t.id === 'dim-horizontal' ? [0, 1, 0] : V.norm(V.cross([0, 0, 1], V.sub(t.points[1], t.points[0])));
-                        return { fields: [{ key: 'offset', label: 'Offset', value: fmt(V.dot(V.sub(w, t.points[0]), side)) }], hint: 'Offset Ă‚Â· Enter applies' };
+                        return { fields: [{ key: 'offset', label: 'Offset', value: fmt(V.dot(V.sub(w, t.points[0]), side)) }], hint: 'Offset · Enter applies' };
                     }
                     catch {
                         return xy();
@@ -16121,26 +16121,26 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                 case 'offset':
                     if (!t.source)
                         return null;
-                    return { fields: [{ key: 'offset', label: 'Offset', value: fmt(t.params.distance) }], hint: 'Offset Ă‚Â· Enter applies' };
+                    return { fields: [{ key: 'offset', label: 'Offset', value: fmt(t.params.distance) }], hint: 'Offset · Enter applies' };
                 case 'rotate':
                     if (t.params.mode === 'point') {
                         if (n < 2)
                             return xy();
                         const c = t.points[0], r = t.points[1];
                         const delta = angle(Math.atan2(w[1] - c[1], w[0] - c[0]) - Math.atan2(r[1] - c[1], r[0] - c[0])) * 180 / Math.PI;
-                        return { fields: [{ key: 'angle', label: 'AngleĂ‚Â°', value: fmt(delta, 2) }], hint: 'Angle from reference Ă‚Â· Enter applies' };
+                        return { fields: [{ key: 'angle', label: 'Angle°', value: fmt(delta, 2) }], hint: 'Angle from reference · Enter applies' };
                     }
                     if (!n)
                         return xy();
-                    return { fields: [{ key: 'angle', label: 'AngleĂ‚Â°', value: fmt(ang, 2) }], hint: 'Angle Ă‚Â· Enter applies' };
+                    return { fields: [{ key: 'angle', label: 'Angle°', value: fmt(ang, 2) }], hint: 'Angle · Enter applies' };
                 case 'scale':
                     if (!n)
                         return xy();
-                    return { fields: [{ key: 'factor', label: 'Factor', value: fmt(dist / (t.reference || 1)) }], hint: 'Scale factor Ă‚Â· Enter applies' };
+                    return { fields: [{ key: 'factor', label: 'Factor', value: fmt(dist / (t.reference || 1)) }], hint: 'Scale factor · Enter applies' };
                 case 'measure':
                     if (!n)
                         return xy();
-                    return { fields: [{ key: 'length', label: 'Length', value: fmt(dist) }, { key: 'angle', label: 'AngleĂ‚Â°', value: fmt(ang, 2) }], hint: 'Preview only Ă‚Â· click second point' };
+                    return { fields: [{ key: 'length', label: 'Length', value: fmt(dist) }, { key: 'angle', label: 'Angle°', value: fmt(ang, 2) }], hint: 'Preview only · click second point' };
                 case 'point':
                 case 'text':
                 case 'paste':
@@ -16151,7 +16151,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
         }
         renderDynamic(spec) { const el = $('dynamic-input'), keys = spec.fields.map(f => f.key).join('|'); if (el.dataset.keys !== keys) {
             el.dataset.keys = keys;
-            el.innerHTML = spec.fields.map(f => `<span class="dyn-field"><label>${esc(f.label)}</label><input data-dyn="${f.key}" type="number" step="any" value="${f.value}" aria-label="${esc(f.label)}"></span>`).join('') + `<span class="dyn-hint">${esc(spec.hint)} Ă‚Â· ${esc(this.doc.units)}</span>`;
+            el.innerHTML = spec.fields.map(f => `<span class="dyn-field"><label>${esc(f.label)}</label><input data-dyn="${f.key}" type="number" step="any" value="${f.value}" aria-label="${esc(f.label)}"></span>`).join('') + `<span class="dyn-hint">${esc(spec.hint)} · ${esc(this.doc.units)}</span>`;
         }
         else if (!el.contains(document.activeElement)) {
             for (const f of spec.fields) {
@@ -16161,7 +16161,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             }
             const hint = el.querySelector('.dyn-hint');
             if (hint)
-                hint.textContent = `${spec.hint} Ă‚Â· ${this.doc.units}`;
+                hint.textContent = `${spec.hint} · ${this.doc.units}`;
         } }
         commitDynamic() { const t = this.tool, el = $('dynamic-input'); if (!t || el.hidden)
             return; const values = {}; for (const input of el.querySelectorAll('input[data-dyn]'))
@@ -16198,7 +16198,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             }
             else if ('length' in values || 'angle' in values) {
                 if (t.id === 'measure')
-                    throw Error('Measure is preview only Ă˘â‚¬â€ť click the second point.');
+                    throw Error('Measure is preview only — click the second point.');
                 const L = 'length' in values && values.length !== '' ? positive(values.length, 'Length') : V.dist(base, w);
                 let theta = Math.atan2(w[1] - base[1], w[0] - base[0]);
                 if ('angle' in values && values.angle !== '')
@@ -16255,7 +16255,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                 c.font = '11px "Segoe UI",sans-serif';
                 c.fillText(this.doc.name, x + pw - tw + 1, y + ph - 37);
                 c.font = '8px "Segoe UI",sans-serif';
-                c.fillText('AXION Ă‚Â· A3 Ă‚Â· FIT TO SHEET', x + pw - tw + 1, y + ph - 21);
+                c.fillText('AXION · A3 · FIT TO SHEET', x + pw - tw + 1, y + ph - 21);
             }
             const drawWire = (e, color, dashed = false, alpha = 1) => { const g = (this.doc?.byId?.get(e.id) === e ? this.doc.geometry(e) : G.geometry(e, .5)); c.strokeStyle = color; c.globalAlpha = alpha; c.lineWidth = 1.45; c.setLineDash(dashed ? [5, 4] : []); c.beginPath(); for (const s of g.segments.slice(0, 30000)) {
                 const a = project(s[0]), b = project(s[1]);
@@ -16298,7 +16298,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                     c.font = '11px Consolas,monospace';
                     c.fillStyle = '#dfba78';
                     c.textAlign = 'left';
-                    c.fillText(degrees.toFixed(2) + 'Ă‚Â°', this.pointer.x + 14, this.pointer.y - 10);
+                    c.fillText(degrees.toFixed(2) + '°', this.pointer.x + 14, this.pointer.y - 10);
                 }
             }
             if (!this.tool && this.doc.selection.size <= 60) {
@@ -16378,7 +16378,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
         // Command input deliberately parses numbers; no eval or executable drawing content.
         commandMatches(query) { const q = query.trim().toUpperCase(); if (!q)
             return []; return U.commands.filter(c => c.id.toUpperCase().includes(q) || c.label.toUpperCase().includes(q) || c.alias.toUpperCase().includes(q)).sort((a, b) => (this.aliases.get(q) === b.id ? 1 : 0) - (this.aliases.get(q) === a.id ? 1 : 0)).slice(0, 9); }
-        commandSuggest() { const value = $('command-input').value.trim(), matches = this.tool || /[\d,@<>;]/.test(value) ? [] : this.commandMatches(value); this.suggestions = matches; this.suggestionIndex = clamp(this.suggestionIndex, 0, Math.max(0, matches.length - 1)); $('command-suggestions').innerHTML = matches.map((c, i) => `<div class="suggestion ${i === this.suggestionIndex ? 'active' : ''}" data-command="${c.id}"><strong>${esc(c.alias.split(' Ă‚Â· ')[0])}</strong><span>${esc(c.label)}</span></div>`).join(''); $('command-suggestions').hidden = !matches.length; }
+        commandSuggest() { const value = $('command-input').value.trim(), matches = this.tool || /[\d,@<>;]/.test(value) ? [] : this.commandMatches(value); this.suggestions = matches; this.suggestionIndex = clamp(this.suggestionIndex, 0, Math.max(0, matches.length - 1)); $('command-suggestions').innerHTML = matches.map((c, i) => `<div class="suggestion ${i === this.suggestionIndex ? 'active' : ''}" data-command="${c.id}"><strong>${esc(c.alias.split(' · ')[0])}</strong><span>${esc(c.label)}</span></div>`).join(''); $('command-suggestions').hidden = !matches.length; }
         async commandKey(event) { if (event.key === 'Enter') {
             event.preventDefault();
             event.stopPropagation();
@@ -16404,7 +16404,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             event.preventDefault();
             const c = this.suggestions[this.suggestionIndex];
             if (c) {
-                $('command-input').value = c.alias.split(' Ă‚Â· ')[0] + ' ';
+                $('command-input').value = c.alias.split(' · ')[0] + ' ';
                 $('command-suggestions').hidden = true;
             }
             return;
@@ -16470,7 +16470,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                 }
                 const id = this.aliases.get(upper);
                 if (!id)
-                    throw Error(`Unknown input Ă˘â‚¬Ĺ›${token}Ă˘â‚¬ĹĄ. Use X,Y,Z or @DX,DY,DZ for coordinates; Ctrl+K lists commands.`);
+                    throw Error(`Unknown input "${token}". Use X,Y,Z or @DX,DY,DZ for coordinates; Ctrl+K lists commands.`);
                 const reveal = W.commandWorkspace(id);
                 if (reveal && reveal !== this.workspaceId) this.setRibbonWorkspace(reveal);
                 await this.run(id);
@@ -16524,7 +16524,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             return;
         } throw Error('Use coordinates for this point, rather than a scalar value.'); }
         keyDown(event) { this.shift = event.shiftKey; this.ctrl = event.ctrlKey || event.metaKey; const target = event.target, typing = target.matches('input,textarea,select,[contenteditable=true]'); if ($('modal').open || $('command-palette').open)
-            return; /* Task 1 Ă˘â‚¬â€ť Ctrl+N,P chord: New Part */ if (this._ctrlNPending && !this.ctrl && !typing) { this._ctrlNPending = false; if (event.key.toLowerCase() === 'p') { event.preventDefault(); this.run('new-part').catch(e => this.fail(e)); return; } }
+            return; /* Task 1 — Ctrl+N,P chord: New Part */ if (this._ctrlNPending && !this.ctrl && !typing) { this._ctrlNPending = false; if (event.key.toLowerCase() === 'p') { event.preventDefault(); this.run('new-part').catch(e => this.fail(e)); return; } }
             if (event.key === 'Escape') {
             event.preventDefault();
             this.cancel();
@@ -16546,7 +16546,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             else if (key === 'o')
                 invoke('open');
             else if (key === 'n') {
-                /* Task 1 Ă˘â‚¬â€ť Ctrl+N opens File > New; Ctrl+N,P = New Part chord. */
+                /* Task 1 — Ctrl+N opens File > New; Ctrl+N,P = New Part chord. */
                 event.preventDefault();
                 this._ctrlNPending = true;
                 this.openFileNew();
@@ -16607,7 +16607,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             this.commandSuggest();
         } }
         openPalette() { this.paletteIndex = 0; $('palette-search').value = ''; this.renderPalette(); $('command-palette').showModal(); $('palette-search').focus(); }
-        renderPalette() { const q = $('palette-search').value.toLowerCase(); this.paletteMatches = U.commands.filter(c => [c.label, c.alias, c.description].join(' ').toLowerCase().includes(q)); this.paletteIndex = clamp(this.paletteIndex, 0, Math.max(0, this.paletteMatches.length - 1)); $('palette-results').innerHTML = this.paletteMatches.map((c, i) => `<button type="button" class="palette-item ${i === this.paletteIndex ? 'active' : ''}" data-palette="${c.id}">${U.icon(c.icon)}<div><strong>${esc(c.label)}</strong><small>${esc(c.description)}</small></div><kbd>${esc(c.alias.split(' Ă‚Â· ').at(-1))}</kbd></button>`).join('') || '<div class="empty-explorer">No matching commands.</div>'; $('palette-results').querySelector('.active')?.scrollIntoView({ block: 'nearest' }); }
+        renderPalette() { const q = $('palette-search').value.toLowerCase(); this.paletteMatches = U.commands.filter(c => [c.label, c.alias, c.description].join(' ').toLowerCase().includes(q)); this.paletteIndex = clamp(this.paletteIndex, 0, Math.max(0, this.paletteMatches.length - 1)); $('palette-results').innerHTML = this.paletteMatches.map((c, i) => `<button type="button" class="palette-item ${i === this.paletteIndex ? 'active' : ''}" data-palette="${c.id}">${U.icon(c.icon)}<div><strong>${esc(c.label)}</strong><small>${esc(c.description)}</small></div><kbd>${esc(c.alias.split(' · ').at(-1))}</kbd></button>`).join('') || '<div class="empty-explorer">No matching commands.</div>'; $('palette-results').querySelector('.active')?.scrollIntoView({ block: 'nearest' }); }
         toleranceDialog() {
             const selected = this.doc.selected(true);
             if (selected.length !== 1 || selected[0].type !== 'DIMENSION') {
@@ -16615,7 +16615,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                 return;
             }
             const e = selected[0], symbol = (target, char, title) => `<button type="button" class="button secondary" data-symbol="${char}" data-target="${target}" title="${esc(title)}">${char}</button>`, clear = target => `<button type="button" class="button secondary" data-symbol="" data-target="${target}">Clear</button>`;
-            this.dialog({ title: 'Dimension text and tolerance', html: `<p>Text before/after is placed around the measured value. Use the quick buttons for <strong>Ă˘Ĺšâ‚¬ Ä‚Â R Ă˘â€“Ë‡</strong> before and <strong>Ă‚Â± Ă‚Â°</strong> after. A tolerance class such as <strong>H7</strong> or <strong>g6</strong> can also show its ISO 286 limit deviations as numbers.</p><div class="form-grid">${this.field('prefix', 'Text before', e.prefix || '', 'text', 'maxlength="255" placeholder="Ă˘Ĺšâ‚¬"')}${this.field('suffix', 'Text after', e.suffix || '', 'text', 'maxlength="255" placeholder="Ă‚Â±0.05"')}</div><div class="form-grid" style="margin-top:8px"><div class="form-field"><label>Symbols before</label><div style="display:flex;gap:6px;flex-wrap:wrap">${symbol('prefix', 'Ă˘Ĺšâ‚¬', 'Diameter')}${symbol('prefix', 'Ä‚Â', 'Diameter (alternative)')}${symbol('prefix', 'R', 'Radius')}${symbol('prefix', 'Ă˘â€“Ë‡', 'Square')}${clear('prefix')}</div></div><div class="form-field"><label>Symbols after</label><div style="display:flex;gap:6px;flex-wrap:wrap">${symbol('suffix', 'Ă‚Â±', 'Plus/minus')}${symbol('suffix', 'Ă‚Â°', 'Degrees')}${clear('suffix')}</div></div></div><div class="form-grid" style="margin-top:8px">${this.field('tolerance', 'ISO 286 class', e.tolerance || '', 'text', 'maxlength="4" placeholder="H7"')}<div class="form-field"><label for="field-position">Display</label><select id="field-position" name="position"><option value="right" ${(e.tolerancePosition || 'right') === 'right' ? 'selected' : ''}>Right of dimension</option><option value="parentheses" ${e.tolerancePosition === 'parentheses' ? 'selected' : ''}>In parentheses</option></select></div></div><label class="form-check" style="margin-top:10px"><input type="checkbox" name="numeric" ${e.toleranceNumeric ? 'checked' : ''}>Show numeric limit deviations (for example +0.025/0)</label>`, submit: 'Apply tolerance', onOpen: () => {
+            this.dialog({ title: 'Dimension text and tolerance', html: `<p>Text before/after is placed around the measured value. Use the quick buttons for <strong>⌀ Ø R □</strong> before and <strong>± °</strong> after. A tolerance class such as <strong>H7</strong> or <strong>g6</strong> can also show its ISO 286 limit deviations as numbers.</p><div class="form-grid">${this.field('prefix', 'Text before', e.prefix || '', 'text', 'maxlength="255" placeholder="⌀"')}${this.field('suffix', 'Text after', e.suffix || '', 'text', 'maxlength="255" placeholder="±0.05"')}</div><div class="form-grid" style="margin-top:8px"><div class="form-field"><label>Symbols before</label><div style="display:flex;gap:6px;flex-wrap:wrap">${symbol('prefix', '⌀', 'Diameter')}${symbol('prefix', 'Ø', 'Diameter (alternative)')}${symbol('prefix', 'R', 'Radius')}${symbol('prefix', '□', 'Square')}${clear('prefix')}</div></div><div class="form-field"><label>Symbols after</label><div style="display:flex;gap:6px;flex-wrap:wrap">${symbol('suffix', '±', 'Plus/minus')}${symbol('suffix', '°', 'Degrees')}${clear('suffix')}</div></div></div><div class="form-grid" style="margin-top:8px">${this.field('tolerance', 'ISO 286 class', e.tolerance || '', 'text', 'maxlength="4" placeholder="H7"')}<div class="form-field"><label for="field-position">Display</label><select id="field-position" name="position"><option value="right" ${(e.tolerancePosition || 'right') === 'right' ? 'selected' : ''}>Right of dimension</option><option value="parentheses" ${e.tolerancePosition === 'parentheses' ? 'selected' : ''}>In parentheses</option></select></div></div><label class="form-check" style="margin-top:10px"><input type="checkbox" name="numeric" ${e.toleranceNumeric ? 'checked' : ''}>Show numeric limit deviations (for example +0.025/0)</label>`, submit: 'Apply tolerance', onOpen: () => {
                 $('modal-body').querySelectorAll('[data-symbol]').forEach(button => {
                     button.onclick = () => {
                         const input = $('field-' + button.dataset.target);
@@ -16650,7 +16650,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                 return;
             }
             const e = selected[0], values = K.Production.ROUGHNESS_VALUES;
-            this.dialog({ title: 'Surface finish', html: `<div class="form-grid"><div class="form-field"><label for="field-value">Value</label><select id="field-value" name="value">${values.map(v => `<option ${e.text === v ? 'selected' : ''}>${v}</option>`).join('')}<option value="custom" ${values.includes(e.text) ? '' : 'selected'}>CustomĂ˘â‚¬Â¦</option></select></div>${this.field('custom', 'Custom value', values.includes(e.text) ? 'Ra 1.6' : e.text || '', 'text', 'maxlength="100"')}<div class="form-field"><label for="field-style">Symbol type</label><select id="field-style" name="style"><option value="plain" ${(e.style || 'plain') === 'plain' ? 'selected' : ''}>No treatment specified</option><option value="removal" ${e.style === 'removal' ? 'selected' : ''}>Material removal</option><option value="no-removal" ${e.style === 'no-removal' ? 'selected' : ''}>No material removal</option></select></div><label class="form-check form-field full"><input type="checkbox" name="flipped" ${e.flipped ? 'checked' : ''}>Mirror symbol to the other side</label>${this.field('height', 'Symbol height', e.height || 10, 'number', 'min="0.000001"')}</div>`, submit: 'Apply symbol', onSubmit: f => {
+            this.dialog({ title: 'Surface finish', html: `<div class="form-grid"><div class="form-field"><label for="field-value">Value</label><select id="field-value" name="value">${values.map(v => `<option ${e.text === v ? 'selected' : ''}>${v}</option>`).join('')}<option value="custom" ${values.includes(e.text) ? '' : 'selected'}>Custom…</option></select></div>${this.field('custom', 'Custom value', values.includes(e.text) ? 'Ra 1.6' : e.text || '', 'text', 'maxlength="100"')}<div class="form-field"><label for="field-style">Symbol type</label><select id="field-style" name="style"><option value="plain" ${(e.style || 'plain') === 'plain' ? 'selected' : ''}>No treatment specified</option><option value="removal" ${e.style === 'removal' ? 'selected' : ''}>Material removal</option><option value="no-removal" ${e.style === 'no-removal' ? 'selected' : ''}>No material removal</option></select></div><label class="form-check form-field full"><input type="checkbox" name="flipped" ${e.flipped ? 'checked' : ''}>Mirror symbol to the other side</label>${this.field('height', 'Symbol height', e.height || 10, 'number', 'min="0.000001"')}</div>`, submit: 'Apply symbol', onSubmit: f => {
                 const value = f.value === 'custom' ? String(f.custom || '').trim() : f.value;
                 if (!value || value.length > 100)
                     throw Error('Enter a surface finish value of up to 100 characters.');
@@ -16699,7 +16699,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             const objectItems = !one ? [] : one.type === 'DIMENSION' ? ['dimension-tolerance'] : one.type === 'ROUGHNESS' ? ['roughness-settings'] : one.type === 'POSITION' ? ['position-settings'] : [];
             const ids = idle ? ['repeat-last', ...objectItems, 'copy-clipboard', 'paste', 'move', 'erase', 'fit', 'palette'] : ['finish-tool', 'close-tool', 'cancel-tool'];
             const icons = { 'finish-tool': 'check', 'cancel-tool': 'close', 'close-tool': 'polyline', 'copy-clipboard': 'copy', 'paste': 'insert', 'repeat-last': 'copy', 'dimension-tolerance': 'tolerance', 'roughness-settings': 'roughness', 'position-settings': 'position' };
-            const labels = { 'finish-tool': 'Enter / finish', 'cancel-tool': 'Cancel command', 'close-tool': 'Close polyline', 'copy-clipboard': 'Copy to internal clipboard', 'paste': 'Paste objects', 'dimension-tolerance': 'ToleranceĂ˘â‚¬Â¦', 'roughness-settings': 'Surface finish settingsĂ˘â‚¬Â¦', 'position-settings': 'Callout settingsĂ˘â‚¬Â¦' };
+            const labels = { 'finish-tool': 'Enter / finish', 'cancel-tool': 'Cancel command', 'close-tool': 'Close polyline', 'copy-clipboard': 'Copy to internal clipboard', 'paste': 'Paste objects', 'dimension-tolerance': 'Tolerance…', 'roughness-settings': 'Surface finish settings…', 'position-settings': 'Callout settings…' };
             const menu = $('context-menu');
             menu.innerHTML = '<div class="popover-title">' + (idle ? 'MODEL SPACE' : esc(this.tool.id.toUpperCase())) + '</div>' + ids.map(id => {
                 const repeat = id === 'repeat-last';
@@ -16714,7 +16714,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             wheel.innerHTML = '<div class="mark-wheel">' + radial.map((id, i) => {
                 const c = U.get(id), angle = -Math.PI / 2 + i * Math.PI * 2 / radial.length, r = 58;
                 const label = id === 'repeat-last' && this.lastCommand ? 'Repeat: ' + this.lastCommand.label : (labels[id] || c.label);
-                return `<button class="mark-command" data-run="${id}" title="${esc(c.label + ' Ă˘â‚¬â€ť ' + c.description)}" style="left:calc(50% + ${Math.cos(angle) * r}px);top:calc(50% + ${Math.sin(angle) * r}px)">${U.icon(icons[id] || c.icon)}<span>${esc(label)}</span></button>`;
+                return `<button class="mark-command" data-run="${id}" title="${esc(c.label + ' — ' + c.description)}" style="left:calc(50% + ${Math.cos(angle) * r}px);top:calc(50% + ${Math.sin(angle) * r}px)">${U.icon(icons[id] || c.icon)}<span>${esc(label)}</span></button>`;
             }).join('') + '</div>';
             wheel.style.left = clamp(x, 92, innerWidth - 92) + 'px';
             wheel.style.top = clamp(y, 92, innerHeight - 92) + 'px';
@@ -16734,7 +16734,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
         newLayerDialog() { this.dialog({ title: 'Create layer', html: `<div class="form-grid">${this.field('name', 'Layer name', 'New layer', 'text', 'maxlength="255" required')}${this.field('color', 'Layer color', '#5ac6d2', 'color')}</div>`, submit: 'Create layer', onSubmit: f => { const name = f.name.trim(); if (!name)
                 throw Error('A layer name is required.'); if (this.doc.layers.some(l => l.name.toLowerCase() === name.toLowerCase()))
                 throw Error('A layer with this name already exists.'); this.doc.transaction('Create layer', () => { const l = this.doc.addLayer(name, f.color); this.doc.currentLayer = l.id; }); } }); }
-        settingsDialog() { this.dialog({ title: 'Settings', html: `<p>Appearance preferences are stored in this browser. The <strong>THEME</strong> command toggles the palette without opening this dialog.</p><div class="form-grid"><div class="form-field"><label>Theme</label><select name="theme"><option value="light" ${this.theme === 'light' ? 'selected' : ''}>Light Ă˘â‚¬â€ť Fusion style</option><option value="dark" ${this.theme === 'dark' ? 'selected' : ''}>Dark</option></select></div><div class="form-field"><label>Visual style</label><select name="style">${['wireframe', 'shaded-edges', 'shaded', 'xray'].map(s => `<option value="${s}" ${this.renderer.style === s ? 'selected' : ''}>${s.replaceAll('-', ' ')}</option>`).join('')}</select></div><label class="form-check form-field full"><input type="checkbox" name="grid" ${this.settings.grid ? 'checked' : ''}>Show construction grid</label><label class="form-check form-field full"><input type="checkbox" name="lineweights" ${this.settings.lineweights ? 'checked' : ''}>Display screen lineweights</label></div><div class="dialog-note">No account, cloud storage or external font is required.</div>`, submit: 'Apply settings', onSubmit: f => { const theme = f.theme === 'dark' ? 'dark' : 'light'; if (theme !== this.theme) { this.theme = theme; this.applyTheme(); } this.setStyle(f.style); Object.assign(this.settings, { grid: !!f.grid, lineweights: !!f.lineweights }); this.savePreferences(); this.refreshStatus(); this.invalidate(); } }); }
+        settingsDialog() { this.dialog({ title: 'Settings', html: `<p>Appearance preferences are stored in this browser. The <strong>THEME</strong> command toggles the palette without opening this dialog.</p><div class="form-grid"><div class="form-field"><label>Theme</label><select name="theme"><option value="light" ${this.theme === 'light' ? 'selected' : ''}>Light — Fusion style</option><option value="dark" ${this.theme === 'dark' ? 'selected' : ''}>Dark</option></select></div><div class="form-field"><label>Visual style</label><select name="style">${['wireframe', 'shaded-edges', 'shaded', 'xray'].map(s => `<option value="${s}" ${this.renderer.style === s ? 'selected' : ''}>${s.replaceAll('-', ' ')}</option>`).join('')}</select></div><label class="form-check form-field full"><input type="checkbox" name="grid" ${this.settings.grid ? 'checked' : ''}>Show construction grid</label><label class="form-check form-field full"><input type="checkbox" name="lineweights" ${this.settings.lineweights ? 'checked' : ''}>Display screen lineweights</label></div><div class="dialog-note">No account, cloud storage or external font is required.</div>`, submit: 'Apply settings', onSubmit: f => { const theme = f.theme === 'dark' ? 'dark' : 'light'; if (theme !== this.theme) { this.theme = theme; this.applyTheme(); } this.setStyle(f.style); Object.assign(this.settings, { grid: !!f.grid, lineweights: !!f.lineweights }); this.savePreferences(); this.refreshStatus(); this.invalidate(); } }); }
         unitsDialog() { this.dialog({ title: 'Drawing units & precision', html: `<p>Coordinates are stored in drawing units. Changing metadata does not rescale existing geometry unless conversion is selected.</p><div class="form-grid"><div class="form-field"><label>Drawing units</label><select name="units">${Object.entries(UNIT_LABELS).map(([id, label]) => `<option value="${id}" ${this.doc.units === id ? 'selected' : ''}>${label}</option>`).join('')}</select></div>${this.field('precision', 'Dimension decimal places', this.defaults.precision, 'number', 'min="0" max="6"')}${this.field('spacing', 'Grid snap spacing', this.settings.snapSpacing, 'number', 'min="0.000001"')}${this.field('text', 'Text height', this.defaults.textHeight, 'number', 'min="0.000001"')}${this.field('dim', 'Dimension text height', this.defaults.dimensionHeight, 'number', 'min="0.000001"')}${this.field('polar', 'Polar tracking increment (degrees)', this.settings.polarAngle, 'number', 'min="1" max="90"')}<label class="form-check form-field full"><input type="checkbox" name="convert">Convert all existing coordinates to the new units</label><label class="form-check form-field full"><input type="checkbox" name="saveDialog" ${this.settings.saveDialog !== false ? 'checked' : ''}>Show the system save dialog for exports (off: files go to the browser download folder)</label></div>`, submit: 'Apply units', onSubmit: f => { const factor = f.convert ? UNIT_MM[this.doc.units] / UNIT_MM[f.units] : 1; const values = { snapSpacing: positive(f.spacing), textHeight: positive(f.text), dimensionHeight: positive(f.dim), precision: Math.round(finite(f.precision, 'Precision', 0, 6)), polarAngle: finite(f.polar, 'Polar angle', 1, 90) }; this.doc.transaction('Change drawing units', () => { K.Constraints?.convertUnits(this.doc,f.units,factor,!!f.convert); K.SpatialConstraints?.convertUnits(this.doc,f.units,factor,!!f.convert); if (factor !== 1)
                 this.doc.entities = this.doc.entities.map(e => G.transform(e, M.scale(factor))); this.doc.units = f.units; }); Object.assign(this.defaults, { textHeight: values.textHeight, dimensionHeight: values.dimensionHeight, precision: values.precision }); Object.assign(this.settings, { snapSpacing: values.snapSpacing, polarAngle: values.polarAngle, saveDialog: !!f.saveDialog }); this.savePreferences(); if (factor !== 1)
                 this.fit(); this.refresh(); } }); }
@@ -16754,9 +16754,9 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                 degenerate++;
         } this.dialog({ title: 'Drawing audit', html: `<div class="report-stat-grid"><div class="report-stat"><strong>${this.doc.entities.length.toLocaleString()}</strong><span>Entities</span></div><div class="report-stat"><strong>${error ? 1 : 0}</strong><span>Validation errors</span></div><div class="report-stat"><strong>${degenerate}</strong><span>Degenerate objects</span></div></div><div class="dialog-note ${error ? 'warning' : 'success'}"><strong>${error ? 'Validation failed' : 'Native structure is valid'}</strong>${esc(error || 'Identifiers, layer references, coordinates, supported entity fields and mesh face indices passed validation.')}</div><p style="margin-top:14px">This is a data-structure audit, not certification of mesh manifoldness, manufacturing tolerances, or CAD interoperability.</p>`, submit: 'Close', closeOnly: true }); }
         benchmarkDialog() { this.dialog({ title: 'Rendering stress scene', html: `<p>Generate a new drawing containing individually editable line entities. The diagnostics panel reports the actual active backend and CPU submission time, not an estimated frame rate.</p><div class="form-grid">${this.field('count', 'Line entity count', 10000, 'number', 'min="100" max="100000" step="100"')}</div><div class="dialog-note">Very large scenes also exercise JavaScript geometry creation, selection indexing and undo snapshots. They can be slower than GPU camera navigation.</div>`, submit: 'Generate scene', onSubmit: async (f) => { const count = Math.round(finite(f.count, 'Entity count', 100, 100000)); await new Promise(requestAnimationFrame); const start = performance.now(); this.addDocument(K.Examples.benchmark(count)); this.camera.setView('top'); this.renderer.style = 'wireframe'; this.settings.osnap = false; this.workspace = '2d'; this.fit(); this.log('Stress scene', count.toLocaleString() + ' entities created in ' + (performance.now() - start).toFixed(1) + ' ms; see diagnostics for rendering counters.'); } }); }
-        diagnosticData() { const r = this.renderer; return { application: 'Axion', version: '1.0.0', timestamp: new Date().toISOString(), backend: r.backend, adapter: r.adapterInfo || null, fallbackReason: r.fallbackReason || null, secureContext: window.isSecureContext, webgpuExposed: !!navigator.gpu, viewport: { width: r.width, height: r.height, devicePixelRatio: window.devicePixelRatio }, drawing: { name: this.doc.name, entities: this.doc.entities.length, layers: this.doc.layers.length, selected: this.doc.selection.size, units: this.doc.units }, render: { ...r.stats, style: r.style, antialiasing: r.device ? '4Ä‚â€” MSAA + analytic line AA' : 'Canvas 2D', retainedGeometry: true, cpuTimeDescription: 'Scene processing and command submission on the CPU; not GPU execution time.' }, worker: !!this.worker, gpuErrors: r.gpuErrors.slice(-10), codec: this.capabilities || { status: 'Not checked' }, limits: { entities: 200000, historyEntries: 80 }, userAgent: navigator.userAgent }; }
-        diagnosticsDialog() { const d = this.diagnosticData(), rows = [['Backend', d.backend], ['Adapter', JSON.stringify(d.adapter || 'Not exposed')], ['Viewport', d.viewport.width + ' Ä‚â€” ' + d.viewport.height], ['Visible line segments', d.render.segments.toLocaleString()], ['Rendered triangles', d.render.triangles.toLocaleString()], ['GPU draw calls / frame', d.render.drawCalls], ['Last CPU processing / submission', d.render.cpuMs.toFixed(2) + ' ms'], ['DXF worker', d.worker ? 'Active' : 'Synchronous fallback'], ['GPU validation errors', d.gpuErrors.length], ['Secure context', d.secureContext ? 'Yes' : 'No']]; this.dialog({ title: 'Renderer diagnostics', html: `<span class="capability-badge">${esc(d.backend)}</span><table class="report-table" style="margin-top:15px">${rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table><div class="dialog-note">Camera movement reuses retained geometry buffers. Line instances and triangles are batched by pipeline. CPU time is measured with performance.now(); it is not GPU time or an FPS benchmark.</div>${d.fallbackReason ? `<div class="dialog-note warning">${esc(d.fallbackReason)}</div>` : ''}<button type="button" class="button secondary" data-action="download-diagnostics" style="margin-top:15px">${U.icon('save')}Save diagnostics JSON</button>`, submit: 'Close', closeOnly: true }); }
-        helpDialog() { const shortcuts = [['Line / Polyline / Circle', 'L / PL / C'], ['Rectangle / Arc / Spline', 'REC / A / SPL'], ['Move / Copy / Rotate', 'M / CO / RO'], ['Offset / Trim / Extend', 'O / TR / EX'], ['Dimension / Distance', 'DAL / DI'], ['Finish / Cancel', 'Enter / Esc'], ['Open / Save project', 'Ctrl+O / Ctrl+S'], ['Undo / Redo', 'Ctrl+Z / Ctrl+Y'], ['Select all / Delete', 'Ctrl+A / Delete'], ['Copy / Paste objects', 'Ctrl+C / Ctrl+V'], ['Command palette', 'Ctrl+K'], ['Grid / Grid snap', 'F7 / F9'], ['Ortho / Object snap', 'F8 / F3'], ['Pan / Orbit', 'Middle-drag / Shift+middle'], ['Zoom', 'Mouse wheel'], ['Window / Crossing', 'Drag leftĂ˘â€ â€™right / rightĂ˘â€ â€™left']]; this.dialog({ title: 'Welcome to Axion', wide: true, html: `<p>An independent, local-first 2D drafting and mesh-modeling workbench, built with plain JavaScript and a custom WebGPU renderer.</p><div class="shortcut-grid">${shortcuts.map(([a, b]) => `<div class="shortcut-row"><span>${a}</span><kbd>${b}</kbd></div>`).join('')}</div><h3>Precision command input</h3><p>Type coordinates into the command line. <code>100,50</code> is absolute; <code>@25,0</code> is relative to the last point; <code>@100&lt;45</code> is a relative polar point. Enter completes a path, and <code>C</code> closes a polyline. Circle accepts a numeric radius after its center. Rotate and scale accept a numeric angle or factor after the base point.</p><div class="dialog-note"><code>LINE 0,0 100,0 @0,80 ENTER</code><br><code>REC 150,0 250,80</code><br><code>CIRCLE 200,40 20</code></div><h3>What is stored</h3><p><strong>.kcad</strong> preserves the editable native drawing, layers and view. Workspace recovery uses this browserĂ˘â‚¬â„˘s local storage and can run out of space; exported project files are the portable backup. Native project files do not preserve undo history.</p><p><strong>DXF:</strong> native ASCII reader and writer for supported analytical entities, dimensions, simple hatches, expanded blocks and faceted meshes. Import reports skipped or approximated content. Meshes export as 3DFACE entities, not ACIS solids.</p><p><strong>DWG:</strong> optional local conversion bridge only. A separate installed codec is required; DWG is never faked by renaming a DXF file.</p><div class="dialog-note warning"><strong>Scope & limitations</strong>This is a substantial editable CAD implementation, not a complete replacement for a mature commercial CAD system. The Solids ribbon provides an optional local OpenCascade B-rep kernel; the Model ribbon remains mesh based. Persistent blocks, linked annotations, local references, UCS and scaled SVG layouts are in the Drafting ribbon. Planar geometric and dimensional constraints are available in the Parametric ribbon. ACIS SAT/SAB, 3D assembly constraints, complete SHX fidelity and arbitrary lossless DWG editing are not claimed. 3D Boolean operations use polygon meshes and can fail on degenerate inputs. UCS-aware drafting is available through the Drafting ribbon. A3 Sheet is a fitted print preview; LAYOUT and PLOT provide separate scaled SVG output.</div>`, submit: 'Start drawing', closeOnly: true }); }
+        diagnosticData() { const r = this.renderer; return { application: 'Axion', version: '1.0.0', timestamp: new Date().toISOString(), backend: r.backend, adapter: r.adapterInfo || null, fallbackReason: r.fallbackReason || null, secureContext: window.isSecureContext, webgpuExposed: !!navigator.gpu, viewport: { width: r.width, height: r.height, devicePixelRatio: window.devicePixelRatio }, drawing: { name: this.doc.name, entities: this.doc.entities.length, layers: this.doc.layers.length, selected: this.doc.selection.size, units: this.doc.units }, render: { ...r.stats, style: r.style, antialiasing: r.device ? '4× MSAA + analytic line AA' : 'Canvas 2D', retainedGeometry: true, cpuTimeDescription: 'Scene processing and command submission on the CPU; not GPU execution time.' }, worker: !!this.worker, gpuErrors: r.gpuErrors.slice(-10), codec: this.capabilities || { status: 'Not checked' }, limits: { entities: 200000, historyEntries: 80 }, userAgent: navigator.userAgent }; }
+        diagnosticsDialog() { const d = this.diagnosticData(), rows = [['Backend', d.backend], ['Adapter', JSON.stringify(d.adapter || 'Not exposed')], ['Viewport', d.viewport.width + ' × ' + d.viewport.height], ['Visible line segments', d.render.segments.toLocaleString()], ['Rendered triangles', d.render.triangles.toLocaleString()], ['GPU draw calls / frame', d.render.drawCalls], ['Last CPU processing / submission', d.render.cpuMs.toFixed(2) + ' ms'], ['DXF worker', d.worker ? 'Active' : 'Synchronous fallback'], ['GPU validation errors', d.gpuErrors.length], ['Secure context', d.secureContext ? 'Yes' : 'No']]; this.dialog({ title: 'Renderer diagnostics', html: `<span class="capability-badge">${esc(d.backend)}</span><table class="report-table" style="margin-top:15px">${rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table><div class="dialog-note">Camera movement reuses retained geometry buffers. Line instances and triangles are batched by pipeline. CPU time is measured with performance.now(); it is not GPU time or an FPS benchmark.</div>${d.fallbackReason ? `<div class="dialog-note warning">${esc(d.fallbackReason)}</div>` : ''}<button type="button" class="button secondary" data-action="download-diagnostics" style="margin-top:15px">${U.icon('save')}Save diagnostics JSON</button>`, submit: 'Close', closeOnly: true }); }
+        helpDialog() { const shortcuts = [['Line / Polyline / Circle', 'L / PL / C'], ['Rectangle / Arc / Spline', 'REC / A / SPL'], ['Move / Copy / Rotate', 'M / CO / RO'], ['Offset / Trim / Extend', 'O / TR / EX'], ['Dimension / Distance', 'DAL / DI'], ['Finish / Cancel', 'Enter / Esc'], ['Open / Save project', 'Ctrl+O / Ctrl+S'], ['Undo / Redo', 'Ctrl+Z / Ctrl+Y'], ['Select all / Delete', 'Ctrl+A / Delete'], ['Copy / Paste objects', 'Ctrl+C / Ctrl+V'], ['Command palette', 'Ctrl+K'], ['Grid / Grid snap', 'F7 / F9'], ['Ortho / Object snap', 'F8 / F3'], ['Pan / Orbit', 'Middle-drag / Shift+middle'], ['Zoom', 'Mouse wheel'], ['Window / Crossing', 'Drag left→right / right→left']]; this.dialog({ title: 'Welcome to Axion', wide: true, html: `<p>An independent, local-first 2D drafting and mesh-modeling workbench, built with plain JavaScript and a custom WebGPU renderer.</p><div class="shortcut-grid">${shortcuts.map(([a, b]) => `<div class="shortcut-row"><span>${a}</span><kbd>${b}</kbd></div>`).join('')}</div><h3>Precision command input</h3><p>Type coordinates into the command line. <code>100,50</code> is absolute; <code>@25,0</code> is relative to the last point; <code>@100&lt;45</code> is a relative polar point. Enter completes a path, and <code>C</code> closes a polyline. Circle accepts a numeric radius after its center. Rotate and scale accept a numeric angle or factor after the base point.</p><div class="dialog-note"><code>LINE 0,0 100,0 @0,80 ENTER</code><br><code>REC 150,0 250,80</code><br><code>CIRCLE 200,40 20</code></div><h3>What is stored</h3><p><strong>.kcad</strong> preserves the editable native drawing, layers and view. Workspace recovery uses this browser's local storage and can run out of space; exported project files are the portable backup. Native project files do not preserve undo history.</p><p><strong>DXF:</strong> native ASCII reader and writer for supported analytical entities, dimensions, simple hatches, expanded blocks and faceted meshes. Import reports skipped or approximated content. Meshes export as 3DFACE entities, not ACIS solids.</p><p><strong>DWG:</strong> optional local conversion bridge only. A separate installed codec is required; DWG is never faked by renaming a DXF file.</p><div class="dialog-note warning"><strong>Scope & limitations</strong>This is a substantial editable CAD implementation, not a complete replacement for a mature commercial CAD system. The Solids ribbon provides an optional local OpenCascade B-rep kernel; the Model ribbon remains mesh based. Persistent blocks, linked annotations, local references, UCS and scaled SVG layouts are in the Drafting ribbon. Planar geometric and dimensional constraints are available in the Parametric ribbon. ACIS SAT/SAB, 3D assembly constraints, complete SHX fidelity and arbitrary lossless DWG editing are not claimed. 3D Boolean operations use polygon meshes and can fail on degenerate inputs. UCS-aware drafting is available through the Drafting ribbon. A3 Sheet is a fitted print preview; LAYOUT and PLOT provide separate scaled SVG output.</div>`, submit: 'Start drawing', closeOnly: true }); }
         // File processing runs in a worker where available; standalone builds embed it.
         setupWorker() { try {
             let url = 'src/io-worker.js';
@@ -16819,7 +16819,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             this.log('Save', saved.reused ? 'Wrote the project back to the opened file: ' + saved.handle.name + '.' : saved.fallback ? 'Browser download used (no file-system access in this context).' : 'Project written to ' + saved.handle.name + '.');
         }
         async exportDXF() {
-            this.log('DXF', 'Writing supported entities to ASCII DXFĂ˘â‚¬Â¦');
+            this.log('DXF', 'Writing supported entities to ASCII DXF…');
             const text = await this.io('write-dxf', this.doc.serialize());
             const saved = await this.writeOut(text, this.filename('dxf'), 'application/dxf');
             if (!saved)
@@ -16888,21 +16888,21 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                 ids = K.Production.copyInto(this.doc, sourceData, sourceData.entities, M.scale(factor));
                 this.doc.selection = new Set(ids);
             });
-            this.log('Insert', ids.length + ' entities inserted at their original coordinates; unit conversion Ä‚â€”' + factor + '. Use Move to place them.');
+            this.log('Insert', ids.length + ' entities inserted at their original coordinates; unit conversion ×' + factor + '. Use Move to place them.');
             if (this.doc.operationWarnings?.length) {
                 this.log('Insert', this.doc.operationWarnings.join(' '));
                 this.toast(this.doc.operationWarnings.join(' '));
             }
             return ids;
         }
-        showImportReport(report) { const skipped = Object.values(report.skipped || {}).reduce((a, b) => a + b, 0), warnings = report.warnings || []; this.log('Import', `${report.created} created Ă‚Â· ${skipped} skipped Ă‚Â· ${warnings.length} warning(s)`); this.dialog({ title: 'DXF import report', html: `<div class="report-stat-grid"><div class="report-stat"><strong>${report.read.toLocaleString()}</strong><span>Records read</span></div><div class="report-stat"><strong>${report.created.toLocaleString()}</strong><span>Entities created</span></div><div class="report-stat"><strong>${skipped.toLocaleString()}</strong><span>Skipped</span></div></div>${skipped ? `<table class="report-table">${Object.entries(report.skipped).map(([name, count]) => `<tr><td>${esc(name)}</td><td>${count}</td></tr>`).join('')}</table>` : ''}${warnings.length ? warnings.slice(0, 30).map(w => `<div class="dialog-note warning">${esc(w)}</div>`).join('') : '<div class="dialog-note success"><strong>Supported entity data imported</strong>No parser warnings were generated. Always compare critical drawings against the originating CAD application.</div>'}`, submit: 'View drawing', closeOnly: true }); }
+        showImportReport(report) { const skipped = Object.values(report.skipped || {}).reduce((a, b) => a + b, 0), warnings = report.warnings || []; this.log('Import', `${report.created} created · ${skipped} skipped · ${warnings.length} warning(s)`); this.dialog({ title: 'DXF import report', html: `<div class="report-stat-grid"><div class="report-stat"><strong>${report.read.toLocaleString()}</strong><span>Records read</span></div><div class="report-stat"><strong>${report.created.toLocaleString()}</strong><span>Entities created</span></div><div class="report-stat"><strong>${skipped.toLocaleString()}</strong><span>Skipped</span></div></div>${skipped ? `<table class="report-table">${Object.entries(report.skipped).map(([name, count]) => `<tr><td>${esc(name)}</td><td>${count}</td></tr>`).join('')}</table>` : ''}${warnings.length ? warnings.slice(0, 30).map(w => `<div class="dialog-note warning">${esc(w)}</div>`).join('') : '<div class="dialog-note success"><strong>Supported entity data imported</strong>No parser warnings were generated. Always compare critical drawings against the originating CAD application.</div>'}`, submit: 'View drawing', closeOnly: true }); }
         svgDialog() { this.dialog({ title: 'Export vector SVG', html: `<p>Export the visible drawing using a fitted top view or the current 3D projection.</p><div class="form-grid"><div class="form-field"><label>Projection</label><select name="projection"><option value="top">Top / world XY</option><option value="current">Current view</option></select></div>${this.field('width', 'Output width (pixels)', 1600, 'number', 'min="200" max="20000"')}${this.field('height', 'Output height (pixels)', 1131, 'number', 'min="200" max="20000"')}<label class="form-check"><input type="checkbox" name="monochrome" checked>Monochrome</label><label class="form-check"><input type="checkbox" name="sheet" checked>Include sheet border</label></div>`, submit: 'Export SVG', onSubmit: async f => { const svg = K.Exchange.writeSVG(this.doc, { width: finite(f.width, 'Width', 200, 20000), height: finite(f.height, 'Height', 200, 20000), camera: f.projection === 'current' ? this.camera : null, monochrome: !!f.monochrome, sheet: !!f.sheet }); const saved = await this.writeOut(svg, this.filename('svg'), 'image/svg+xml'); if (!saved) return; this.toast(saved.fallback ? 'Vector drawing downloaded.' : 'Vector drawing saved.'); } }); }
         exportPNG() { this.pointer.inside = false; requestAnimationFrame(() => { this.renderer.render(this.doc); const canvas = this.renderer.screenshot(); canvas.toBlob(blob => { if (!blob) {
             this.fail(Error('Image export failed.'));
             return;
         } this.writeOut(blob, this.filename('png'), 'image/png').then(saved => { if (saved) this.toast(saved.fallback ? 'Viewport PNG downloaded.' : 'Viewport PNG saved.'); }); }, 'image/png'); }); }
         printDialog() { this.dialog({ title: 'Print / plot', html: `<p>Create a fitted A3 landscape sheet. The browser print dialog can print it or save it as a PDF.</p><div class="form-grid"><div class="form-field"><label>Projection</label><select name="projection"><option value="top">Top / world XY</option><option value="current">Current view</option></select></div><label class="form-check"><input name="monochrome" type="checkbox" checked>Monochrome</label></div><div class="dialog-note">This is fit-to-page output, not an engineering-scale plot. Use DXF for dimensionally accurate downstream CAD plotting.</div>`, submit: 'Open print sheet', onSubmit: f => { const popup = window.open('', '_blank'); if (!popup)
-                throw Error('Allow popups for this local application to open its print sheet.'); const svg = K.Exchange.writeSVG(this.doc, { width: 1680, height: 1188, camera: f.projection === 'current' ? this.camera : null, monochrome: !!f.monochrome, sheet: true }); popup.document.write('<!doctype html><html><head><title>' + esc(this.doc.name) + ' Ă˘â‚¬â€ť Axion</title><style>@page{size:A3 landscape;margin:0}body{margin:0;background:#ddd}svg{display:block;width:100vw;height:100vh;background:white}button{position:fixed;top:12px;right:12px;padding:10px 20px;cursor:pointer}@media print{button{display:none}body{background:white}svg{width:420mm;height:297mm}}</style></head><body>' + svg + '<button onclick="window.print()">Print / Save PDF</button></body></html>'); popup.document.close(); } }); }
+                throw Error('Allow popups for this local application to open its print sheet.'); const svg = K.Exchange.writeSVG(this.doc, { width: 1680, height: 1188, camera: f.projection === 'current' ? this.camera : null, monochrome: !!f.monochrome, sheet: true }); popup.document.write('<!doctype html><html><head><title>' + esc(this.doc.name) + ' — Axion</title><style>@page{size:A3 landscape;margin:0}body{margin:0;background:#ddd}svg{display:block;width:100vw;height:100vh;background:white}button{position:fixed;top:12px;right:12px;padding:10px 20px;cursor:pointer}@media print{button{display:none}body{background:white}svg{width:420mm;height:297mm}}</style></head><body>' + svg + '<button onclick="window.print()">Print / Save PDF</button></body></html>'); popup.document.close(); } }); }
         async getCapabilities() { if (!['http:', 'https:'].includes(location.protocol) || !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))
             return this.capabilities = { dwgRead: false, dwgWrite: false, bridge: false, reason: 'Run the included Python server on localhost to use the optional DWG bridge.' }; try {
             const response = await fetch('/api/capabilities', { signal: AbortSignal.timeout(4000) });
@@ -16928,7 +16928,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             await this.dwgDialog(caps);
             return;
         } this.dialog({ title: 'Export DWG through local codec', html: `<p>The installed <strong>dxf2dwg</strong> converter will encode an ASCII DXF export as DWG. Meshes remain faceted entities; they do not become ACIS solids.</p><div class="dialog-note warning">Codec writing is experimental in some distributions. This is not a lossless DWG round trip. Verify the result in the destination application.</div>`, submit: 'Convert and export DWG', onSubmit: async () => { const text = await this.io('write-dxf', this.doc.serialize()), response = await this.convert('dxf-to-dwg', text); const blob = await response.blob(); const saved = await this.writeOut(blob, this.filename('dwg')); if (saved) this.toast('DWG conversion completed by the local codec.'); } }); }
-        async dwgDialog(existing = null) { const caps = existing || await this.getCapabilities(); this.dialog({ title: 'DWG codec status', html: `<table class="report-table"><tr><td>Local bridge</td><td>${caps.bridge ? 'Connected' : 'Not connected'}</td></tr><tr><td>DWG Ă˘â€ â€™ DXF</td><td>${caps.dwgRead ? 'Converter detected' : 'Not installed'}</td></tr><tr><td>DXF Ă˘â€ â€™ DWG</td><td>${caps.dwgWrite ? 'Converter detected' : 'Not installed'}</td></tr></table><div class="dialog-note ${caps.dwgRead ? 'success' : 'warning'}"><strong>${caps.dwgRead ? 'DWG import converter is available' : 'Native DWG codec is not bundled'}</strong>${esc(caps.reason || 'The bridge invokes separately installed GNU LibreDWG command-line converters. Detection does not certify every DWG version or entity type.')}</div><h3>Local setup</h3><p>From the application folder run <code>python3 tools/serve.py</code>, then open <code>http://localhost:8000</code>. Install GNU LibreDWG separately and ensure <code>dwg2dxf</code> and, for export, <code>dxf2dwg</code> are on PATH. Read the included README before enabling conversion.</p><p>All conversion is local. No drawing is uploaded to a remote conversion service. Without a codec, use DXF exchange or the native .kcad format.</p><div class="dialog-note">DWG version and object support depend on the installed codec and this application's DXF subset. Proprietary extension objects, ACIS solids and application metadata are not preserved.</div>`, submit: 'Close', closeOnly: true }); }
+        async dwgDialog(existing = null) { const caps = existing || await this.getCapabilities(); this.dialog({ title: 'DWG codec status', html: `<table class="report-table"><tr><td>Local bridge</td><td>${caps.bridge ? 'Connected' : 'Not connected'}</td></tr><tr><td>DWG → DXF</td><td>${caps.dwgRead ? 'Converter detected' : 'Not installed'}</td></tr><tr><td>DXF → DWG</td><td>${caps.dwgWrite ? 'Converter detected' : 'Not installed'}</td></tr></table><div class="dialog-note ${caps.dwgRead ? 'success' : 'warning'}"><strong>${caps.dwgRead ? 'DWG import converter is available' : 'Native DWG codec is not bundled'}</strong>${esc(caps.reason || 'The bridge invokes separately installed GNU LibreDWG command-line converters. Detection does not certify every DWG version or entity type.')}</div><h3>Local setup</h3><p>From the application folder run <code>python3 tools/serve.py</code>, then open <code>http://localhost:8000</code>. Install GNU LibreDWG separately and ensure <code>dwg2dxf</code> and, for export, <code>dxf2dwg</code> are on PATH. Read the included README before enabling conversion.</p><p>All conversion is local. No drawing is uploaded to a remote conversion service. Without a codec, use DXF exchange or the native .kcad format.</p><div class="dialog-note">DWG version and object support depend on the installed codec and this application's DXF subset. Proprietary extension objects, ACIS solids and application metadata are not preserved.</div>`, submit: 'Close', closeOnly: true }); }
     }
     K.App = App;
     K.Commands?.install(App, App.prototype.baseRun);
@@ -16944,7 +16944,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
         row.textContent = 'Startup failed: ' + error.message;
         log.append(row);
     } const badge = $('engine-label'); if (badge)
-        badge.textContent = 'Startup error Ă˘â‚¬â€ť see command history'; });
+        badge.textContent = 'Startup error — see command history'; });
 })(window);
 
 </script>
