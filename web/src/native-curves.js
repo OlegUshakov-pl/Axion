@@ -1,7 +1,7 @@
 /* Native edge carriers become editable drafting curves; snapshots, never mesh fits. */
 (function(root){
 'use strict';
-const K=root.Kestrel,N=K.Kernel,{V}=K.Math;
+const K=root.Axion,N=K.Kernel,{V}=K.Math;
 const finite=n=>typeof n==='number'&&Number.isFinite(n);
 const xyz=p=>Array.isArray(p)&&p.length===3&&p.every(n=>finite(n)&&Math.abs(n)<=1e8);
 function spline(e){

@@ -1,8 +1,8 @@
-/* Kestrel CAD — free-space point/line and rigid-body constraints, original MIT implementation.
+/* Axion — free-space point/line and rigid-body constraints, original MIT implementation.
  * Solver residuals are true 3D, never projections into the active UCS. */
 (function(root){
 'use strict';
-const K=root.Kestrel,{V,M}=K.Math,P=K.Production,E=K.Expressions,clone=K.clone;
+const K=root.Axion,{V,M}=K.Math,P=K.Production,E=K.Expressions,clone=K.clone;
 const TYPES=Object.freeze({'coincident':2,'distance':2,'distance-x':2,'distance-y':2,'distance-z':2,
  'fixed-point':1,'fixed-entity':1,'parallel':2,'same-direction':2,'opposed':2,'perpendicular':2,'angle':2,
  'equal-length':2,'length-ratio':2,'point-on-line':2,'point-plane':2,'plane-mate':2,'coaxial':2,

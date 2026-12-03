@@ -2,7 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 for (const file of ['math', 'geometry', 'model', 'csg', 'exchange', 'production', 'constraints', 'part-document', 'part-sketches', 'workspaces']) require('../web/src/' + file + '.js');
-const K = globalThis.Kestrel, results = [];
+const K = globalThis.Axion, results = [];
 function test(name, fn) { try { fn(); results.push({ name, status: 'passed' }); console.log('PASS', name); } catch (error) { results.push({ name, status: 'failed', error: error.message }); console.error('FAIL', name, error.stack); } }
 
 const base = () => new K.Drawing('Doc').serialize();
@@ -76,7 +76,7 @@ test('unknown documentType falls back safely', () => {
 
 test('unsupported .kcad version is rejected', () => {
     const p = base(); p.version = 5;
-    assert.throws(() => K.Drawing.from(p), /supported Kestrel CAD project/);
+    assert.throws(() => K.Drawing.from(p), /supported Axion project/);
 });
 
 test('workspace ribbon depends on document type', () => {

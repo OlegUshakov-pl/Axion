@@ -5,7 +5,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 for (const f of ['math', 'geometry', 'model', 'csg', 'exchange', 'iso286', 'production', 'fonts', 'unicode-bidi', 'mtext'])
     require('../web/src/' + f + '.js');
-const K = globalThis.Kestrel;
+const K = globalThis.Axion;
 const results = [];
 let failures = 0;
 function test(name, fn) {

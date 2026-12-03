@@ -1,8 +1,8 @@
-/* Kestrel CAD — dedicated editor for parametric part sketches.
+/* Axion — dedicated editor for parametric part sketches.
    Reuses the existing modal, theme tokens, PartDocument and planar solver. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, U = K.UI, { V } = K.Math, esc = U.escape;
+    const K = root.Axion, U = K.UI, { V } = K.Math, esc = U.escape;
     if (!K.PartDocument) throw Error('part-document.js must load before part-sketch-ui.js');
     const clone = value => value == null ? value : JSON.parse(JSON.stringify(value));
     const DIMENSIONAL = new Set(['distance', 'distance-x', 'distance-y', 'radius', 'diameter', 'angle']);
@@ -187,7 +187,7 @@
         proto.run = async function (id, ...args) {
             if (id === 'part-sketch-edit') {
                 this.cancel(false);
-                const part = this.ensurePart(), picked = root.kestrel?.partSelectedRef;
+                const part = this.ensurePart(), picked = root.axion?.partSelectedRef;
                 const target = args[0] || picked?.entity || part.sketches[0]?.id;
                 if (!target || !part.sketch(target)) {
                     this.toast('Create a sketch first (PART SKETCH).'); return;

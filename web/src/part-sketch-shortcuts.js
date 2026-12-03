@@ -1,9 +1,9 @@
-/* Kestrel CAD — TASK-3 Phase 5 shortcuts (additive aliases; no app changes to
+/* Axion — TASK-3 Phase 5 shortcuts (additive aliases; no app changes to
    key handling or menus; existing shortcuts unchanged). `S`/`F6`/`D` are also
    bound by part-sketch-mode/part-sketch-constrain. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel || (root.Kestrel = {});
+    const K = root.Axion || (root.Axion = {});
     const U = K.UI;
     const ALIASES = {
         'part-create-sketch': ['S'],

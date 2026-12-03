@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
-for(const file of ['math','geometry','model','exchange','production','kernel','constraints','spatial-constraints'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../src',file+'.js'),'utf8'),{filename:file+'.js'});
-const K=globalThis.Kestrel,C=K.SpatialConstraints,{V,M}=K.Math,results=[];
+for(const file of ['math','geometry','model','exchange','production','kernel','constraints','spatial-constraints'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../web/src',file+'.js'),'utf8'),{filename:file+'.js'});
+const K=globalThis.Axion,C=K.SpatialConstraints,{V,M}=K.Math,results=[];
 function test(name,fn){try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(e){results.push({name,status:'failed',error:e.stack});console.error('FAIL',name,e.stack);}}
 function near(a,b,t=1e-6){if(Array.isArray(a)){assert.equal(a.length,b.length);a.forEach((v,i)=>near(v,b[i],t));}else assert(Math.abs(a-b)<=t*Math.max(1,Math.abs(b)),`${a} != ${b}`);}
 function doc(){const d=new K.Drawing();d.currentLayer='0';return d;}

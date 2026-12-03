@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 for(const f of ['math','geometry','model','csg','exchange','production','kernel','constraints'])require('../web/src/'+f+'.js');
-const K=globalThis.Kestrel,C=K.Constraints,E=K.Expressions,{V,M}=K.Math,results=[];
+const K=globalThis.Axion,C=K.Constraints,E=K.Expressions,{V,M}=K.Math,results=[];
 function test(name,fn){try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(e){results.push({name,status:'failed',error:e.stack});console.error('FAIL',name,e);}}
 function near(a,b,t=1e-5){assert.ok(Math.abs(a-b)<t,`${a} != ${b}`);}
 function fresh(){const d=new K.Drawing('Constraint test');d.currentLayer=d.layers[0].id;return d;}

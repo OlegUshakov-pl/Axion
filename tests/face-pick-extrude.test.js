@@ -2,24 +2,24 @@
 'use strict';
 const assert = require('node:assert/strict');
 for (const file of ['math', 'geometry', 'model', 'csg', 'exchange', 'production', 'constraints', 'part-document', 'part-sketches', 'part-sketch-features', 'kernel']) require('../web/src/' + file + '.js');
-const K = globalThis.Kestrel, results = [];
+const K = globalThis.Axion, results = [];
 function test(name, fn) { try { fn(); results.push({ name, status: 'passed' }); console.log('PASS', name); } catch (error) { results.push({ name, status: 'failed', error: error.message }); console.error('FAIL', name, error.stack); } }
 
 test('selection filters include Body/Face/Edge/Vertex', () => {
-    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'app.js'), 'utf8');
+    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'web', 'src', 'app.js'), 'utf8');
     for (const f of ['body', 'face', 'edge', 'vertex']) assert.ok(src.includes("'" + f + "'"), f);
     assert.ok(src.includes('name="selection-filter"') || src.includes("name=\"selection-filter\""));
     assert.ok(src.includes('selection-filters'));
 });
 
 test('PART EXTRUDE maps to part-extrude dialog; legacy extrude kept', () => {
-    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'app.js'), 'utf8');
+    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'web', 'src', 'app.js'), 'utf8');
     assert.ok(src.includes("'PART EXTRUDE': 'part-extrude'") || src.includes("'PART EXTRUDE'"), 'PART EXTRUDE alias');
     assert.ok(src.includes('PARTEXT'), 'PARTEXT legacy alias kept in part-ui');
 });
 
 test('right-click face menu: New Sketch on Face / Work Plane / Extrude / Hide / Properties', () => {
-    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'app.js'), 'utf8');
+    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'web', 'src', 'app.js'), 'utf8');
     for (const s of ['New Sketch on this Face', 'Work Plane from this Face', 'Extrude from this Face']) assert.ok(src.includes(s), s);
     assert.ok(src.includes('part-create-sketch') && src.includes('part-workplane') && src.includes('part-extrude'));
 });

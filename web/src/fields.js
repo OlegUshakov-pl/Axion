@@ -1,10 +1,10 @@
-/* Kestrel CAD — native associative annotation fields. Original MIT implementation.
+/* Axion — native associative annotation fields. Original MIT implementation.
  * Declarative references only. Never execute imported DXF/DWG field expressions.
  * Cached text remains readable in applications without the native field evaluator.
  */
 (function(root) {
 'use strict';
-const K=root.Kestrel,P=K.Production,{V,M}=K.Math,own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const K=root.Axion,P=K.Production,{V,M}=K.Math,own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const LIMITS=Object.freeze({bindings:4096,perEntity:2048,sources:32,depth:32,output:2000000,properties:128,tableRows:250});
 const HOSTS=new Set(['TEXT','MTEXT','LEADER','TABLE','INSERT','POSITION']);
 const PROPERTIES=Object.freeze(['id','type','layer','block','length','area','volume','surfaceArea','radius','diameter','x','y','z','text','attribute','cell']);

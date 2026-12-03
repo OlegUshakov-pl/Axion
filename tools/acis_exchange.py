@@ -390,7 +390,7 @@ def encode_bodies(bodies, fmt, unit_mm):
     # The dependency's default :g formatting has six significant digits;
     # rounding a rotated plane independently of its vertices breaks topology.
     header = PreciseHeader(); header.set_version(700 if fmt == 'sat' else 21800)
-    header.units_in_mm = scalar(unit_mm, 'drawing unit'); header.product_id = 'Kestrel CAD planar BREP adapter'
+    header.units_in_mm = scalar(unit_mm, 'drawing unit'); header.product_id = 'Axion planar BREP adapter'
     header.asm_end_marker = fmt == 'sab'
     exporter = PreciseSAT(header) if fmt == 'sat' else sab.SabExporter(header)
     for body in bodies:

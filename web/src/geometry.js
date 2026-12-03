@@ -1,7 +1,7 @@
-/* Kestrel CAD — analytic curves, tessellation, extrusion and mesh primitives. */
+/* Axion — analytic curves, tessellation, extrusion and mesh primitives. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, { V, M, EPS, TAU, basis, sweep, angle, triangulate, polygonArea, lineIntersection, faceNormal } = K.Math;
+    const K = root.Axion, { V, M, EPS, TAU, basis, sweep, angle, triangulate, polygonArea, lineIntersection, faceNormal } = K.Math;
     function conicAxes(e) { if (e.axisX && e.axisY)
         return { x: e.axisX, y: e.axisY }; const b = basis(e.normal), r = e.rotation || 0; return { x: V.mul(V.add(V.mul(b.x, Math.cos(r)), V.mul(b.y, Math.sin(r))), e.rx || e.radius || 1), y: V.mul(V.add(V.mul(b.x, -Math.sin(r)), V.mul(b.y, Math.cos(r))), e.ry || e.radius || 1) }; }
     function conicPoint(e, t) { const { x, y } = conicAxes(e); return V.add(e.center, V.add(V.mul(x, Math.cos(t)), V.mul(y, Math.sin(t)))); }

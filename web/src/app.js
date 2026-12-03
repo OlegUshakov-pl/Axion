@@ -1,9 +1,14 @@
-/* Kestrel CAD Ă˘â‚¬â€ť command-driven editing application. Plain JavaScript, no framework. */
+/* Axion Ă˘â‚¬â€ť command-driven editing application. Plain JavaScript, no framework. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, { V, M, EPS, TAU, angle, sweep, lineIntersection, segmentDistance, inside, polygonArea, faceNormal } = K.Math, G = K.Geo, U = K.UI, W = K.Workspaces, $ = id => document.getElementById(id), esc = U.escape;
+    const K = root.Axion, { V, M, EPS, TAU, angle, sweep, lineIntersection, segmentDistance, inside, polygonArea, faceNormal } = K.Math, G = K.Geo, U = K.UI, W = K.Workspaces, $ = id => document.getElementById(id), esc = U.escape;
     const UNIT_LABELS = { mm: 'Millimeters', cm: 'Centimeters', m: 'Meters', in: 'Inches', ft: 'Feet', unitless: 'Unitless' }, UNIT_MM = { mm: 1, cm: 10, m: 1000, in: 25.4, ft: 304.8, unitless: 1 };
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    // TODO: remove after migration — read legacy local storage keys once.
+    const readLocal = key => {
+        const value = localStorage.getItem(key);
+        return value !== null ? value : localStorage.getItem(key.replace(/^axion\./, 'kestrel.'));
+    };
     /* A document is a "pure 3D project" when it has feature history, spatial
        constraints or a native body. Used only for first-start workspace choice. */
     function is3DDocument(doc) {
@@ -114,7 +119,7 @@
             this.bind();
             let savedWorkspace = null;
             try {
-                const preferences = JSON.parse(localStorage.getItem('kestrel.preferences') || 'null');
+                const preferences = JSON.parse(readLocal('axion.preferences') || 'null');
                 if (preferences) {
                     this.theme = preferences.theme === 'dark' ? 'dark' : 'light';
                     Object.assign(this.settings, preferences.settings || {});
@@ -134,7 +139,7 @@
             let loaded = false;
             if (!params.has('demo'))
                 try {
-                    const saved = JSON.parse(localStorage.getItem('kestrel.workspace.v1') || 'null');
+                    const saved = JSON.parse(readLocal('axion.workspace.v1') || 'null');
                     if (saved?.documents?.length) {
                         for (const data of saved.documents.slice(0, 8)) {
                             const d = K.Drawing.from(data);
@@ -174,6 +179,8 @@
             this.invalidate();
             this.setupWorker();
             this.log('Ready', 'L line Ă‚Â· C circle Ă‚Â· REC rectangle Ă‚Â· M move Ă‚Â· Ctrl+K commands.');
+            root.axion = this;
+            // TODO: remove after migration — legacy instance alias.
             root.kestrel = this;
             document.documentElement.dataset.ready = 'true';
         }
@@ -552,7 +559,7 @@
             if (!item) return;
             this.timelineClick(event);
             const ids = this.timelineEntities(this.timelineIndex), label = item.dataset.label;
-            this.dialog({ title: 'Operation: ' + label, closeOnly: true, submit: 'Close', html: `<p><strong>${esc(label)}</strong> is recorded in the local undo history. Kestrel keeps undo snapshots rather than a parametric feature tree, so the operation itself has no editable parameters.</p><p>The affected objects (${ids.length}) are selected and can be edited directly in the viewport or Properties panel.</p><div class="dialog-note">Undo / redo remain the authoritative history: Ctrl+Z and Ctrl+Y.</div>` });
+            this.dialog({ title: 'Operation: ' + label, closeOnly: true, submit: 'Close', html: `<p><strong>${esc(label)}</strong> is recorded in the local undo history. Axion keeps undo snapshots rather than a parametric feature tree, so the operation itself has no editable parameters.</p><p>The affected objects (${ids.length}) are selected and can be edited directly in the viewport or Properties panel.</p><div class="dialog-note">Undo / redo remain the authoritative history: Ctrl+Z and Ctrl+Y.</div>` });
         }
         renderBrowserTree(query = '') {
             const doc = this.doc, escHtml = esc, icon = U.icon;
@@ -952,7 +959,7 @@
             $('toast-stack').firstChild.remove(); setTimeout(() => t.remove(), error ? 6500 : 3500); }
         fail(error) { const message = error?.message || String(error); this.log('Error', message, 'error'); this.toast(message, true); }
         savePreferences() { try {
-            localStorage.setItem('kestrel.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults, workspace: this.workspaceId }));
+            localStorage.setItem('axion.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults, workspace: this.workspaceId }));
         }
         catch { } }
         saveSoon() { clearTimeout(this.autoSaveTimer); $('save-state').textContent = 'Saving locallyĂ˘â‚¬Â¦'; this.autoSaveTimer = setTimeout(() => this.autosave(), 800); }
@@ -960,7 +967,7 @@
             return; try {
             this.doc.camera = this.camera.serialize();
             const content = JSON.stringify({ documents: this.docs.map(d => d.serialize()), active: this.docs.findIndex(d => d.id === this.activeId), saved: new Date().toISOString() });
-            localStorage.setItem('kestrel.workspace.v1', content);
+            localStorage.setItem('axion.workspace.v1', content);
             $('save-state').textContent = 'Autosaved locally';
             this.autosaveFailed = false;
         }
@@ -1656,7 +1663,7 @@
                     this.diagnosticsDialog();
                     break;
                 case 'download-diagnostics':
-                    this.download(JSON.stringify(this.diagnosticData(), null, 2), 'kestrel-diagnostics.json', 'application/json');
+                    this.download(JSON.stringify(this.diagnosticData(), null, 2), 'axion-diagnostics.json', 'application/json');
                     break;
                 case 'dwg-setup':
                     await this.dwgDialog();
@@ -4582,7 +4589,7 @@
                 c.font = '11px "Segoe UI",sans-serif';
                 c.fillText(this.doc.name, x + pw - tw + 1, y + ph - 37);
                 c.font = '8px "Segoe UI",sans-serif';
-                c.fillText('KESTREL CAD Ă‚Â· A3 Ă‚Â· FIT TO SHEET', x + pw - tw + 1, y + ph - 21);
+                c.fillText('AXION Ă‚Â· A3 Ă‚Â· FIT TO SHEET', x + pw - tw + 1, y + ph - 21);
             }
             const drawWire = (e, color, dashed = false, alpha = 1) => { const g = (this.doc?.byId?.get(e.id) === e ? this.doc.geometry(e) : G.geometry(e, .5)); c.strokeStyle = color; c.globalAlpha = alpha; c.lineWidth = 1.45; c.setLineDash(dashed ? [5, 4] : []); c.beginPath(); for (const s of g.segments.slice(0, 30000)) {
                 const a = project(s[0]), b = project(s[1]);
@@ -5081,14 +5088,14 @@
                 degenerate++;
         } this.dialog({ title: 'Drawing audit', html: `<div class="report-stat-grid"><div class="report-stat"><strong>${this.doc.entities.length.toLocaleString()}</strong><span>Entities</span></div><div class="report-stat"><strong>${error ? 1 : 0}</strong><span>Validation errors</span></div><div class="report-stat"><strong>${degenerate}</strong><span>Degenerate objects</span></div></div><div class="dialog-note ${error ? 'warning' : 'success'}"><strong>${error ? 'Validation failed' : 'Native structure is valid'}</strong>${esc(error || 'Identifiers, layer references, coordinates, supported entity fields and mesh face indices passed validation.')}</div><p style="margin-top:14px">This is a data-structure audit, not certification of mesh manifoldness, manufacturing tolerances, or CAD interoperability.</p>`, submit: 'Close', closeOnly: true }); }
         benchmarkDialog() { this.dialog({ title: 'Rendering stress scene', html: `<p>Generate a new drawing containing individually editable line entities. The diagnostics panel reports the actual active backend and CPU submission time, not an estimated frame rate.</p><div class="form-grid">${this.field('count', 'Line entity count', 10000, 'number', 'min="100" max="100000" step="100"')}</div><div class="dialog-note">Very large scenes also exercise JavaScript geometry creation, selection indexing and undo snapshots. They can be slower than GPU camera navigation.</div>`, submit: 'Generate scene', onSubmit: async (f) => { const count = Math.round(finite(f.count, 'Entity count', 100, 100000)); await new Promise(requestAnimationFrame); const start = performance.now(); this.addDocument(K.Examples.benchmark(count)); this.camera.setView('top'); this.renderer.style = 'wireframe'; this.settings.osnap = false; this.workspace = '2d'; this.fit(); this.log('Stress scene', count.toLocaleString() + ' entities created in ' + (performance.now() - start).toFixed(1) + ' ms; see diagnostics for rendering counters.'); } }); }
-        diagnosticData() { const r = this.renderer; return { application: 'Kestrel CAD', version: '1.0.0', timestamp: new Date().toISOString(), backend: r.backend, adapter: r.adapterInfo || null, fallbackReason: r.fallbackReason || null, secureContext: window.isSecureContext, webgpuExposed: !!navigator.gpu, viewport: { width: r.width, height: r.height, devicePixelRatio: window.devicePixelRatio }, drawing: { name: this.doc.name, entities: this.doc.entities.length, layers: this.doc.layers.length, selected: this.doc.selection.size, units: this.doc.units }, render: { ...r.stats, style: r.style, antialiasing: r.device ? '4Ä‚â€” MSAA + analytic line AA' : 'Canvas 2D', retainedGeometry: true, cpuTimeDescription: 'Scene processing and command submission on the CPU; not GPU execution time.' }, worker: !!this.worker, gpuErrors: r.gpuErrors.slice(-10), codec: this.capabilities || { status: 'Not checked' }, limits: { entities: 200000, historyEntries: 80 }, userAgent: navigator.userAgent }; }
+        diagnosticData() { const r = this.renderer; return { application: 'Axion', version: '1.0.0', timestamp: new Date().toISOString(), backend: r.backend, adapter: r.adapterInfo || null, fallbackReason: r.fallbackReason || null, secureContext: window.isSecureContext, webgpuExposed: !!navigator.gpu, viewport: { width: r.width, height: r.height, devicePixelRatio: window.devicePixelRatio }, drawing: { name: this.doc.name, entities: this.doc.entities.length, layers: this.doc.layers.length, selected: this.doc.selection.size, units: this.doc.units }, render: { ...r.stats, style: r.style, antialiasing: r.device ? '4Ä‚â€” MSAA + analytic line AA' : 'Canvas 2D', retainedGeometry: true, cpuTimeDescription: 'Scene processing and command submission on the CPU; not GPU execution time.' }, worker: !!this.worker, gpuErrors: r.gpuErrors.slice(-10), codec: this.capabilities || { status: 'Not checked' }, limits: { entities: 200000, historyEntries: 80 }, userAgent: navigator.userAgent }; }
         diagnosticsDialog() { const d = this.diagnosticData(), rows = [['Backend', d.backend], ['Adapter', JSON.stringify(d.adapter || 'Not exposed')], ['Viewport', d.viewport.width + ' Ä‚â€” ' + d.viewport.height], ['Visible line segments', d.render.segments.toLocaleString()], ['Rendered triangles', d.render.triangles.toLocaleString()], ['GPU draw calls / frame', d.render.drawCalls], ['Last CPU processing / submission', d.render.cpuMs.toFixed(2) + ' ms'], ['DXF worker', d.worker ? 'Active' : 'Synchronous fallback'], ['GPU validation errors', d.gpuErrors.length], ['Secure context', d.secureContext ? 'Yes' : 'No']]; this.dialog({ title: 'Renderer diagnostics', html: `<span class="capability-badge">${esc(d.backend)}</span><table class="report-table" style="margin-top:15px">${rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table><div class="dialog-note">Camera movement reuses retained geometry buffers. Line instances and triangles are batched by pipeline. CPU time is measured with performance.now(); it is not GPU time or an FPS benchmark.</div>${d.fallbackReason ? `<div class="dialog-note warning">${esc(d.fallbackReason)}</div>` : ''}<button type="button" class="button secondary" data-action="download-diagnostics" style="margin-top:15px">${U.icon('save')}Save diagnostics JSON</button>`, submit: 'Close', closeOnly: true }); }
-        helpDialog() { const shortcuts = [['Line / Polyline / Circle', 'L / PL / C'], ['Rectangle / Arc / Spline', 'REC / A / SPL'], ['Move / Copy / Rotate', 'M / CO / RO'], ['Offset / Trim / Extend', 'O / TR / EX'], ['Dimension / Distance', 'DAL / DI'], ['Finish / Cancel', 'Enter / Esc'], ['Open / Save project', 'Ctrl+O / Ctrl+S'], ['Undo / Redo', 'Ctrl+Z / Ctrl+Y'], ['Select all / Delete', 'Ctrl+A / Delete'], ['Copy / Paste objects', 'Ctrl+C / Ctrl+V'], ['Command palette', 'Ctrl+K'], ['Grid / Grid snap', 'F7 / F9'], ['Ortho / Object snap', 'F8 / F3'], ['Pan / Orbit', 'Middle-drag / Shift+middle'], ['Zoom', 'Mouse wheel'], ['Window / Crossing', 'Drag leftĂ˘â€ â€™right / rightĂ˘â€ â€™left']]; this.dialog({ title: 'Welcome to Kestrel CAD', wide: true, html: `<p>An independent, local-first 2D drafting and mesh-modeling workbench, built with plain JavaScript and a custom WebGPU renderer.</p><div class="shortcut-grid">${shortcuts.map(([a, b]) => `<div class="shortcut-row"><span>${a}</span><kbd>${b}</kbd></div>`).join('')}</div><h3>Precision command input</h3><p>Type coordinates into the command line. <code>100,50</code> is absolute; <code>@25,0</code> is relative to the last point; <code>@100&lt;45</code> is a relative polar point. Enter completes a path, and <code>C</code> closes a polyline. Circle accepts a numeric radius after its center. Rotate and scale accept a numeric angle or factor after the base point.</p><div class="dialog-note"><code>LINE 0,0 100,0 @0,80 ENTER</code><br><code>REC 150,0 250,80</code><br><code>CIRCLE 200,40 20</code></div><h3>What is stored</h3><p><strong>.kcad</strong> preserves the editable native drawing, layers and view. Workspace recovery uses this browserĂ˘â‚¬â„˘s local storage and can run out of space; exported project files are the portable backup. Native project files do not preserve undo history.</p><p><strong>DXF:</strong> native ASCII reader and writer for supported analytical entities, dimensions, simple hatches, expanded blocks and faceted meshes. Import reports skipped or approximated content. Meshes export as 3DFACE entities, not ACIS solids.</p><p><strong>DWG:</strong> optional local conversion bridge only. A separate installed codec is required; DWG is never faked by renaming a DXF file.</p><div class="dialog-note warning"><strong>Scope & limitations</strong>This is a substantial editable CAD implementation, not a complete replacement for a mature commercial CAD system. The Solids ribbon provides an optional local OpenCascade B-rep kernel; the Model ribbon remains mesh based. Persistent blocks, linked annotations, local references, UCS and scaled SVG layouts are in the Drafting ribbon. Planar geometric and dimensional constraints are available in the Parametric ribbon. ACIS SAT/SAB, 3D assembly constraints, complete SHX fidelity and arbitrary lossless DWG editing are not claimed. 3D Boolean operations use polygon meshes and can fail on degenerate inputs. UCS-aware drafting is available through the Drafting ribbon. A3 Sheet is a fitted print preview; LAYOUT and PLOT provide separate scaled SVG output.</div>`, submit: 'Start drawing', closeOnly: true }); }
+        helpDialog() { const shortcuts = [['Line / Polyline / Circle', 'L / PL / C'], ['Rectangle / Arc / Spline', 'REC / A / SPL'], ['Move / Copy / Rotate', 'M / CO / RO'], ['Offset / Trim / Extend', 'O / TR / EX'], ['Dimension / Distance', 'DAL / DI'], ['Finish / Cancel', 'Enter / Esc'], ['Open / Save project', 'Ctrl+O / Ctrl+S'], ['Undo / Redo', 'Ctrl+Z / Ctrl+Y'], ['Select all / Delete', 'Ctrl+A / Delete'], ['Copy / Paste objects', 'Ctrl+C / Ctrl+V'], ['Command palette', 'Ctrl+K'], ['Grid / Grid snap', 'F7 / F9'], ['Ortho / Object snap', 'F8 / F3'], ['Pan / Orbit', 'Middle-drag / Shift+middle'], ['Zoom', 'Mouse wheel'], ['Window / Crossing', 'Drag leftĂ˘â€ â€™right / rightĂ˘â€ â€™left']]; this.dialog({ title: 'Welcome to Axion', wide: true, html: `<p>An independent, local-first 2D drafting and mesh-modeling workbench, built with plain JavaScript and a custom WebGPU renderer.</p><div class="shortcut-grid">${shortcuts.map(([a, b]) => `<div class="shortcut-row"><span>${a}</span><kbd>${b}</kbd></div>`).join('')}</div><h3>Precision command input</h3><p>Type coordinates into the command line. <code>100,50</code> is absolute; <code>@25,0</code> is relative to the last point; <code>@100&lt;45</code> is a relative polar point. Enter completes a path, and <code>C</code> closes a polyline. Circle accepts a numeric radius after its center. Rotate and scale accept a numeric angle or factor after the base point.</p><div class="dialog-note"><code>LINE 0,0 100,0 @0,80 ENTER</code><br><code>REC 150,0 250,80</code><br><code>CIRCLE 200,40 20</code></div><h3>What is stored</h3><p><strong>.kcad</strong> preserves the editable native drawing, layers and view. Workspace recovery uses this browserĂ˘â‚¬â„˘s local storage and can run out of space; exported project files are the portable backup. Native project files do not preserve undo history.</p><p><strong>DXF:</strong> native ASCII reader and writer for supported analytical entities, dimensions, simple hatches, expanded blocks and faceted meshes. Import reports skipped or approximated content. Meshes export as 3DFACE entities, not ACIS solids.</p><p><strong>DWG:</strong> optional local conversion bridge only. A separate installed codec is required; DWG is never faked by renaming a DXF file.</p><div class="dialog-note warning"><strong>Scope & limitations</strong>This is a substantial editable CAD implementation, not a complete replacement for a mature commercial CAD system. The Solids ribbon provides an optional local OpenCascade B-rep kernel; the Model ribbon remains mesh based. Persistent blocks, linked annotations, local references, UCS and scaled SVG layouts are in the Drafting ribbon. Planar geometric and dimensional constraints are available in the Parametric ribbon. ACIS SAT/SAB, 3D assembly constraints, complete SHX fidelity and arbitrary lossless DWG editing are not claimed. 3D Boolean operations use polygon meshes and can fail on degenerate inputs. UCS-aware drafting is available through the Drafting ribbon. A3 Sheet is a fitted print preview; LAYOUT and PLOT provide separate scaled SVG output.</div>`, submit: 'Start drawing', closeOnly: true }); }
         // File processing runs in a worker where available; standalone builds embed it.
         setupWorker() { try {
             let url = 'src/io-worker.js';
-            if (root.KESTREL_WORKER_SOURCE)
-                url = URL.createObjectURL(new Blob([root.KESTREL_WORKER_SOURCE], { type: 'text/javascript' }));
+            if (root.AXION_WORKER_SOURCE)
+                url = URL.createObjectURL(new Blob([root.AXION_WORKER_SOURCE], { type: 'text/javascript' }));
             else if (location.protocol === 'file:')
                 return;
             this.worker = new Worker(url);
@@ -5229,21 +5236,21 @@
             return;
         } this.writeOut(blob, this.filename('png'), 'image/png').then(saved => { if (saved) this.toast(saved.fallback ? 'Viewport PNG downloaded.' : 'Viewport PNG saved.'); }); }, 'image/png'); }); }
         printDialog() { this.dialog({ title: 'Print / plot', html: `<p>Create a fitted A3 landscape sheet. The browser print dialog can print it or save it as a PDF.</p><div class="form-grid"><div class="form-field"><label>Projection</label><select name="projection"><option value="top">Top / world XY</option><option value="current">Current view</option></select></div><label class="form-check"><input name="monochrome" type="checkbox" checked>Monochrome</label></div><div class="dialog-note">This is fit-to-page output, not an engineering-scale plot. Use DXF for dimensionally accurate downstream CAD plotting.</div>`, submit: 'Open print sheet', onSubmit: f => { const popup = window.open('', '_blank'); if (!popup)
-                throw Error('Allow popups for this local application to open its print sheet.'); const svg = K.Exchange.writeSVG(this.doc, { width: 1680, height: 1188, camera: f.projection === 'current' ? this.camera : null, monochrome: !!f.monochrome, sheet: true }); popup.document.write('<!doctype html><html><head><title>' + esc(this.doc.name) + ' Ă˘â‚¬â€ť Kestrel CAD</title><style>@page{size:A3 landscape;margin:0}body{margin:0;background:#ddd}svg{display:block;width:100vw;height:100vh;background:white}button{position:fixed;top:12px;right:12px;padding:10px 20px;cursor:pointer}@media print{button{display:none}body{background:white}svg{width:420mm;height:297mm}}</style></head><body>' + svg + '<button onclick="window.print()">Print / Save PDF</button></body></html>'); popup.document.close(); } }); }
+                throw Error('Allow popups for this local application to open its print sheet.'); const svg = K.Exchange.writeSVG(this.doc, { width: 1680, height: 1188, camera: f.projection === 'current' ? this.camera : null, monochrome: !!f.monochrome, sheet: true }); popup.document.write('<!doctype html><html><head><title>' + esc(this.doc.name) + ' Ă˘â‚¬â€ť Axion</title><style>@page{size:A3 landscape;margin:0}body{margin:0;background:#ddd}svg{display:block;width:100vw;height:100vh;background:white}button{position:fixed;top:12px;right:12px;padding:10px 20px;cursor:pointer}@media print{button{display:none}body{background:white}svg{width:420mm;height:297mm}}</style></head><body>' + svg + '<button onclick="window.print()">Print / Save PDF</button></body></html>'); popup.document.close(); } }); }
         async getCapabilities() { if (!['http:', 'https:'].includes(location.protocol) || !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))
             return this.capabilities = { dwgRead: false, dwgWrite: false, bridge: false, reason: 'Run the included Python server on localhost to use the optional DWG bridge.' }; try {
             const response = await fetch('/api/capabilities', { signal: AbortSignal.timeout(4000) });
             if (!response.ok)
                 throw Error('Bridge not found');
             const data = await response.json();
-            if (data.application !== 'Kestrel CAD bridge')
-                throw Error('Not the Kestrel server');
+            if (data.application !== 'Axion bridge')
+                throw Error('Not the Axion server');
             return this.capabilities = { ...data, bridge: true };
         }
         catch {
-            return this.capabilities = { dwgRead: false, dwgWrite: false, bridge: false, reason: 'The Kestrel conversion bridge is not running. Start tools/serve.py instead of a generic static server.' };
+            return this.capabilities = { dwgRead: false, dwgWrite: false, bridge: false, reason: 'The Axion conversion bridge is not running. Start tools/serve.py instead of a generic static server.' };
         } }
-        async convert(direction, bytes) { const response = await fetch('/api/convert/' + direction, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Kestrel-Client': '1' }, body: bytes, signal: AbortSignal.timeout(70000) }); if (!response.ok) {
+        async convert(direction, bytes) { const response = await fetch('/api/convert/' + direction, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Axion-Client': '1' }, body: bytes, signal: AbortSignal.timeout(70000) }); if (!response.ok) {
             let reason = 'Conversion failed (HTTP ' + response.status + ').';
             try {
                 reason = (await response.json()).error || reason;

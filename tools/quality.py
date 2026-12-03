@@ -48,7 +48,7 @@ def require_verified(root: Path) -> dict:
     info = json.loads((root / 'build-info.json').read_text())
     if info.get('status') != 'passed' or info.get('source_fingerprint') != fingerprint(root):
         raise ValueError('Verification is missing, failed, or does not match current source.')
-    if info.get('standalone_sha256') != hashlib.sha256((root / 'Kestrel-CAD.html').read_bytes()).hexdigest():
+    if info.get('standalone_sha256') != hashlib.sha256((root / 'Axion.html').read_bytes()).hexdigest():
         raise ValueError('Standalone build changed after verification.')
     current = reports(root)
     if info.get('tests') != current:

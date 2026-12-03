@@ -1,7 +1,7 @@
 /* Read-only native material analysis and explicit, transactional result retention. */
 (function(root) {
     'use strict';
-    const K=root.Kestrel, N=K.Kernel;
+    const K=root.Axion, N=K.Kernel;
     function pairs(count, groups) {
         if(!Number.isInteger(count)||count<2||count>32)throw Error('Analysis requires 2–32 native bodies.');
         let plan=[];

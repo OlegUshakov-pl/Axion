@@ -1,6 +1,6 @@
 /* Native carriers to editable drawing geometry: source-preserving transactions. */
 (function(root){
-'use strict';const K=root.Kestrel,U=K.UI,C=K.NativeCurves,{M,V}=K.Math;
+'use strict';const K=root.Axion,U=K.UI,C=K.NativeCurves,{M,V}=K.Math;
 const commands=[['native-edges','Extract editable edges','XEDGES','copy'],['native-section-curves','Editable section curves','SECTIONCURVES','section']];
 for(const [id,label,alias,icon]of commands)U.commands.push({id,label,alias,icon,description:label+' — native geometry, not display polylines'});
 U.groups.Solids.push({name:'Drafting from solids',columns:[commands.map(c=>c[0])]});

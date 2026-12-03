@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 for(const file of ['math','geometry','model','csg','exchange','production','constraints','spatial-constraints','kernel','part-document','part-sketches','part-sketch-mode','part-sketch-draw','part-sketch-constrain','part-sketch-features'])
   require('../web/src/'+file+'.js');
-const K=globalThis.Kestrel,F=K.PartSketchFeatures,results=[];
+const K=globalThis.Axion,F=K.PartSketchFeatures,results=[];
 function test(name,fn){try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(e){results.push({name,status:'failed',error:e.message});console.error('FAIL',name,e.stack);}}
 
 function rectPart(name,withHole){const part=new K.PartDocument({name:'t'});const id=part.addSketch({type:'xy'},name||'S');part.addSketchEntity(id,{type:'POLYLINE',closed:true,points:[[0,0,0],[10,0,0],[10,10,0],[0,10,0]]},'r');

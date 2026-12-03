@@ -12,8 +12,8 @@ def drawing(options=None,values=None):
 for(const n of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks'])require('./web/src/'+n+'.js');
 require('./tests/polar-block.fixture.js');
 const args=JSON.parse(require('fs').readFileSync(0,'utf8')),f=makePolarBlockFixture(args.options);
-Kestrel.DynamicBlocks.setValues(f.doc,f.insert.id,args.values);
-process.stdout.write(Kestrel.Exchange.writeDXF(f.doc));
+Axion.DynamicBlocks.setValues(f.doc,f.insert.id,args.values);
+process.stdout.write(Axion.Exchange.writeDXF(f.doc));
 """
     run=subprocess.run(['node','-e',code],cwd=ROOT,input=json.dumps({'options':options or {},'values':values or {}}),text=True,capture_output=True,timeout=20)
     assert run.returncode==0,run.stderr

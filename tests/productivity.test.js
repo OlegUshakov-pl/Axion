@@ -4,8 +4,8 @@ const root=path.resolve(__dirname,'..');
 const names=new Set(['math.js','geometry.js','model.js','exchange.js','production.js','kernel.js','constraints.js','dynamic-blocks.js','fonts.js','source-document.js','productivity.js']);
 const html=fs.readFileSync(path.join(root,'web/index.html'),'utf8');
 const scripts=[...html.matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map(m=>m[1]);
-for(const file of scripts)if(names.has(path.basename(file)))require(path.join(root,file));
-const K=globalThis.Kestrel,D=K?.Productivity;
+for(const file of scripts)if(names.has(path.basename(file)))require(path.join(root,'web',file));
+const K=globalThis.Axion,D=K?.Productivity;
 assert(D&&K.Drawing&&K.Production,'Core productivity module must be integrated into index.html.');
 const results=[];
 function test(name,fn){try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(e){results.push({name,status:'failed',error:e.stack});console.error('FAIL',name,e.stack);}}

@@ -1,10 +1,10 @@
-/* Kestrel CAD — Inventor-style part sketch mode: origin, plane picking, view.
+/* Axion — Inventor-style part sketch mode: origin, plane picking, view.
    Additive module. Does NOT change Drawing workspace behavior or the existing
    part-sketch modal editor; reuses K.PartDocument + K.Constraints. No kernel.
    All geometry math is local 2D <-> world 3D via an orthonormal plane frame. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel || (root.Kestrel = {});
+    const K = root.Axion || (root.Axion = {});
     const V = K.Math.V, M = K.Math.M;
     const clone = value => value == null ? value : JSON.parse(JSON.stringify(value));
 
@@ -297,7 +297,7 @@
                 /* immediate plane selection precedence */
                 let plane = args[0];
                 if (!plane) {
-                    const picked = root.kestrel && root.kestrel.partSelectedRef;
+                    const picked = root.axion && root.axion.partSelectedRef;
                     if (picked && picked.kind === 'face') plane = { type: 'face', body: picked.entity, face: picked, reversed: !!args[1] };
                 }
                 if (!plane) { /* nothing selected -> prompt to pick a plane/planar face */ return mode.requestPlanePick(); }

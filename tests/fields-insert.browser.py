@@ -12,17 +12,17 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={'width': 1600, 'height': 1000})
     page.set_default_timeout(15000)
     page.on('pageerror', lambda e: errors.append(str(e)))
-    if os.environ.get('KESTREL_TEST_URL'):
-        page.goto(os.environ['KESTREL_TEST_URL'], wait_until='domcontentloaded')
+    if os.environ.get('AXION_TEST_URL'):
+        page.goto(os.environ['AXION_TEST_URL'], wait_until='domcontentloaded')
     else:
-        page.set_content((ROOT / 'Kestrel-CAD.html').read_text(encoding='utf-8'), wait_until='domcontentloaded')
+        page.set_content((ROOT / 'Axion.html').read_text(encoding='utf-8'), wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready === "true"')
     def test(name, script):
         before = len(errors)
         try:
             page.evaluate('''(script) => {
                 const assert = (ok, message) => { if (!ok) throw Error(message); };
-                const K = Kestrel, F = K.Fields;
+                const K = Axion, F = K.Fields;
                 const bind = (source, extra = {}) => ({version:1, target:'text', template:'{{Value}}',
                     sources:[{name:'Value', ...source}], precision:2, ...extra});
                 eval(script);
@@ -40,12 +40,12 @@ with sync_playwright() as p:
             source.add('TEXT', {id:'label', text:'cache', position:[0,20,0], height:3});
         });
         F.setBinding(source, 'label', bind({kind:'object', entity:'sourceLine', property:'length'}));
-        kestrel.addDocument(new K.Drawing('Destination'));
-        const dest = kestrel.doc;
+        axion.addDocument(new K.Drawing('Destination'));
+        const dest = axion.doc;
         dest.transaction('colliding ID', () => dest.add('LINE', {id:'sourceLine',points:[[0,0,0],[999,0,0]]}));
     '''
     test('insert maps object IDs instead of binding to colliding destination IDs', setup + '''
-        const original = source.snapshot(), ids = kestrel.insertData(source.serialize());
+        const original = source.snapshot(), ids = axion.insertData(source.serialize());
         const label = dest.byId.get(ids[1]);
         assert(ids.length === 2 && ids[0] !== 'sourceLine', 'new identities required');
         assert(label.fieldBindings[0].sources[0].entity === ids[0], 'field reference not remapped');
@@ -63,7 +63,7 @@ with sync_playwright() as p:
         F.setBinding(source,'sum',bind({kind:'aggregate',entities:['sourceLine'],method:'sum',property:'length'}));
         F.setBinding(source,'double',bind({kind:'field',entity:'sum',target:'text'}, {expression:'Value*2',template:'{{Result}}'}));
         const data = source.serialize(); data.entities.reverse();
-        const ids = kestrel.insertData(data), map = new Map(data.entities.map((e,i)=>[e.id,ids[i]]));
+        const ids = axion.insertData(data), map = new Map(data.entities.map((e,i)=>[e.id,ids[i]]));
         assert(dest.byId.get(map.get('sum')).fieldBindings[0].sources[0].entities[0] === map.get('sourceLine'), 'aggregate not mapped');
         assert(dest.byId.get(map.get('double')).fieldBindings[0].sources[0].entity === map.get('sum'), 'field not mapped');
         assert(dest.byId.get(map.get('double')).text === '100.00', 'forward dependency failed');
@@ -75,7 +75,7 @@ with sync_playwright() as p:
         F.setBinding(source,'chain',bind({kind:'field',entity:'label',target:'text'}));
         F.setProperties(dest, [{name:'Title',value:'Wrong destination title'}]);
         const data=source.serialize();data.entities[1].text='obsolete cache';data.entities[2].text='obsolete cache';
-        const untouched=JSON.stringify(data), ids=kestrel.insertData(data);
+        const untouched=JSON.stringify(data), ids=axion.insertData(data);
         assert(dest.byId.get(ids[1]).text==='Original title', 'source field not refreshed');
         assert(dest.byId.get(ids[2]).text==='Original title', 'chain lost source value');
         assert(!dest.byId.get(ids[1]).fieldBindings && !dest.byId.get(ids[2]).fieldBindings, 'unsafe links retained');
@@ -84,7 +84,7 @@ with sync_playwright() as p:
     ''')
     test('insertion refreshes drawing fields in the source context', setup + '''
         F.setBinding(source,'label',bind({kind:'drawing',property:'name'}));
-        const ids=kestrel.insertData(source.serialize());
+        const ids=axion.insertData(source.serialize());
         assert(dest.byId.get(ids[1]).text==='Source project', 'destination context used');
         assert(!dest.byId.get(ids[1]).fieldBindings, 'foreign drawing link retained');
     ''')
@@ -92,7 +92,7 @@ with sync_playwright() as p:
         source.units='cm';dest.units='mm';
         source.transaction('physical label',()=>source.add('TEXT',{id:'physical',text:'',position:[0,30,0],height:3}));
         F.setBinding(source,'physical',bind({kind:'object',entity:'sourceLine',property:'length',units:'cm'}));
-        const ids=kestrel.insertData(source.serialize());
+        const ids=axion.insertData(source.serialize());
         assert(dest.byId.get(ids[0]).points[1][0]===300, 'geometry not scaled');
         assert(dest.byId.get(ids[1]).text==='500.00', 'native-unit field not updated');
         assert(dest.byId.get(ids[2]).text==='50.00', 'explicit physical units changed');
@@ -103,14 +103,14 @@ with sync_playwright() as p:
             source.add('INSERT',{id:'reference',block:'block',matrix:Array.from(K.Math.M.identity()),attributes:{}});
         });
         F.setBinding(source,'reference',bind({kind:'object',entity:'sourceLine',property:'length'},{target:'attribute:LEN'}));
-        const ids=kestrel.insertData(source.serialize()), ref=dest.byId.get(ids[2]);
+        const ids=axion.insertData(source.serialize()), ref=dest.byId.get(ids[2]);
         assert(dest.production.blocks.some(b=>b.id===ref.block), 'block definition missing');
         assert(ref.attributes.LEN==='50.00', 'attribute field not refreshed');
         assert(ref.fieldBindings[0].sources[0].entity===ids[0], 'attribute field not mapped');
     ''')
     test('insertion is one undoable change and redo preserves the complete reference graph', setup + '''
-        kestrel.autosave();const before=dest.snapshot(), history=dest.undoStack.length;
-        const ids=kestrel.insertData(source.serialize());
+        axion.autosave();const before=dest.snapshot(), history=dest.undoStack.length;
+        const ids=axion.insertData(source.serialize());
         assert(dest.undoStack.length===history+1, 'not one transaction');
         const after=dest.snapshot();dest.undo();assert(dest.snapshot()===before, 'undo changed preexisting drawing');
         dest.redo();assert(dest.snapshot()===after, 'redo failed');
@@ -119,7 +119,7 @@ with sync_playwright() as p:
     test('invalid source rejects without changing destination state or history', setup + '''
         const before=dest.snapshot(),history=JSON.stringify([dest.undoStack,dest.redoStack]),data=source.serialize();
         data.entities[1].fieldBindings[0].version=999;
-        let failed=false;try{kestrel.insertData(data);}catch(e){failed=true;}
+        let failed=false;try{axion.insertData(data);}catch(e){failed=true;}
         assert(failed, 'invalid source accepted');
         assert(dest.snapshot()===before, 'drawing mutated');
         assert(JSON.stringify([dest.undoStack,dest.redoStack])===history, 'history mutated');

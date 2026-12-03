@@ -1,8 +1,8 @@
-/* Kestrel CAD — BSP-based polygonal constructive solid geometry.
+/* Axion — BSP-based polygonal constructive solid geometry.
  * Operations are on tessellated, closed meshes; this is not a B-rep kernel. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, { V, triangulate } = K.Math;
+    const K = root.Axion, { V, triangulate } = K.Math;
     class Polygon {
         constructor(vertices, eps) { this.vertices = vertices; this.eps = eps; let normal = [0, 0, 0]; for (let i = 2; i < vertices.length; i++) {
             normal = V.cross(V.sub(vertices[i - 1], vertices[0]), V.sub(vertices[i], vertices[0]));

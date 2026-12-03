@@ -129,9 +129,9 @@ test('a plate resize 60 to 100 rebinds fillets to the correct corners', resize_r
 
 
 def prefix_cache():
-    with tempfile.TemporaryDirectory(prefix='kestrel-part-cache-test-') as directory:
-        previous = os.environ.get('KESTREL_PART_CACHE')
-        os.environ['KESTREL_PART_CACHE'] = directory
+    with tempfile.TemporaryDirectory(prefix='axion-part-cache-test-') as directory:
+        previous = os.environ.get('AXION_PART_CACHE')
+        os.environ['AXION_PART_CACHE'] = directory
         try:
             source = part(fillet=references)
             first = P.rebuild(source)
@@ -151,9 +151,9 @@ def prefix_cache():
             assert [item['status'] for item in changed['features']][:3] == ['built'] * 3
         finally:
             if previous is None:
-                os.environ.pop('KESTREL_PART_CACHE', None)
+                os.environ.pop('AXION_PART_CACHE', None)
             else:
-                os.environ['KESTREL_PART_CACHE'] = previous
+                os.environ['AXION_PART_CACHE'] = previous
 
 
 test('rebuild cache reuses the unchanged prefix and rebuilds after the first change', prefix_cache)

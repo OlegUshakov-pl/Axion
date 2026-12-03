@@ -1,8 +1,8 @@
-/* Kestrel CAD — Fusion-style parametric part commands.
+/* Axion — Fusion-style parametric part commands.
    Reuses the existing modal/docked panel, ribbon, viewport preview and native body path. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, U = K.UI, { M } = K.Math, esc = U.escape;
+    const K = root.Axion, U = K.UI, { M } = K.Math, esc = U.escape;
     const commands = [
         ['part-new', 'New part', 'PARTNEW', 'Start a parametric part document', 'solid'],
         ['part-sketch', 'New sketch', 'PARTSKETCH', 'Create a sketch on a plane or face', 'sketch'],
@@ -102,7 +102,7 @@
             const sendFetch = root.fetch ? root.fetch.bind(root) : fetch;
             const result = await new Promise((resolve, reject) => {
                 const send = () => sendFetch('/api/part/rebuild', { method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-Kestrel-Client': '1' },
+                    headers: { 'Content-Type': 'application/json', 'X-Axion-Client': '1' },
                     body: JSON.stringify(request) }).then(response => {
                     if (response.status === 429) return new Promise(done => setTimeout(done, 120)).then(send);
                     if (!response.ok) throw Error('Local part rebuild failed (' + response.status + ').');
@@ -182,7 +182,7 @@
                 params.x = [1, 0, 0]; params.y = [0, 1, 0];
                 delete params.z;
             }
-            const picked = root.kestrel?.partSelectedRef;
+            const picked = root.axion?.partSelectedRef;
             if (picked && (kind === 'part-fillet' || kind === 'part-chamfer') && picked.kind === 'edge' && !params.edges?.length)
                 params.edges = [picked.id ? { id: picked.id, fingerprint: picked.fingerprint } : picked.index];
             if (picked && kind === 'part-shell' && picked.kind === 'face' && !params.faces?.length)
@@ -361,7 +361,7 @@
         };
         if (typeof document !== 'undefined') document.addEventListener('click', event => {
             const button = event.target.closest('[data-part-feature-action]');
-            const app = root.kestrel;
+            const app = root.axion;
             if (!button || !app?.doc?.part) return;
             event.stopPropagation();
             const feature = button.dataset.feature, action = button.dataset.partFeatureAction;
@@ -403,14 +403,14 @@
         let dragged = null;
         if (typeof document !== 'undefined') document.addEventListener('dragstart', event => {
             const item = event.target.closest('[data-feature]');
-            if (item && root.kestrel?.doc?.part) { dragged = item.dataset.feature; event.dataTransfer.effectAllowed = 'move'; }
+            if (item && root.axion?.doc?.part) { dragged = item.dataset.feature; event.dataTransfer.effectAllowed = 'move'; }
         });
         if (typeof document !== 'undefined') document.addEventListener('dragover', event => {
             if (dragged && event.target.closest('#timeline [data-feature]')) event.preventDefault();
         });
         if (typeof document !== 'undefined') document.addEventListener('drop', event => {
             const target = event.target.closest('#timeline [data-feature]');
-            const app = root.kestrel;
+            const app = root.axion;
             if (!dragged || !target || !app?.doc?.part) return;
             event.preventDefault();
             const part = app.ensurePart(), index = part.features.findIndex(item => item.id === target.dataset.feature);
@@ -443,7 +443,7 @@
             if (id === 'part-redo') { await this.partRedo(); return; }
             if (id === 'part-parameters') { this.partParameterDialog(); return; }
             if (id === 'part-sketch' || id === 'part-workplane') {
-                const part = this.ensurePart(), picked = root.kestrel?.partSelectedRef;
+                const part = this.ensurePart(), picked = root.axion?.partSelectedRef;
                 const face = picked && picked.kind === 'face' ? picked : null;
                 let plane;
                 if (face) {

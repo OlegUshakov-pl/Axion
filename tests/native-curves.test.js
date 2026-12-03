@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict');
 for(const n of ['math','geometry','model','exchange','production','kernel','native-curves'])require('../web/src/'+n+'.js');
-const K=globalThis.Kestrel,C=K.NativeCurves,N=K.Kernel,G=K.Geo,tests=[];
+const K=globalThis.Axion,C=K.NativeCurves,N=K.Kernel,G=K.Geo,tests=[];
 function test(name,fn){try{fn();tests.push({name,status:'passed'});console.log('PASS',name);}catch(e){tests.push({name,status:'failed',error:e.stack});console.error('FAIL',name,e);}}
 function near(a,b,epsilon=1e-9){assert(Math.abs(a-b)<=epsilon*Math.max(1,Math.abs(b)),[a,b]);}
 const line={type:'LINE',points:[[0,0,0],[5,0,0]]};

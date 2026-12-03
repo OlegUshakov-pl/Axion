@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 for(const f of ['math','geometry','model','csg','exchange','production'])require('../web/src/'+f+'.js');
-const K=globalThis.Kestrel,P=K.Production,G=K.Geo,{V,M}=K.Math,X=K.Exchange,results=[];
+const K=globalThis.Axion,P=K.Production,G=K.Geo,{V,M}=K.Math,X=K.Exchange,results=[];
 function test(name,fn){try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(e){results.push({name,status:'failed',error:e.stack});console.error('FAIL',name,e);}}
 function near(a,b,t=1e-6){assert.ok(Math.abs(a-b)<t,`${a} != ${b}`);}function vec(a,b){a.forEach((v,i)=>near(v,b[i]));}
 function fresh(){const d=new K.Drawing('Production test');d.currentLayer='0';return d;}

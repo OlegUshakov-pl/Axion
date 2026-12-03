@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 for(const f of ['math','geometry','model','exchange','production','kernel','constraints','spatial-constraints','dynamic-blocks']) require('../web/src/'+f+'.js');
 require('./polar-block.fixture.js');
-const K=globalThis.Kestrel,D=K.DynamicBlocks,P=K.Production,{V,M}=K.Math,fixture=makePolarBlockFixture,results=[];
+const K=globalThis.Axion,D=K.DynamicBlocks,P=K.Production,{V,M}=K.Math,fixture=makePolarBlockFixture,results=[];
 const test=(name,fn)=>{try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(e){results.push({name,status:'failed',error:e.stack});console.error('FAIL',name,e);}};
 const near=(a,b)=>{if(Array.isArray(a))return a.forEach((v,i)=>near(v,b[i]));assert(Math.abs(a-b)<1e-7,`${a} != ${b}`);};
 const expanded=f=>P.expand(f.doc,f.doc.byId.get(f.insert.id));

@@ -15,15 +15,15 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=cand, headless=True, args=['--no-sandbox'])
     page = browser.new_page(viewport={'width': 1600, 'height': 1000}, device_scale_factor=1)
     page.set_default_timeout(8000)
-    url = os.environ.get('KESTREL_TEST_URL')
+    url = os.environ.get('AXION_TEST_URL')
     if url:
         page.goto(url, wait_until='domcontentloaded')
     else:
-        page.set_content((ROOT / 'Kestrel-CAD.html').read_text(encoding='utf-8'), wait_until='domcontentloaded')
+        page.set_content((ROOT / 'Axion.html').read_text(encoding='utf-8'), wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready === "true"', timeout=30000)
 
     out = page.evaluate("""()=>{
-      const G = Kestrel.Geo, V = Kestrel.Math.V;
+      const G = Axion.Geo, V = Axion.Math.V;
       const results = [];
       const cases = [
         {name:'uniform 5cp cubic', cps:[[0,0,0],[25,40,0],[50,-40,0],[75,40,0],[100,0,0]], degree:3, knots:null, weights:null},
@@ -38,14 +38,14 @@ with sync_playwright() as p:
         if (c.weights) src.weights = c.weights;
         // dense reference samples of the original curve
         const ref = Array.from({length:4001},(_,i)=>G.nurbs(src, i/4000));
-        const doc = kestrel.doc;
+        const doc = axion.doc;
         doc.entities.length=0; doc.selection=new Set(); doc.reindex();
         const sp = doc.add({...src});
         doc.add({type:'LINE', points:[[35,-200,0],[35,200,0]]});
         doc.add({type:'LINE', points:[[70,-200,0],[70,200,0]]});
         const click = G.nurbs(src, .5);
         let err = null;
-        try { kestrel.trimExtend(sp, click, false, []); }
+        try { axion.trimExtend(sp, click, false, []); }
         catch (e) { err = e.message; }
         const pieces = doc.entities.filter(e=>e.type==='SPLINE');
         const report = {name:c.name, err, pieces:pieces.length, dev:[]};

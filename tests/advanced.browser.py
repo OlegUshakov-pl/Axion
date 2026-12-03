@@ -21,10 +21,10 @@ try:
         def test(name,fn):
             before=len(errors)
             try:fn();assert len(errors)==before,errors[before:];results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
-            except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('kestrel.closeDialog();kestrel.cancel(false)')
-        def action(x):page.evaluate('(id)=>kestrel.run(id)',x)
+            except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('axion.closeDialog();axion.cancel(false)')
+        def action(x):page.evaluate('(id)=>axion.run(id)',x)
         # Undo intentionally clears selection; each independent operation reselects its body.
-        def select_body():page.evaluate('kestrel.doc.selection = new Set([kestrel.doc.entities[0].id]); kestrel.selectionChanged()')
+        def select_body():page.evaluate('axion.doc.selection = new Set([axion.doc.entities[0].id]); axion.selectionChanged()')
         def submit(fields={}):
             for key,value in fields.items():
                 el=page.locator('#modal [name="'+key+'"]')
@@ -33,33 +33,33 @@ try:
             page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal").open || document.querySelector("#modal-error").textContent.length>0')
             assert not page.locator('#modal-error').is_visible(),page.locator('#modal-error').inner_text()
         def box():
-            action('new');page.evaluate("kestrel.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="SOLID"]').click();page.locator('#ribbon [data-action="solid-box"]').click();submit({'width':20,'depth':30,'height':10})
-            assert abs(page.evaluate('kestrel.doc.entities[0].solid.volume')-6000)<1e-6
-            assert page.evaluate('kestrel.doc.entities[0].solid.provider')=='OCCT'
+            action('new');page.evaluate("axion.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="SOLID"]').click();page.locator('#ribbon [data-action="solid-box"]').click();submit({'width':20,'depth':30,'height':10})
+            assert abs(page.evaluate('axion.doc.entities[0].solid.volume')-6000)<1e-6
+            assert page.evaluate('axion.doc.entities[0].solid.provider')=='OCCT'
         test('Solids ribbon creates a real B-rep box through localhost',box)
         def fillet():
-            select_body();action('solid-fillet');submit({'indices':'0','size':2});assert page.evaluate('kestrel.doc.entities[0].solid.faces.length')==7
-            action('undo');assert page.evaluate('kestrel.doc.entities[0].solid.faces.length')==6
+            select_body();action('solid-fillet');submit({'indices':'0','size':2});assert page.evaluate('axion.doc.entities[0].solid.faces.length')==7
+            action('undo');assert page.evaluate('axion.doc.entities[0].solid.faces.length')==6
         test('native fillet dialog edits topology with atomic undo',fillet)
-        def chamfer():select_body();action('solid-chamfer');submit({'indices':'0','size':2});assert abs(page.evaluate('kestrel.doc.entities[0].solid.volume')-5980)<1e-5;action('undo')
+        def chamfer():select_body();action('solid-chamfer');submit({'indices':'0','size':2});assert abs(page.evaluate('axion.doc.entities[0].solid.volume')-5980)<1e-5;action('undo')
         test('native chamfer runs the actual kernel',chamfer)
-        def shell():select_body();action('solid-shell');submit({'indices':'5','size':-1});assert abs(page.evaluate('kestrel.doc.entities[0].solid.volume')-1464)<1e-5;action('undo')
+        def shell():select_body();action('solid-shell');submit({'indices':'5','size':-1});assert abs(page.evaluate('axion.doc.entities[0].solid.volume')-1464)<1e-5;action('undo')
         test('native shell removes selected face and hollows body',shell)
         def step():
             select_body();action('solid-export')
             with page.expect_download() as download:submit({'format':'step'})
             data=Path(download.value.path()).read_bytes();assert b'ISO-10303-21' in data;assert len(data)>1000
         test('STEP export downloads actual solid exchange data',step)
-        def persist():assert page.evaluate('Kestrel.Drawing.from(kestrel.doc.serialize()).entities[0].solid.brep===kestrel.doc.entities[0].solid.brep')
+        def persist():assert page.evaluate('Axion.Drawing.from(axion.doc.serialize()).entities[0].solid.brep===axion.doc.entities[0].solid.brep')
         test('native solid project persistence',persist)
-        def detach():select_body();action('solid-detach');submit();assert page.evaluate('!kestrel.doc.entities[0].solid');action('undo');assert page.evaluate('!!kestrel.doc.entities[0].solid')
+        def detach():select_body();action('solid-detach');submit();assert page.evaluate('!axion.doc.entities[0].solid');action('undo');assert page.evaluate('!!axion.doc.entities[0].solid')
         test('explicit mesh conversion and undo',detach)
         def security():
             assert page.request.post(url+'api/kernel',data={'op':'box'}).status==403
-            assert page.request.post(url+'api/kernel',headers={'X-Kestrel-Client':'1','Origin':'https://untrusted.example'},data={'op':'box'}).status==403
-            assert page.request.post(url+'api/kernel',headers={'X-Kestrel-Client':'1'},data={'op':'unknown'}).status==422
+            assert page.request.post(url+'api/kernel',headers={'X-Axion-Client':'1','Origin':'https://untrusted.example'},data={'op':'box'}).status==403
+            assert page.request.post(url+'api/kernel',headers={'X-Axion-Client':'1'},data={'op':'unknown'}).status==422
         test('native API rejects untrusted origins, missing headers and unknown operations',security)
-        page.evaluate("kestrel.setRibbonWorkspace('MODEL');kestrel.setRibbon('SOLID');kestrel.fit(false)");page.screenshot(path=str(OUT/'native-solids.png'));browser.close()
+        page.evaluate("axion.setRibbonWorkspace('MODEL');axion.setRibbon('SOLID');axion.fit(false)");page.screenshot(path=str(OUT/'native-solids.png'));browser.close()
 finally:
     server.terminate();server.wait(timeout=5)
 failed=sum(r['status']=='failed' for r in results)

@@ -21,7 +21,7 @@ The single configuration object lives in `src/workspaces.js`:
 
 `FINISH SKETCH` is contextual: it appears whenever a sketch tool is active, in
 any workspace. `UTILITIES` is shared because file, view and exchange commands
-are needed everywhere. In real KestrelCAD names this means: Model keeps
+are needed everywhere. In real Axion names this means: Model keeps
 `SOLID` (including native Exchange STEP/IGES/BREP/STL) plus parametric sketch
 constraints in `SKETCH`; Drawing keeps `DRAFTING` (Drafting, Text, Blocks,
 layouts/plot, DXF/DWG output) plus `SKETCH`; Assembly keeps `ASSEMBLY`
@@ -33,7 +33,7 @@ that decides this.
 Legacy ribbon names used by older commands (`Home`, `Model`, `Blocks`,
 `Parametric`, `Solids`, `Exchange`, `Text`, etc.) are resolved through the
 `aliases` object in `src/workspaces.js`, so a call such as
-`kestrel.setRibbon('Model')` still shows a valid tab in the active workspace.
+`axion.setRibbon('Model')` still shows a valid tab in the active workspace.
 
 ## How to change the mapping
 
@@ -49,7 +49,7 @@ Legacy ribbon names used by older commands (`Home`, `Model`, `Blocks`,
 
 ## Persistence and first start
 
-- The active workspace is saved in `localStorage['kestrel.preferences']` as
+- The active workspace is saved in `localStorage['axion.preferences']` as
   `workspace`, together with theme, settings and defaults, inside the existing
   try/catch. No new storage key was introduced.
 - On first start (no saved value), the workspace is **Drawing**. It becomes

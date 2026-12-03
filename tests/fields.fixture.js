@@ -1,7 +1,7 @@
 /* Deterministic field-bearing drawing used by the independent DXF reader. */
 'use strict';
 globalThis.makeFieldsFixture=function(){
- const K=globalThis.Kestrel,F=K.Fields,d=new K.Drawing('Linked fabrication');let line,circle,text,rich,ref;
+ const K=globalThis.Axion,F=K.Fields,d=new K.Drawing('Linked fabrication');let line,circle,text,rich,ref;
  d.transaction('Fixture',()=>{
   line=d.add('LINE',{id:'partLength',points:[[0,0,0],[30,40,0]]});
   circle=d.add('CIRCLE',{id:'partCircle',center:[90,10,0],radius:10});

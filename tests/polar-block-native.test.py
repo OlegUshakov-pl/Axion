@@ -13,7 +13,7 @@ box=native('box',{'width':2,'depth':4,'height':6})
 def expanded(rotate=True):
     code="""
 for(const n of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks'])require('./web/src/'+n+'.js');
-const K=globalThis.Kestrel,M=K.Math.M,args=JSON.parse(require('fs').readFileSync(0,'utf8')),d=new K.Drawing();d.currentLayer='0';
+const K=globalThis.Axion,M=K.Math.M,args=JSON.parse(require('fs').readFileSync(0,'utf8')),d=new K.Drawing();d.currentLayer='0';
 const member=K.Geo.transform({...K.Kernel.body(args.box),id:'part',layer:'0'},M.translation(10,0,0));
 d.production.blocks.push({id:'parts',name:'Polar solids',entities:[member],attributes:[],dynamic:{version:1,parameters:[{name:'Count',type:'integer',default:4}],actions:[{type:'polar-array',targets:['part'],count:'Count',rotateItems:args.rotate,base:[10,0,0]}]}});
 const e=d.add('INSERT',{block:'parts',matrix:Array.from(M.identity()),attributes:{},parameters:{}});

@@ -1,6 +1,6 @@
 @echo off
 rem ============================================================
-rem  Kestrel CAD - one-time setup for a new computer.
+rem  Axion - one-time setup for a new computer.
 rem  Creates a local Python venv on a version supported by OpenCascade,
 rem  installs dev dependencies and (optionally) the local OCCT kernel
 rem  and the GNU LibreDWG DWG codec.
@@ -10,7 +10,7 @@ rem ============================================================
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
 echo.
-echo === Kestrel CAD setup ===
+echo === Axion setup ===
 
 rem --- 1. Locate a Python supported by the optional OpenCascade kernel ---
 rem    cadquery-ocp (OpenCascade) ships CPython wheels for 3.11-3.14 only.

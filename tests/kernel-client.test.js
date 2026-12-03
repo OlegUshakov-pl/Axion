@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');
 for(const f of ['math','geometry','model','exchange','production','kernel'])require('../web/src/'+f+'.js');
-const K=globalThis.Kestrel,N=K.Kernel,M=K.Math.M;const results=[];
+const K=globalThis.Axion,N=K.Kernel,M=K.Math.M;const results=[];
 function test(name,fn){try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(e){results.push({name,status:'failed',error:e.stack});console.error('FAIL',name,e);}}
 // Synthetic transport fixture: client integrity tests, not native-kernel validation.
 function body(){return N.body({provider:'OCCT',valid:true,version:'test',brep:'YWJj',volume:1,area:6,solidCount:1,mesh:{type:'MESH',vertices:[[0,0,0],[1,0,0],[0,1,0]],faces:[[0,1,2]]},edges:[],faces:[],edgePolylines:[]});}

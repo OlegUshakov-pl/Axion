@@ -1,7 +1,7 @@
-/* Kestrel CAD — editable, brand-neutral sample drawings. */
+/* Axion — editable, brand-neutral sample drawings. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, { V, M, TAU } = K.Math, G = K.Geo;
+    const K = root.Axion, { V, M, TAU } = K.Math, G = K.Geo;
     function courtyard() {
         const d = new K.Drawing('Courtyard House · Ground floor');
         const add = (type, props, layer = 'architecture') => d.add(type, { ...props, layer });

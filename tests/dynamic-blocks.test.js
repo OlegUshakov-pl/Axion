@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');
 for(const f of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks'])require('../web/src/'+f+'.js');
-const K=globalThis.Kestrel,D=K.DynamicBlocks,P=K.Production,{M}=K.Math,results=[];
+const K=globalThis.Axion,D=K.DynamicBlocks,P=K.Production,{M}=K.Math,results=[];
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
 const test=(name,fn)=>{try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(e){results.push({name,status:'failed',error:e.stack});console.error('FAIL',name,e);}};
 function fixture(actions=[],parameters=[{name:'Width',type:'length',default:100,min:10,max:1000}]){

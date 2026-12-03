@@ -1,7 +1,7 @@
-/* Kestrel CAD — persistent drafting objects. Original MIT-licensed implementation. */
+/* Axion — persistent drafting objects. Original MIT-licensed implementation. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, { V, M, EPS, TAU, basis, angle, sweep } = K.Math;
+    const K = root.Axion, { V, M, EPS, TAU, basis, angle, sweep } = K.Math;
     const G = K.Geo, clone = K.clone, owners = new WeakMap();
     const baseGeometry = G.geometry, baseTransform = G.transform, baseDimension = G.dimension;
     const MM = { mm: 1, cm: 10, m: 1000, in: 25.4, ft: 304.8, unitless: 1 };

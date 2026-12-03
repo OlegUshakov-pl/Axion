@@ -1,9 +1,9 @@
-/* Kestrel CAD — TASK-3 Phase 2 in-sketch drawing + snaps/inference.
+/* Axion — TASK-3 Phase 2 in-sketch drawing + snaps/inference.
    Additive; reuses K.Geo / K.Math / K.Constraints; does NOT change Drawing
    workspace behavior. Snaps computed in sketch-local 2D, returned in world 3D. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel || (root.Kestrel = {});
+    const K = root.Axion || (root.Axion = {});
     const V = K.Math.V;
     const clone = v => v == null ? v : JSON.parse(JSON.stringify(v));
 

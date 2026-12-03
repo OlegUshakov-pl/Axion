@@ -1,7 +1,7 @@
-/* Kestrel CAD — drawing database, validated persistence and atomic history. */
+/* Axion — drawing database, validated persistence and atomic history. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, { V, M, EPS } = K.Math;
+    const K = root.Axion, { V, M, EPS } = K.Math;
     const clone = v => JSON.parse(JSON.stringify(v));
     let sequence = 0;
     function uid(prefix = 'e') { return prefix + '_' + Date.now().toString(36) + '_' + (++sequence).toString(36); }
@@ -16,7 +16,7 @@
         { id: 'construction', name: 'A-CENTER', color: '#c69a66', visible: true, locked: false, linetype: 'Center', lineweight: .13 }
     ];
     const TYPES = new Set(['LINE', 'POLYLINE', 'CIRCLE', 'ARC', 'ELLIPSE', 'SPLINE', 'HATCH', 'POINT', 'TEXT', 'MTEXT', 'DIMENSION', 'MESH', 'INSERT', 'TABLE', 'LEADER', 'ROUGHNESS', 'POSITION']);
-    /* Kestrel CAD document kinds (Task 1). A document type is a property of the
+    /* Axion document kinds (Task 1). A document type is a property of the
        document, not a view toggle. .kcad v4 stores it as `documentType`. */
     const DOCUMENT_TYPES = ['part', 'assembly', 'drawing', 'drawing2d'];
     const DEFAULT_DOCUMENT_TYPE = 'drawing2d';
@@ -36,8 +36,9 @@
         return 'drawing2d';
     }
     function validate(data, definition = false) {
+        // TODO: remove after migration — legacy .kcad format identifier is kept on purpose.
         if (!data || typeof data !== 'object' || data.format !== 'kestrel-cad' || ![1, 2, 3, 4].includes(data.version))
-            throw Error('This is not a supported Kestrel CAD project (version 1, 2, 3 or 4).');
+            throw Error('This is not a supported Axion project (version 1, 2, 3 or 4).');
         if (data.part != null) {
             const part = data.part;
             if (!part || typeof part !== 'object' || part.version !== 1 || !Array.isArray(part.features)

@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('assert/strict'),fs=require('fs');
 for(const m of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts','unicode-bidi','mtext','source-document','productivity'])require('../web/src/'+m+'.js');
-const K=Kestrel,T=K.MText,{M,V}=K.Math,results=[];
+const K=Axion,T=K.MText,{M,V}=K.Math,results=[];
 const test=(name,fn)=>{try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(e){results.push({name,status:'failed',error:e.stack});console.log('FAIL',name,e.stack);}};
 const near=(a,b)=>assert(Math.abs(a-b)<1e-6*Math.max(1,Math.abs(b)),`${a} != ${b}`);
 const entity=(text='Test',extra={})=>({type:'MTEXT',position:[0,0,0],height:5,width:100,text,...extra});

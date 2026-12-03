@@ -1,7 +1,7 @@
-/* Kestrel CAD productivity ribbon and command integration. */
+/* Axion productivity ribbon and command integration. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, D = K.Productivity, U = K.UI;
+    const K = root.Axion, D = K.Productivity, U = K.UI;
     if (!D || !U) throw Error('Productivity modules must load after the CAD model and UI registry.');
     const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
     const field = (name, label, value = '', type = 'text') => `<div class="form-field"><label>${escape(label)}</label><input name="${name}" type="${type}" value="${escape(value)}"${type === 'number' ? ' step="any"' : ''}></div>`;

@@ -1,8 +1,8 @@
-/* Kestrel CAD — editable parametric part feature list and local rebuild client.
+/* Axion — editable parametric part feature list and local rebuild client.
    All geometry is rebuilt by tools/part_worker.py; this file only edits JSON. */
 (function(root){
 'use strict';
-const K=root.Kestrel||(root.Kestrel={});
+const K=root.Axion||(root.Axion={});
 const MAX_FEATURES=256, MAX_PARAMETERS=128;
 const TYPES=new Set(['box','extrude','cut','revolve','fillet','chamfer','shell','sketch','workplane','workaxis','hole','pattern','mirror','sweep','loft']);
 const METADATA=new Set(['id','type','name','operation','fingerprint','body','target','sections']);
@@ -135,7 +135,7 @@ class PartDocument{
       const body=JSON.stringify({part:this.serialize(),tolerance:options.tolerance==null?0.1:options.tolerance});
       const send=options.fetch||root.fetch;
       if(typeof send!=='function')return Promise.reject(Error('Local rebuild server is not available.'));
-      return send('/api/part/rebuild',{method:'POST',headers:{'Content-Type':'application/json','X-Kestrel-Client':'1'},body}).then(response=>{
+      return send('/api/part/rebuild',{method:'POST',headers:{'Content-Type':'application/json','X-Axion-Client':'1'},body}).then(response=>{
         if(!response.ok)throw Error('Local part rebuild failed ('+response.status+').');
         return response.json();
       }).then(data=>{

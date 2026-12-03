@@ -2,7 +2,7 @@
  * Run tests/webgpu.html from the supplied localhost server. */
 'use strict';
 (() => {
-  const K = window.Kestrel, byId = id => document.getElementById(id);
+  const K = window.Axion, byId = id => document.getElementById(id);
   const checks = [], camera = new K.Camera();
   let renderer, report;
   const assert = (condition, message) => { if (!condition) throw Error(message); };
@@ -14,7 +14,7 @@
   const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
   const finish = status => {
     report = {
-      suite: 'Real Kestrel WebGPU pipelines and texture readback',
+      suite: 'Real Axion WebGPU pipelines and texture readback',
       status, date: new Date().toISOString(), userAgent: navigator.userAgent,
       secureContext: isSecureContext, backend: renderer?.backend || 'Not initialized',
       adapter: renderer?.adapterInfo || null,
@@ -24,7 +24,7 @@
       tests: checks, validationErrors: renderer?.gpuErrors || [],
       note: 'Functional checks only. These are not GPU timing or throughput benchmarks.'
     };
-    window.kestrelGPUReport = report;
+    window.axionGPUReport = report;
     byId('report').textContent = JSON.stringify(report, null, 2);
     byId('status').textContent = `${status}: ${report.passed} passed, ${report.failed} failed.`;
     byId('download').disabled = false;
@@ -177,7 +177,7 @@
   });
   byId('download').onclick = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
-    const a = document.createElement('a'); a.href = url; a.download = 'kestrel-webgpu-results.json'; a.click();
+    const a = document.createElement('a'); a.href = url; a.download = 'axion-webgpu-results.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
 })();

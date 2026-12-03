@@ -8,7 +8,7 @@ import ezdxf
 body=kernel.execute({'op':'box','params':{'width':20,'depth':30,'height':10}})
 modules=['math','geometry','model','exchange','production','kernel','constraints','spatial-constraints','dynamic-blocks','fonts','unicode-bidi','mtext','source-document','productivity','fields']
 code=r'''
-const fs=require('fs');for(const m of MODULES)require('./web/src/'+m+'.js');const K=Kestrel,F=K.Fields,d=new K.Drawing();
+const fs=require('fs');for(const m of MODULES)require('./web/src/'+m+'.js');const K=Axion,F=K.Fields,d=new K.Drawing();
 d.transaction('Actual native quantity fixture',()=>{d.units='mm';d.add({...K.Kernel.body(JSON.parse(fs.readFileSync(0,'utf8'))),id:'body'});d.add('TEXT',{id:'volume',position:[0,0,0],height:4,text:''});d.add('MTEXT',{id:'area',position:[0,20,0],height:4,width:100,text:''});});
 F.setBinding(d,'volume',{version:1,target:'text',template:'Volume {{Value}} cm3',precision:4,sources:[{name:'Value',kind:'object',entity:'body',property:'volume',units:'cm'}]});
 F.setBinding(d,'area',{version:1,target:'text',template:'{\\LArea {{Value}} cm2\\l}',precision:3,sources:[{name:'Value',kind:'object',entity:'body',property:'surfaceArea',units:'cm'}]});

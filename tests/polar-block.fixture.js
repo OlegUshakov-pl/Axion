@@ -1,7 +1,7 @@
 /* Original synthetic geometry shared by numerical, browser and interchange checks. */
 (function(root) {
     root.makePolarBlockFixture=function(options={}) {
-        const K=root.Kestrel,doc=new K.Drawing('Polar blocks and table matching');doc.currentLayer='0';
+        const K=root.Axion,doc=new K.Drawing('Polar blocks and table matching');doc.currentLayer='0';
         const block={id:'polarBlock',name:'Radial fitting',entities:[
             {id:'radial',type:'LINE',points:[[10,0,0],[12,0,0]],layer:'0',color:'byblock'},
             {id:'hole',type:'CIRCLE',center:[10,0,0],radius:1,layer:'0',color:'bylayer'}

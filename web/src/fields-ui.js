@@ -1,6 +1,6 @@
-/* Kestrel CAD — annotation field authoring and linked schedules. */
+/* Axion — annotation field authoring and linked schedules. */
 (function(root){
-'use strict';const K=root.Kestrel,U=K.UI,F=K.Fields,P=K.Production,esc=U.escape;
+'use strict';const K=root.Axion,U=K.UI,F=K.Fields,P=K.Production,esc=U.escape;
 const commands=[['field','Insert or edit field','FIELD','text'],['field-update','Update annotation fields','UPDATEFIELD','refresh'],['field-freeze','Convert fields to text','FIELDREMOVE','text'],['field-report','Field diagnostics','FIELDINFO','info'],['drawing-properties','Drawing properties','DWGPROPS','drawing'],['field-table','Linked data table','FIELDTABLE','grid']];
 for(const[id,label,alias,icon]of commands)U.commands.push({id,label,alias,icon,description:label+' — native associative annotations'});
 U.groups.Text.push({name:'Associative annotations',large:['field','drawing-properties'],columns:[['field-update','field-freeze','field-report']]});

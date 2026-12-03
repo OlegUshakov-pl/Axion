@@ -1,10 +1,10 @@
-/* Unicode 17 UAX #9: pinned, deterministic corpus. Full corpus via KESTREL_BIDI_FIXTURES. */
+/* Unicode 17 UAX #9: pinned, deterministic corpus. Full corpus via AXION_BIDI_FIXTURES. */
 'use strict';
 const fs=require('fs'),path=require('path'),zlib=require('zlib');
-globalThis.Kestrel={};require('../web/src/unicode-bidi');const U=Kestrel.Unicode;
+globalThis.Axion={};require('../web/src/unicode-bidi');const U=Axion.Unicode;
 let samples=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/unicode-bidi-sample.json'))).cases;
-if(process.env.KESTREL_BIDI_FIXTURES){
- const root=process.env.KESTREL_BIDI_FIXTURES; samples=[];
+if(process.env.AXION_BIDI_FIXTURES){
+ const root=process.env.AXION_BIDI_FIXTURES; samples=[];
  for(const line of zlib.gunzipSync(fs.readFileSync(path.join(root,'BidiCharacterTest.txt.gz'))).toString().split('\n')){
   if(!line||line.startsWith('#'))continue;const f=line.split(';');if(f.length<5)continue;
   samples.push({kind:'characters',input:f[0].trim(),direction:Number(f[1]),para:Number(f[2]),levels:f[3].split(/\s+/).filter(Boolean),order:f[4].split(/\s+/).filter(Boolean).map(Number)});

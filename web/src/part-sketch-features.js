@@ -1,9 +1,9 @@
-/* Kestrel CAD — TASK-3 Phase 4 profiles + sketch→feature link.
+/* Axion — TASK-3 Phase 4 profiles + sketch→feature link.
    Additive; reuses PartDocument + partRebuild + K.Constraints. Does NOT change
    Drawing. Construction + reference-only are ignored for profiles. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel || (root.Kestrel = {});
+    const K = root.Axion || (root.Axion = {});
     const clone = v => v == null ? v : JSON.parse(JSON.stringify(v));
 
     /* ---- profile detection (browser, no kernel) ---------------------- */

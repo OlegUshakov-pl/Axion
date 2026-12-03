@@ -2,7 +2,7 @@
 
 ## Data model
 
-KestrelCAD keeps a single parametric part history inside the `.kcad` document;
+Axion keeps a single parametric part history inside the `.kcad` document;
 it does not create a second history for this feature. A `PartDocument`
 (`src/part-document.js`) serializes `part.version`, `name`, `parameters`,
 `sketches`, `features`, and `rollbackIndex`. Rebuilt display `MESH` bodies and

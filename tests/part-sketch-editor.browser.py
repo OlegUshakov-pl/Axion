@@ -22,12 +22,12 @@ try:
         def test(name,fn):
             before=len(errors)
             try:fn();assert len(errors)==before,errors[before:];results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
-            except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('kestrel.closeDialog();kestrel.cancel(false)')
-        def action(x):page.evaluate('(id)=>kestrel.run(id)',x)
+            except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('axion.closeDialog();axion.cancel(false)')
+        def action(x):page.evaluate('(id)=>axion.run(id)',x)
 
         def create_and_edit():
             action('part-new');page.wait_for_timeout(300)
-            page.evaluate("kestrel.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="PART"]').click()
+            page.evaluate("axion.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="PART"]').click()
             page.locator('#ribbon [data-action="part-sketch"]').click()
             page.wait_for_timeout(200)
             assert page.locator('#modal').evaluate('(e)=>e.open')
@@ -42,21 +42,21 @@ try:
             page.locator('[data-sketch-solve]').click()
             page.locator('#modal-submit').click()
             page.wait_for_timeout(1200)
-            assert page.evaluate('kestrel.part.sketches.length')==1
-            assert page.evaluate('kestrel.part.sketches[0].entities.length')==2
-            assert page.evaluate('kestrel.part.parameters.some(p=>p.name==="d1")')
+            assert page.evaluate('axion.part.sketches.length')==1
+            assert page.evaluate('axion.part.sketches[0].entities.length')==2
+            assert page.evaluate('axion.part.parameters.some(p=>p.name==="d1")')
         test('sketch editor adds geometry, dimensions and solves it',create_and_edit)
 
         def extrude_edited_sketch():
-            page.evaluate("kestrel.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="PART"]').click()
+            page.evaluate("axion.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="PART"]').click()
             page.locator('#ribbon [data-action="part-extrude"]').click()
             page.locator('#command-panel [name="cp-live"]').uncheck()
             page.locator('#modal [name="sketch"]').select_option('sk1')
             page.locator('#modal [name="distance"]').fill('10')
             page.locator('#modal-submit').click()
             page.wait_for_timeout(2500)
-            assert page.evaluate('kestrel.part.features.length')==1
-            volume=page.evaluate('kestrel.doc.entities.filter(e=>e.solid).map(e=>e.solid.volume)[0]')
+            assert page.evaluate('axion.part.features.length')==1
+            volume=page.evaluate('axion.doc.entities.filter(e=>e.solid).map(e=>e.solid.volume)[0]')
             assert abs(volume-(40*25-math.pi*25)*10)<1.0,(volume,40*25*10-250*math.pi)
         test('edited sketch extrudes directly into a native body',extrude_edited_sketch)
 finally:

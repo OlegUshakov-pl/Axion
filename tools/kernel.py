@@ -504,7 +504,7 @@ def execute(request):
         if fmt not in ('step', 'iges', 'brep'):
             raise ValueError('Import formats: STEP, IGES, OCCT BREP. Use the dedicated ACIS exchange commands for planar SAT/SAB geometry.')
         data = decode(p.get('data'))
-        with tempfile.TemporaryDirectory(prefix='kestrel-kernel-') as tmp:
+        with tempfile.TemporaryDirectory(prefix='axion-kernel-') as tmp:
             path = Path(tmp)/('input.'+fmt)
             path.write_bytes(data)
             if fmt == 'step':
@@ -533,7 +533,7 @@ def execute(request):
         fmt = p.get('format', 'step')
         if fmt not in ('step', 'iges', 'brep', 'stl'):
             raise ValueError('Export formats: STEP, IGES, OCCT BREP, STL.')
-        with tempfile.TemporaryDirectory(prefix='kestrel-kernel-') as tmp:
+        with tempfile.TemporaryDirectory(prefix='axion-kernel-') as tmp:
             path = Path(tmp)/('output.'+fmt)
             if fmt == 'brep':
                 shape.exportBrep(str(path))

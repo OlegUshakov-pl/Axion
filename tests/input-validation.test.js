@@ -3,7 +3,7 @@
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 for (const f of ['math', 'geometry', 'model']) require('../web/src/' + f + '.js');
-const K = globalThis.Kestrel, G = K.Geo, results = []; let failures = 0;
+const K = globalThis.Axion, G = K.Geo, results = []; let failures = 0;
 function test(name, fn) {
     try { fn(); results.push({ name, status: 'passed' }); console.log('PASS', name); }
     catch (error) { failures++; results.push({ name, status: 'failed', error: error.message }); console.error('FAIL', name, '\n ', error.stack); }

@@ -20,7 +20,7 @@ def main() -> None:
             raise RuntimeError('Refusing to replace a symbolic-link staging directory')
         shutil.rmtree(OUT)
     OUT.mkdir()
-    for name in ('Kestrel-CAD.html', 'README.md', 'VERIFICATION.md', 'LICENSE', '.nojekyll', 'build-info.json'):
+    for name in ('Axion.html', 'README.md', 'VERIFICATION.md', 'LICENSE', '.nojekyll', 'build-info.json'):
         shutil.copy2(ROOT / name, OUT / name)
     shutil.copy2(ROOT / 'web/index.html', OUT / 'index.html')
     for name in ('examples', 'previews', 'docs', 'third_party'):
@@ -33,16 +33,16 @@ def main() -> None:
     (OUT / 'tests/results').mkdir()
     for report in (ROOT / 'tests/results').glob('*results.json'):
         shutil.copy2(report, OUT / 'tests/results' / report.name)
-    package = OUT / 'Kestrel-CAD.zip'
+    package = OUT / 'Axion.zip'
     with zipfile.ZipFile(package, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in sorted(ROOT.rglob('*')):
             rel = path.relative_to(ROOT)
             if any(part in EXCLUDED for part in rel.parts) or path.suffix == '.pyc':
                 continue
             if path.is_file() and not path.is_symlink():
-                archive.write(path, Path('Kestrel-CAD') / rel)
+                archive.write(path, Path('Axion') / rel)
     info = {
-        'application': 'Kestrel CAD',
+        'application': 'Axion',
         'repository': os.environ.get('GITHUB_REPOSITORY', 'wieslawsoltes/KestrelCAD'),
         'commit': os.environ.get('GITHUB_SHA', 'local'),
         'source_fingerprint': verified['source_fingerprint'],

@@ -1,6 +1,6 @@
 # Part-sketch shortcuts (TASK-3 Phase 5)
 
-UI stays English. **Existing KestrelCAD shortcuts are not changed.** These are
+UI stays English. **Existing Axion shortcuts are not changed.** These are
 **additive** and only fire when not typing in an input and no modal/palette is
 open. Inventor-style keys where they do **not** collide.
 

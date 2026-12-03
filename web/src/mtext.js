@@ -1,10 +1,10 @@
-/* Kestrel CAD — rich, native MTEXT. Original MIT implementation.
+/* Axion — rich, native MTEXT. Original MIT implementation.
  * Logical content is authoritative. Composition caches are disposable; no HTML
  * or imported field expression is ever evaluated. See docs/MTEXT.md.
  */
 (function(root){
 'use strict';
-const K=root.Kestrel,F=K.Fonts,U=K.Unicode,G=K.Geo,{V,M}=K.Math;
+const K=root.Axion,F=K.Fonts,U=K.Unicode,G=K.Geo,{V,M}=K.Math;
 const LIMITS=Object.freeze({characters:50000,depth:32,items:20000,lines:4096,columns:32});
 const number=(v,label,min,max)=>{if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max)throw Error('Invalid MTEXT '+label+'.');return v;};
 const copy=v=>JSON.parse(JSON.stringify(v));

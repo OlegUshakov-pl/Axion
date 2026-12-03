@@ -10,15 +10,15 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':1600,'height':1000},accept_downloads=True)
     page.on('pageerror',lambda e:errors.append(str(e)));page.set_default_timeout(15000)
-    if os.environ.get('KESTREL_TEST_URL'):page.goto(os.environ['KESTREL_TEST_URL'],wait_until='domcontentloaded')
-    else:page.set_content((ROOT/'Kestrel-CAD.html').read_text(encoding='utf-8'),wait_until='domcontentloaded')
+    if os.environ.get('AXION_TEST_URL'):page.goto(os.environ['AXION_TEST_URL'],wait_until='domcontentloaded')
+    else:page.set_content((ROOT/'Axion.html').read_text(encoding='utf-8'),wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready==="true"')
     def test(name,fn):
         before=len(errors)
         try:fn();assert len(errors)==before,errors[before:];results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
-        except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('kestrel.closeDialog()')
-    def action(id):page.evaluate('(id)=>kestrel.run(id)',id)
-    def select(i=0):page.evaluate('(i)=>{kestrel.doc.selection=new Set([kestrel.doc.entities[i].id]);kestrel.selectionChanged();}',i)
+        except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('axion.closeDialog()')
+    def action(id):page.evaluate('(id)=>axion.run(id)',id)
+    def select(i=0):page.evaluate('(i)=>{axion.doc.selection=new Set([axion.doc.entities[i].id]);axion.selectionChanged();}',i)
     def submit(fields={}):
         for key,value in fields.items():
             el=page.locator('#modal [name="'+key+'"]')
@@ -29,10 +29,10 @@ with sync_playwright() as p:
         assert not page.locator('#modal-error').is_visible(),page.locator('#modal-error').inner_text()
     def value(expr):return page.evaluate(expr)
     def expanded(expr=''):
-        return value('(()=>{const e=Kestrel.Production.expand(kestrel.doc,kestrel.doc.entities[0]);return '+expr+'})()')
+        return value('(()=>{const e=Axion.Production.expand(axion.doc,axion.doc.entities[0]);return '+expr+'})()')
     def demo():
         page.locator('[data-ribbon="DRAFTING"]').click();page.locator('#ribbon [data-action="dynamic-demo"]').click()
-        assert value('kestrel.doc.entities.length')==2
+        assert value('axion.doc.entities.length')==2
         select();assert page.locator('#dynamic-block-inspector').is_visible()
         assert expanded('e[0].points[1][0]')==100
     test('Blocks ribbon opens two genuinely configurable plate instances',demo)
@@ -46,7 +46,7 @@ with sync_playwright() as p:
     def undo():
         action('undo');assert expanded('e[0].points[1][0]')==100
         action('redo');assert expanded('e[0].points[1][0]')==160
-        assert value('kestrel.doc.entities[1].parameters.Width')==160
+        assert value('axion.doc.entities[1].parameters.Width')==160
     test('dynamic parameter changes are undoable and other instances stay independent',undo)
     def inspector():
         select();el=page.locator('#dynamic-block-inspector [name="db_Width"]');el.fill('200');el.dispatch_event('change')
@@ -65,28 +65,28 @@ with sync_playwright() as p:
         action('undo');assert expanded('e[0].points[1][0]')==-200
     test('reset preserves insert position and is reversible',reset)
     def invalid():
-        select();action('dynamic-properties');before=value('kestrel.doc.snapshot()')
+        select();action('dynamic-properties');before=value('axion.doc.snapshot()')
         page.locator('#modal [name="db_Width"]').fill('105');page.locator('#modal-submit').click()
-        assert page.locator('#modal-error').is_visible();assert value('kestrel.doc.snapshot()')==before
+        assert page.locator('#modal-error').is_visible();assert value('axion.doc.snapshot()')==before
         page.locator('#modal [name="db_Width"]').fill('210');page.locator('#modal-submit').click()
         assert not page.locator('#modal-error').is_visible();assert expanded('e[0].points[1][0]')==-210
     test('invalid increments roll back and the same dialog accepts corrected values',invalid)
     def clipboard():
-        select();page.evaluate('kestrel.copyClipboard()');action('new');action('paste');page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter')
-        assert value('!!kestrel.doc.production.blocks[0].dynamic')
-        assert value('kestrel.doc.entities[0].parameters.Width')==210
+        select();page.evaluate('axion.copyClipboard()');action('new');action('paste');page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter')
+        assert value('!!axion.doc.production.blocks[0].dynamic')
+        assert value('axion.doc.entities[0].parameters.Width')==210
         select();action('dynamic-properties');submit({'db_Width':220});assert abs(expanded('e[0].points[1][0]-e[0].points[0][0]')+220)<1e-6
     test('normal clipboard transfers editable definitions and instance parameters',clipboard)
     def native():
         with page.expect_download() as dl:action('save')
         data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['production']['blocks'][0]['dynamic']['version']==1
         assert data['entities'][0]['parameters']['Width']==220
-        assert value('Kestrel.Drawing.from(kestrel.doc.serialize()).entities[0].parameters.Width')==220
+        assert value('Axion.Drawing.from(axion.doc.serialize()).entities[0].parameters.Width')==220
     test('native download preserves parameters, actions, lookups and geometry',native)
     def worker():
-        data=page.evaluate("async()=>{const text=await kestrel.io('write-dxf',kestrel.doc.serialize());return (await kestrel.io('parse-dxf',text,'dynamic')).data;}")
+        data=page.evaluate("async()=>{const text=await axion.io('write-dxf',axion.doc.serialize());return (await axion.io('parse-dxf',text,'dynamic')).data;}")
         assert data['entities'][0]['type']=='INSERT';assert not any(b.get('dynamic') for b in data['production']['blocks'])
-        width=page.evaluate('(data)=>{const d=Kestrel.Drawing.from(data);const p=Kestrel.Production.expand(d,d.entities[0])[0].points;return p[1][0]-p[0][0]}',data)
+        width=page.evaluate('(data)=>{const d=Axion.Drawing.from(data);const p=Axion.Production.expand(d,d.entities[0])[0].points;return p[1][0]-p[0][0]}',data)
         assert width==-220
     test('real worker DXF exchange carries evaluated variant rather than default geometry',worker)
     def action_form():
@@ -99,13 +99,13 @@ with sync_playwright() as p:
         select();action('dynamic-definition');definition=json.loads(page.locator('[name="definition"]').input_value())
         definition['parameters'][0]['max']=500
         submit({'definition':json.dumps(definition)})
-        assert value('kestrel.doc.production.blocks[0].dynamic.parameters[0].max')==500
+        assert value('axion.doc.production.blocks[0].dynamic.parameters[0].max')==500
     test('definition editor persists schema edits',definition)
     def explode():
-        select();before=expanded('e[0].points');action('explode');assert value('kestrel.doc.entities[0].points')==before
-        action('undo');assert value('kestrel.doc.entities[0].type')=='INSERT'
+        select();before=expanded('e[0].points');action('explode');assert value('axion.doc.entities[0].points')==before
+        action('undo');assert value('axion.doc.entities[0].type')=='INSERT'
     test('explode and undo preserve the evaluated instance shape',explode)
-    action('dynamic-demo');select(1);page.evaluate('kestrel.fit(false)');page.screenshot(path=str(OUT/'dynamic-blocks.png'));browser.close()
+    action('dynamic-demo');select(1);page.evaluate('axion.fit(false)');page.screenshot(path=str(OUT/'dynamic-blocks.png'));browser.close()
 failed=sum(r['status']=='failed' for r in results)
 (OUT/'dynamic-blocks-browser-results.json').write_text(json.dumps({'passed':len(results)-failed,'failed':failed,'javascript_errors':errors,'tests':results},indent=2)+'\n')
 print('RESULT',len(results)-failed,'passed;',failed,'failed; JS errors:',errors);raise SystemExit(bool(failed or errors))

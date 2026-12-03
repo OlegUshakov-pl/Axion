@@ -8,7 +8,7 @@ OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[]
 NODE=r"""
 for(const f of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts','source-document'])require('./web/src/'+f+'.js');
-const K=globalThis.Kestrel,S=K.SourceDocument,input=JSON.parse(require('fs').readFileSync(0,'utf8'));
+const K=globalThis.Axion,S=K.SourceDocument,input=JSON.parse(require('fs').readFileSync(0,'utf8'));
 const raw=Buffer.from(input.bytes,'base64'),doc=K.Drawing.from(K.Exchange.parseDXF(raw,'Independent').data);
 if(input.edit)doc.transaction('Translate',()=>doc.transform(doc.entities.map(e=>e.id),K.Math.M.translation(7,11,13)));
 if(input.add)doc.transaction('Add',()=>doc.add('CIRCLE',{center:[50,60,0],radius:8,layer:doc.layers.find(l=>l.name==='0').id}));
@@ -32,9 +32,9 @@ def sample(version='R2010'):
         m.add_open_spline([(0,0,0),(5,10,0),(10,5,0),(15,0,0)],degree=3)
     m.add_text('Independent text ±',dxfattribs={'insert':(12,34,0),'height':3,'width':1.2,'oblique':12})
     if version!='R12':
-        xr=d.rootdict.add_xrecord('KESTREL_UNINTERPRETED')
+        xr=d.rootdict.add_xrecord('AXION_UNINTERPRETED')
         xr.reset([(1,'Application payload not interpreted by editor'),(160,9007199254740993),(310,b'\0\xde\xad\xbe\xef\0')])
-        d.appids.new('KESTREL_TEST');m.query('LINE')[0].set_xdata('KESTREL_TEST',[(1000,'Keep this literal extension'),(1071,123456789)])
+        d.appids.new('AXION_TEST');m.query('LINE')[0].set_xdata('AXION_TEST',[(1000,'Keep this literal extension'),(1071,123456789)])
     return d
 
 def encoded(d,binary=False):
@@ -61,8 +61,8 @@ def changed(binary):
             assert list(b.get_points('xyb'))==[(p[0]+7,p[1]+11,p[2]) for p in a.get_points('xyb')];assert b.dxf.elevation==13
         elif typ=='SPLINE':assert all(abs(float(b.control_points[i][j])-float(a.control_points[i][j])-(7,11,13)[j])<1e-7 for i in range(len(a.control_points)) for j in range(3))
         elif typ=='TEXT':assert b.dxf.insert.isclose(a.dxf.insert+(7,11,13));assert b.dxf.text==a.dxf.text;assert abs(b.dxf.width-a.dxf.width)<1e-7;assert abs(b.dxf.oblique-a.dxf.oblique)<1e-7
-    assert list(new.rootdict['KESTREL_UNINTERPRETED'].tags)==list(d.rootdict['KESTREL_UNINTERPRETED'].tags)
-    assert list(new.modelspace().query('LINE')[0].get_xdata('KESTREL_TEST'))==list(d.modelspace().query('LINE')[0].get_xdata('KESTREL_TEST'))
+    assert list(new.rootdict['AXION_UNINTERPRETED'].tags)==list(d.rootdict['AXION_UNINTERPRETED'].tags)
+    assert list(new.modelspace().query('LINE')[0].get_xdata('AXION_TEST'))==list(d.modelspace().query('LINE')[0].get_xdata('AXION_TEST'))
     (OUT/('independent-edited-binary.dxf' if binary else 'independent-edited-ascii.dxf')).write_bytes(out)
 for binary in (False,True):test(('binary' if binary else 'ASCII')+' independent curve edits audit without repairs and retain XRECORD/XDATA',lambda b=binary:changed(b))
 

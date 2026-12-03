@@ -20,7 +20,7 @@ try:
         page=b.new_page(viewport={'width':1600,'height':1000},accept_downloads=True);page.set_default_timeout(65000)
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(url,wait_until='domcontentloaded');page.wait_for_function('document.documentElement.dataset.ready==="true"')
-        def action(id):page.evaluate('(id)=>kestrel.run(id)',id)
+        def action(id):page.evaluate('(id)=>axion.run(id)',id)
         def submit(values=None):
             for key,value in (values or {}).items():
                 el=page.locator('#modal [name="'+key+'"]')
@@ -33,16 +33,16 @@ try:
         def test(name,fn):
             before=len(errors)
             try:fn();assert len(errors)==before,errors[before:];results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
-            except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('kestrel.closeDialog();kestrel.cancel(false)')
+            except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('axion.closeDialog();axion.cancel(false)')
         action('new')
         def importing():
             page.locator('[data-ribbon="UTILITIES"]').click();page.locator('#ribbon [data-action="acis-import"]').click();upload(sat,'bodies.sat');submit({'acknowledge':True})
-            assert page.evaluate('kestrel.doc.entities.length')==2
-            assert page.evaluate('kestrel.doc.entities.every(e=>e.solid.provider==="OCCT" && e.solid.solidCount===1 && Math.abs(e.solid.volume-6000)<1e-6)')
-            action('undo');assert page.evaluate('kestrel.doc.entities.length')==0;action('redo');assert page.evaluate('kestrel.doc.entities.length')==2
+            assert page.evaluate('axion.doc.entities.length')==2
+            assert page.evaluate('axion.doc.entities.every(e=>e.solid.provider==="OCCT" && e.solid.solidCount===1 && Math.abs(e.solid.volume-6000)<1e-6)')
+            action('undo');assert page.evaluate('axion.doc.entities.length')==0;action('redo');assert page.evaluate('axion.doc.entities.length')==2
         test('Exchange ribbon imports every SAT root as native B-rep with atomic undo',importing)
         def export_sat():
-            page.evaluate('kestrel.doc.selection=new Set(kestrel.doc.entities.map(e=>e.id));kestrel.selectionChanged()');action('acis-export')
+            page.evaluate('axion.doc.selection=new Set(axion.doc.entities.map(e=>e.id));axion.selectionChanged()');action('acis-export')
             with page.expect_download() as dl:submit({'format':'sat','acknowledge':True})
             out,_=A.import_geometry(Path(dl.value.path()).read_bytes(),'sat');assert len(out)==2 and abs(out[0].Volume()-6000)<1e-6
         test('ACISOUT dialog downloads a real multi-body SAT file',export_sat)
@@ -58,15 +58,15 @@ try:
             assert len(doc.modelspace())==2 and all(e.dxftype()=='3DSOLID' and e.sab for e in doc.modelspace())
         test('SOLIDDXF download passes independent payload and zero-repair audit',native_dxf)
         def import_sab():
-            action('acis-import');upload(sab,'body.sab');submit({'acknowledge':True});assert page.evaluate('kestrel.doc.entities.length')==3;action('undo')
+            action('acis-import');upload(sab,'body.sab');submit({'acknowledge':True});assert page.evaluate('axion.doc.entities.length')==3;action('undo')
         test('SAB upload uses the actual binary decoder and retains undo',import_sab)
         def persistence():
             with page.expect_download() as dl:action('save')
             data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['entities'][0]['solid']['brep']
-            page.evaluate('(d)=>kestrel.addDocument(Kestrel.Drawing.from(d))',data);assert page.evaluate('kestrel.doc.entities.length')==2
+            page.evaluate('(d)=>axion.addDocument(Axion.Drawing.from(d))',data);assert page.evaluate('axion.doc.entities.length')==2
         test('Native save and reopening retain imported authoritative bodies',persistence)
         def malformed():
-            snap=page.evaluate('kestrel.doc.snapshot()');action('acis-import');upload(b'not acis','bad.sab');page.locator('[name="acknowledge"]').check();page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal-error").hidden');assert page.evaluate('kestrel.doc.snapshot()')==snap;page.evaluate('kestrel.closeDialog()')
+            snap=page.evaluate('axion.doc.snapshot()');action('acis-import');upload(b'not acis','bad.sab');page.locator('[name="acknowledge"]').check();page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal-error").hidden');assert page.evaluate('axion.doc.snapshot()')==snap;page.evaluate('axion.closeDialog()')
         test('Malformed input leaves the complete drawing unchanged',malformed)
         def curved():
             action('solid-cylinder');submit({'radius':4,'height':10})
@@ -74,9 +74,9 @@ try:
             # copied that view into Drawing.camera yet. Flush the pending view before
             # taking a full snapshot so a later legitimate autosave cannot masquerade
             # as a failed-export mutation. Geometry/history assertions stay exact.
-            page.evaluate('kestrel.autosave()')
-            snapshot=page.evaluate('kestrel.doc.snapshot()')
-            history=page.evaluate('JSON.stringify([kestrel.doc.undoStack,kestrel.doc.redoStack])')
+            page.evaluate('axion.autosave()')
+            snapshot=page.evaluate('axion.doc.snapshot()')
+            history=page.evaluate('JSON.stringify([axion.doc.undoStack,axion.doc.redoStack])')
             try:
                 action('acis-export');page.locator('[name="acknowledge"]').check()
                 page.locator('#modal-submit').click()
@@ -84,19 +84,19 @@ try:
                 assert 'curved' in page.locator('#modal-error').inner_text().lower()
                 # Exercise the debounced autosave even on a very fast kernel host.
                 page.wait_for_timeout(900)
-                after=page.evaluate('kestrel.doc.snapshot()')
+                after=page.evaluate('axion.doc.snapshot()')
                 before_data=json.loads(snapshot);after_data=json.loads(after)
                 assert after==snapshot, {key:[before_data.get(key),after_data.get(key)]
                     for key in set(before_data)|set(after_data) if before_data.get(key)!=after_data.get(key)}
-                assert page.evaluate('JSON.stringify([kestrel.doc.undoStack,kestrel.doc.redoStack])')==history
+                assert page.evaluate('JSON.stringify([axion.doc.undoStack,axion.doc.redoStack])')==history
             finally:
-                page.evaluate('kestrel.closeDialog()');action('undo')
+                page.evaluate('axion.closeDialog()');action('undo')
         test('Curved-body export rejects instead of silently tessellating',curved)
         def stale():
-            action('acis-import');upload(sat,'bodies.sat');page.evaluate('kestrel.doc.transaction("Other edit",()=>kestrel.doc.add("POINT",{position:[99,99,99]}))');page.locator('[name="acknowledge"]').check();page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal-error").hidden');assert 'changed' in page.locator('#modal-error').inner_text().lower();assert page.evaluate('kestrel.doc.entities.length')==3;page.evaluate('kestrel.closeDialog()');action('undo')
+            action('acis-import');upload(sat,'bodies.sat');page.evaluate('axion.doc.transaction("Other edit",()=>axion.doc.add("POINT",{position:[99,99,99]}))');page.locator('[name="acknowledge"]').check();page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal-error").hidden');assert 'changed' in page.locator('#modal-error').inner_text().lower();assert page.evaluate('axion.doc.entities.length')==3;page.evaluate('axion.closeDialog()');action('undo')
         test('Stale ACIS dialog cannot overwrite a newer edit',stale)
         def units():
-            action('new');action('acis-import');upload(A.export_geometry([box],'sat',25.4),'inch.sat');submit({'acknowledge':True});assert abs(page.evaluate('kestrel.doc.entities[0].solid.volume')-6000*25.4**3)<.001
+            action('new');action('acis-import');upload(A.export_geometry([box],'sat',25.4),'inch.sat');submit({'acknowledge':True});assert abs(page.evaluate('axion.doc.entities[0].solid.volume')-6000*25.4**3)<.001
         test('Import uses declared physical units rather than viewport scale',units)
         page.screenshot(path=str(OUT/'acis-exchange.png'));b.close()
 finally:server.terminate();server.wait(timeout=5)

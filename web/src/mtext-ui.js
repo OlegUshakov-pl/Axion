@@ -1,6 +1,6 @@
 /* Native rich-text composition dialogs. No HTML from imported text is executed. */
 (function(root){
-'use strict';const K=root.Kestrel,U=K.UI,P=K.Production,T=K.MText,esc=U.escape;
+'use strict';const K=root.Axion,U=K.UI,P=K.Production,T=K.MText,esc=U.escape;
 const commands=[['mtext','Rich multiline text','MTEXT','text'],['mtext-edit','Edit rich text','MTEXTEDIT','text'],['mtext-explode','Explode rich text','MTEXTEXPLODE','explode'],['mtext-report','Composition report','MTEXTINFO','info'],['mtext-demo','Rich annotation example','MTEXTDEMO','drawing']];
 for(const[id,label,alias,icon]of commands)U.commands.push({id,label,alias,icon,description:label+' — paragraphs, formatting and bidirectional composition'});
 U.groups.Text.unshift({name:'Rich text',large:['mtext','mtext-edit'],columns:[['mtext-explode','mtext-report','mtext-demo']]});

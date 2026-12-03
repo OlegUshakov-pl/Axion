@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');
 for(const name of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks','fonts','source-document'])require('../web/src/'+name+'.js');
-const K=globalThis.Kestrel,X=K.Exchange,S=K.SourceDocument,tests=[];
+const K=globalThis.Axion,X=K.Exchange,S=K.SourceDocument,tests=[];
 function test(name,fn){try{fn();tests.push({name,status:'passed'});console.log('PASS',name);}catch(e){tests.push({name,status:'failed',error:e.stack});console.error('FAIL',name,e);}}
 const read=raw=>K.Drawing.from(X.parseDXF(raw).data),records=(raw,type)=>S.parseRaw(raw,typeof raw==='string').records.filter(r=>r.type===type);
 function make(entities){const d=new K.Drawing('Fidelity');d.currentLayer='0';for(const e of entities)d.add(e);d.reindex();return d;}

@@ -1,7 +1,7 @@
 /* Geometry-only native ACIS exchange. The codec executes solely in the local worker. */
 (function(root) {
     'use strict';
-    const K = root.Kestrel, U = K.UI, N = K.Kernel, P = K.Production, esc = U.escape;
+    const K = root.Axion, U = K.UI, N = K.Kernel, P = K.Production, esc = U.escape;
     const commands = [
         ['acis-import', 'Import SAT / SAB bodies', 'ACISIN', 'import'],
         ['acis-export', 'Export SAT / SAB bodies', 'ACISOUT', 'export'],

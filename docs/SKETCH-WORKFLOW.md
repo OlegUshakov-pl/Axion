@@ -100,7 +100,7 @@ deleted.** `part-constraint-*` etc one `doc.transaction`.
 
 ## Persistence
 
-`.kcad` `kestrel-cad` **v3** written; **v1/v2/v3 load**. `part.version=1`. 
+`.kcad` `kestrel-cad` **v3** written; **v1/v2/v3 load**. `part.version=1`.
 **Optional additions** (all optional; old files load): `part.origin`, 
 `part.sketches[].construction`, `.reference`, `.stale`, `.driving`, `.smooth`,
 `projected`, `profileRef`, `origin`, `reversed`, `direction`, `distance2`,
@@ -108,7 +108,7 @@ deleted.** `part-constraint-*` etc one `doc.transaction`.
 
 ## Kernel optional (hard rule 4 + Phase 5.6)
 
-**No Drawing changes; no CDN; no new frameworks; `Kestrel-CAD.html` standalone
+**No Drawing changes; no CDN; no new frameworks; `Axion.html` standalone
 offline** (`python3 tools/build.py`). **Sketching + planes + constraints +
 dimensions work WITHOUT kernel.** **Creating solids needs OpenCascade
 (`python3 tools/serve.py`, `requirements-kernel.txt`, `cadquery==2.8.0`); else
@@ -133,11 +133,11 @@ existing native kernel; not offline.
 `PYTHONUTF8=1`; `.venv`; **before vs after TASK-3**: 1754/0/90 → **1794+/0**).
 `tests/part-sketch-{mode,draw,constrain,features}.test.js`,
 `tests/part-sketch*.test.py`, `tests/part-*`, `tests/constraints*`. 
-`python3 tools/build.py`; standalone double-click `Kestrel-CAD.html`.
+`python3 tools/build.py`; standalone double-click `Axion.html`.
 `inventcraft/` read-only; **`Adapted from Artis-98/inventcraft (MIT)`**;
 `THIRD-PARTY-NOTICES.md`. 
 
-## `Kestrel-CAD.html`
+## `Axion.html`
 
 `python3 tools/build.py`. Offline standalone; **no server**: planes+sketches+
 constraints+dimensions work; **creating solids shows `kernel unavailable`.**

@@ -4,7 +4,7 @@
 
 Source: https://github.com/Artis-98/inventcraft (MIT). The parametric part
 workflow in `tools/part_model.py` uses the following ideas and data shapes from
-InventCraft, adapted for KestrelCAD's stateless JSON worker protocol and
+InventCraft, adapted for Axion's stateless JSON worker protocol and
 CadQuery kernel:
 
 - geometric topology fingerprints with tolerant re-binding (`ShapeRef`),

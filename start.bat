@@ -1,5 +1,5 @@
 @echo off
-rem Start the Kestrel CAD local server and open it in the default browser.
+rem Start the Axion local server and open it in the default browser.
 rem Uses the project venv when present, otherwise the system Python.
 cd /d "%~dp0"
 set "PY=python"

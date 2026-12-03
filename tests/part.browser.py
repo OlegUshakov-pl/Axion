@@ -22,8 +22,8 @@ try:
         def test(name,fn):
             before=len(errors)
             try:fn();assert len(errors)==before,errors[before:];results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
-            except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('kestrel.closeDialog();kestrel.cancel(false)')
-        def action(x):page.evaluate('(id)=>kestrel.run(id)',x)
+            except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('axion.closeDialog();axion.cancel(false)')
+        def action(x):page.evaluate('(id)=>axion.run(id)',x)
         def submit(fields={}):
             for key,value in fields.items():
                 el=page.locator('#modal [name="'+key+'"]')
@@ -34,44 +34,44 @@ try:
             if page.locator('#modal-error').is_visible():raise AssertionError(page.locator('#modal-error').inner_text())
         def near(expr,x,tol=1e-3):
             value=page.evaluate(expr);assert abs(value-x)<=tol,(expr,value,x)
-        body_volume='kestrel.doc.entities.filter(e=>e.solid).map(e=>e.solid.volume)[0]'
+        body_volume='axion.doc.entities.filter(e=>e.solid).map(e=>e.solid.volume)[0]'
 
         def part_tab_and_new():
-            page.evaluate("kestrel.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="PART"]').click()
+            page.evaluate("axion.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="PART"]').click()
             assert page.locator('#ribbon [data-action="part-extrude"]').count()==1
             assert page.locator('#ribbon [data-action="part-hole"]').count()==1
             action('part-new');page.wait_for_timeout(300)
-            assert page.evaluate('!!kestrel.doc.part')
-            assert page.evaluate('kestrel.part.features.length')==0
+            assert page.evaluate('!!axion.doc.part')
+            assert page.evaluate('axion.part.features.length')==0
         test('PART ribbon starts a new parametric part',part_tab_and_new)
 
         def profiles():
             # Scripted fixture: the same closed profile a user draws with RECTANG and CIRCLE.
             page.evaluate('''()=>{
-              const doc=kestrel.doc;doc.entities=[];doc.byId=new Map();
+              const doc=axion.doc;doc.entities=[];doc.byId=new Map();
               doc.add({id:'sk-rect',type:'POLYLINE',points:[[0,0,0],[60,0,0],[60,40,0],[0,40,0]],closed:true,layer:doc.currentLayer});
               doc.add({id:'sk-circle',type:'CIRCLE',center:[30,20,0],radius:4,layer:doc.currentLayer});
-              doc.selection=new Set(['sk-rect','sk-circle']);kestrel.selectionChanged();
-              kestrel.part.parameters=[{name:'w',expression:60},{name:'h',expression:40},{name:'r',expression:4}];
-              kestrel.doc.part=kestrel.part.serialize();
+              doc.selection=new Set(['sk-rect','sk-circle']);axion.selectionChanged();
+              axion.part.parameters=[{name:'w',expression:60},{name:'h',expression:40},{name:'r',expression:4}];
+              axion.doc.part=axion.part.serialize();
             }''')
-            page.evaluate("kestrel.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="PART"]').click()
+            page.evaluate("axion.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="PART"]').click()
             page.locator('#ribbon [data-action="part-extrude"]').click()
             page.locator('#command-panel [name="cp-live"]').uncheck()
             submit({'distance':'10','operation':'new'})
-            assert page.evaluate('kestrel.part.features.length')==1
-            assert page.evaluate('kestrel.doc.entities.some(e=>e.solid)')
+            assert page.evaluate('axion.part.features.length')==1
+            assert page.evaluate('axion.doc.entities.some(e=>e.solid)')
             near(body_volume,60*40*10-math.pi*16*10,0.05)
         test('selected profiles become a sketch and extrude into a native body',profiles)
 
         def parameter_edit():
             page.evaluate('''()=>{
-              const part=kestrel.part,sketch=part.sketches[0];
+              const part=axion.part,sketch=part.sketches[0];
               for(const e of sketch.entities){
                 if(e.type==='POLYLINE')e.points=e.points.map(p=>[p[0]===60?'w':p[0],p[1]===40?'h':p[1],0]);
                 if(e.type==='CIRCLE'){e.center=['w/2','h/2',0];e.radius='r';}
               }
-              kestrel.doc.part=part.serialize();
+              axion.doc.part=part.serialize();
             }''')
             action('part-rebuild');page.wait_for_timeout(1000)
             near(body_volume,60*40*10-math.pi*16*10,0.05)
@@ -83,7 +83,7 @@ try:
             action('part-hole')
             page.locator('#command-panel [name="cp-live"]').uncheck()
             submit({'diameter':'8','depth':'10','type':'simple','headDiameter':'16','headDepth':'2'})
-            assert page.evaluate('kestrel.part.features.length')==2
+            assert page.evaluate('axion.part.features.length')==2
             near(body_volume,100*40*10-math.pi*16*10-math.pi*16*10,0.1)
         test('part hole panel adds a native cut feature',hole_feature)
 
@@ -98,15 +98,15 @@ try:
             page.locator('#timeline .timeline-item[data-feature="f2"]').dblclick()
             assert page.locator('#modal').evaluate('(e)=>e.open')
             assert 'Edit' in page.locator('#modal-title').inner_text()
-            page.evaluate('kestrel.closeDialog()')
+            page.evaluate('axion.closeDialog()')
         test('timeline and browser tree are driven by the part feature list',timeline_tree_and_edit)
 
         def undo_redo_features():
             action('part-undo');page.wait_for_timeout(600)
-            assert page.evaluate('kestrel.part.features.length')==1
+            assert page.evaluate('axion.part.features.length')==1
             near(body_volume,100*40*10-math.pi*16*10,0.1)
             action('part-redo');page.wait_for_timeout(600)
-            assert page.evaluate('kestrel.part.features.length')==2
+            assert page.evaluate('axion.part.features.length')==2
             near(body_volume,100*40*10-math.pi*16*10-math.pi*16*10,0.1)
         test('part undo and redo cover feature-list edits',undo_redo_features)
         def rename_feature():
@@ -115,10 +115,10 @@ try:
             assert page.locator('#timeline [data-part-feature-action="rename"][data-feature="f1"]').count()==1
             page.locator('#timeline [data-part-feature-action="rename"][data-feature="f1"]').click()
             submit({'name':'Base extrude'})
-            assert page.evaluate('kestrel.part.feature("f1").name')=='Base extrude'
+            assert page.evaluate('axion.part.feature("f1").name')=='Base extrude'
             names=page.locator('#timeline .timeline-item[data-feature="f1"] span').all_inner_texts()
             assert 'Base extrude' in names,names
-            assert page.evaluate('kestrel.part.features.length')==2
+            assert page.evaluate('axion.part.features.length')==2
             near(body_volume,100*40*10-math.pi*16*10-math.pi*16*10,0.1)
         test('feature tree clicks select and rename without a geometry change',rename_feature)
 finally:

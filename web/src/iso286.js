@@ -3,7 +3,7 @@
    Exposes K.ISO286; no runtime dependencies. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel = root.Kestrel || {};
+    const K = root.Axion = root.Axion || {};
     // 扩展的IT等级（IT01-IT18）
     const itGrades = Array.from({ length: 18 }, (_, i) => "IT" + (i + 1));
 

@@ -1,7 +1,7 @@
-/* Kestrel CAD — declarative, per-instance dynamic blocks. No eval or remote code. */
+/* Axion — declarative, per-instance dynamic blocks. No eval or remote code. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, P = K.Production, G = K.Geo, {V, M} = K.Math;
+    const K = root.Axion, P = K.Production, G = K.Geo, {V, M} = K.Math;
     const clone = K.clone, LIMIT = 20000;
     const PARAM_TYPES = ['number', 'length', 'angle', 'integer', 'boolean', 'enum'];
     const ACTION_TYPES = ['move', 'stretch', 'rotate', 'scale', 'flip', 'array', 'polar-array', 'polar-stretch', 'visibility'];
@@ -365,6 +365,7 @@
             if(e.type!=='INSERT')return clone(e);const b=original.get(e.block);
             if(!b?.dynamic)return clone(e);if(depth>=16)throw Error('Dynamic export nesting limit.');
             const children=evaluate(b,e.parameters||{},doc,e).map(c=>bake(c,depth+1));let label;
+            // TODO: remove after migration — legacy label is part of saved dynamic-block data.
             do{label='KESTREL_EVAL_'+(++serial);}while(names.has(label.toLowerCase()));names.add(label.toLowerCase());
             const id=K.uid('eval');variants.push({id,name:label,entities:children,attributes:[]});
             const out={...clone(e),block:id,attributes:{}};delete out.parameters;return out;

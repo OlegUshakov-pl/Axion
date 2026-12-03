@@ -1,7 +1,7 @@
 /* Authoritative OCCT B-rep bodies with retained display meshes. No remote service. */
 (function(root){
     'use strict';
-    const K=root.Kestrel, G=K.Geo, {M,V}=K.Math;
+    const K=root.Axion, G=K.Geo, {M,V}=K.Math;
     const MAX_NATIVE=24*1024*1024;
     function hashMesh(e){
         // Integrity guard for accidental mesh-only edits, not a cryptographic signature.
@@ -62,7 +62,7 @@
     async function request(op,inputs=[],params={},tolerance=.1){
         /* TASK-3 Phase 5 + hard rule 4: kernel optional; clear message offline. */
         if(typeof location==='undefined'||!['127.0.0.1','localhost'].includes(location.hostname))throw Error('kernel unavailable: creating solids needs the native OpenCascade kernel; run python3 tools/serve.py (install requirements-kernel.txt). Sketching, planes and constraints work offline; saved bodies remain viewable.');
-        const response=await fetch('/api/kernel',{method:'POST',headers:{'Content-Type':'application/json','X-Kestrel-Client':'1'},body:JSON.stringify({op,inputs,params,tolerance}),signal:AbortSignal.timeout(65000)});
+        const response=await fetch('/api/kernel',{method:'POST',headers:{'Content-Type':'application/json','X-Axion-Client':'1'},body:JSON.stringify({op,inputs,params,tolerance}),signal:AbortSignal.timeout(65000)});
         let data;try{data=await response.json();}catch{throw Error('Local B-rep bridge not found. Use tools/serve.py, not a generic static server.');}
         if(!response.ok||data.error)throw Error(data.error||'Native operation failed (HTTP '+response.status+').');
         if(!data.result)throw Error('Invalid native bridge response.');return data.result;

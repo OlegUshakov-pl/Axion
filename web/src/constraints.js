@@ -1,7 +1,7 @@
-/* Kestrel CAD — bounded planar nonlinear constraint solving; no eval or remote service. */
+/* Axion — bounded planar nonlinear constraint solving; no eval or remote service. */
 (function(root){
 'use strict';
-const K=root.Kestrel,P=K.Production,{V,M}=K.Math;
+const K=root.Axion,P=K.Production,{V,M}=K.Math;
 const FN=Object.freeze({abs:Math.abs,sqrt:Math.sqrt,sin:Math.sin,cos:Math.cos,tan:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,atan2:Math.atan2,min:Math.min,max:Math.max,pow:Math.pow,round:Math.round,floor:Math.floor,ceil:Math.ceil,hypot:Math.hypot});
 const CONSTANTS=Object.freeze({pi:Math.PI,e:Math.E,deg:Math.PI/180});
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);

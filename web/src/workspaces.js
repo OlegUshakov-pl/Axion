@@ -1,8 +1,8 @@
-/* Kestrel CAD — workspace definitions. A workspace only filters ribbon tabs;
+/* Axion — workspace definitions. A workspace only filters ribbon tabs;
    command registration, dispatch and undo history are deliberately untouched. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel;
+    const K = root.Axion;
     const config = {
         MODEL: { label: 'Model', defaultTab: 'SOLID', tabs: ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'UTILITIES'] },
         DRAWING: { label: 'Drawing', defaultTab: 'DRAFTING', tabs: ['SKETCH', 'DRAFTING', 'UTILITIES', 'VIEWS'] },

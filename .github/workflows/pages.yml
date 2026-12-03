@@ -1,4 +1,4 @@
-name: Deploy Kestrel CAD to GitHub Pages
+name: Deploy Axion to GitHub Pages
 
 on:
   push:
@@ -63,7 +63,7 @@ jobs:
           site = os.environ['SITE_URL'].rstrip('/') + '/'
           sha = os.environ['GITHUB_SHA']
           def read(path):
-              request = urllib.request.Request(site + path + '?v=' + sha, headers={'User-Agent': 'KestrelCAD-deployment-check'})
+              request = urllib.request.Request(site + path + '?v=' + sha, headers={'User-Agent': 'Axion-deployment-check'})
               with urllib.request.urlopen(request, timeout=30) as response:
                   assert response.status == 200, (path, response.status)
                   return response.read()
@@ -85,18 +85,18 @@ jobs:
               if relative.startswith('web/'):
                   relative = relative[4:]
               assert hashlib.sha256(read(relative)).digest() == hashlib.sha256(path.read_bytes()).digest(), relative
-          package = read('Kestrel-CAD.zip')
+          package = read('Axion.zip')
           assert hashlib.sha256(package).hexdigest() == deployment['package_sha256']
           with zipfile.ZipFile(io.BytesIO(package)) as archive:
               assert archive.testzip() is None, 'Corrupt downloadable package'
-              assert 'Kestrel-CAD/src/renderer.js' in archive.namelist()
-              assert 'Kestrel-CAD/Kestrel-CAD.html' in archive.namelist()
-          assert b'Kestrel' in read('Kestrel-CAD.html')
+              assert 'Axion/src/renderer.js' in archive.namelist()
+              assert 'Axion/Axion.html' in archive.namelist()
+          assert b'Axion' in read('Axion.html')
           print(f'Verified live site: {site}')
           print(f'Published commit: {sha}')
           print(f'All {len(files)} checked assets match source; complete download checksum verified.')
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
-              summary.write(f'## Kestrel CAD is live\n\n[Open editor]({site})\n\nCommit: `{sha}`\n\nPublic assets and source download verified.\n')
+              summary.write(f'## Axion is live\n\n[Open editor]({site})\n\nCommit: `{sha}`\n\nPublic assets and source download verified.\n')
           PY
       - name: Install browser verification dependencies
         run: |
@@ -105,5 +105,5 @@ jobs:
           python3 -c "from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print('CHROMIUM_PATH=' + p.chromium.executable_path); p.stop()" >> "$GITHUB_ENV"
       - name: Exercise the live editor
         env:
-          KESTREL_TEST_URL: ${{ steps.deployment.outputs.page_url }}
+          AXION_TEST_URL: ${{ steps.deployment.outputs.page_url }}
         run: python3 tests/browser.test.py

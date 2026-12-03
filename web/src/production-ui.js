@@ -1,7 +1,7 @@
 /* Persistent drafting UI. Loaded before App is constructed; no runtime dependencies. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, P = K.Production, G = K.Geo, { V, M, EPS } = K.Math, U = K.UI, esc = U.escape;
+    const K = root.Axion, P = K.Production, G = K.Geo, { V, M, EPS } = K.Math, U = K.UI, esc = U.escape;
     const definitions = [
         ['block-create','Create block','BLOCK','group'], ['block-insert','Insert block','BINSERT','insert'], ['block-edit','Edit definition','BEDIT','drawing'], ['block-save','Save block edit','BCLOSE','save'], ['attributes','Block attributes','ATTEDIT','text'],
         ['dim-linear','Linear dimension','DIMLINEAR · DLI','dimension'], ['dim-radius','Radius dimension','DIMRADIUS','dimension'], ['dim-diameter','Diameter dimension','DIMDIAMETER','dimension'], ['dim-angular','Angular dimension','DIMANGULAR','dimension'], ['dim-ordinate','Ordinate dimension','DIMORDINATE','dimension'], ['dimstyles','Dimension styles','DIMSTYLE','dimension'],

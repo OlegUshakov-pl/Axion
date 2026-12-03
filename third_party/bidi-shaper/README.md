@@ -4,6 +4,6 @@ MIT-licensed source from https://github.com/cc1a2b/bidi-shaper, recovered by con
 
 `src/unicode-bidi.js` is built by `node tools/build_unicode.cjs` (TypeScript compiler required only for regeneration). The normal application and Python standalone build require no npm package.
 
-`tests/unicode.test.js` verifies a deterministically selected official conformance corpus. Set `KESTREL_BIDI_FIXTURES` to a directory containing the two exact pinned `.gz` fixtures to run the complete corpus. Tests validate the algorithm independently of CAD layout.
+`tests/unicode.test.js` verifies a deterministically selected official conformance corpus. Set `AXION_BIDI_FIXTURES` to a directory containing the two exact pinned `.gz` fixtures to run the complete corpus. Tests validate the algorithm independently of CAD layout.
 
 See `LICENSE` for the library and `UNICODE-LICENSE.txt` for the Unicode data/corpus. No font files are included.

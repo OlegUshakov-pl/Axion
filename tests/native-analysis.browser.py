@@ -21,25 +21,25 @@ try:
         page=b.new_page(viewport={'width':1600,'height':1050},accept_downloads=True);page.set_default_timeout(65000)
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(url,wait_until='domcontentloaded');page.wait_for_function('document.documentElement.dataset.ready==="true"')
-        def action(s):page.evaluate('(s)=>kestrel.run(s)',s)
+        def action(s):page.evaluate('(s)=>axion.run(s)',s)
         def setup():
             action('new')
-            page.evaluate('(items)=>{const d=kestrel.doc;d.transaction("Native fixture",()=>{for(const item of items)d.add(Kestrel.Kernel.body(item));d.selection=new Set(d.entities.map(e=>e.id));});kestrel.selectionChanged();kestrel.fit(false);kestrel.autosave();}',fixture)
+            page.evaluate('(items)=>{const d=axion.doc;d.transaction("Native fixture",()=>{for(const item of items)d.add(Axion.Kernel.body(item));d.selection=new Set(d.entities.map(e=>e.id));});axion.selectionChanged();axion.fit(false);axion.autosave();}',fixture)
         def analyze():
             page.locator('#analysis-run').click();page.wait_for_function('!document.querySelector("#analysis-run").disabled')
             assert not page.locator('#modal-error').is_visible(),page.locator('#modal-error').inner_text()
         def test(name,fn):
             before=len(errors)
             try:fn();assert len(errors)==before,errors[before:];results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
-            except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('kestrel.closeDialog();kestrel.cancel(false)')
+            except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('axion.closeDialog();axion.cancel(false)')
         def report():
-            setup();snapshot=page.evaluate('kestrel.doc.snapshot()');history=page.evaluate('kestrel.doc.undoStack.length')
-            page.evaluate("kestrel.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="SOLID"]').click();page.locator('[data-action="native-interference"]').first.click();page.locator('[name="clearance"]').fill('3');analyze()
+            setup();snapshot=page.evaluate('axion.doc.snapshot()');history=page.evaluate('axion.doc.undoStack.length')
+            page.evaluate("axion.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="SOLID"]').click();page.locator('[data-action="native-interference"]').first.click();page.locator('[name="clearance"]').fill('3');analyze()
             assert '3 pairs' in page.locator('#analysis-results').inner_text()
             assert '1 overlaps' in page.locator('#analysis-results').inner_text()
             assert '1 clearance violations' in page.locator('#analysis-results').inner_text()
-            assert page.evaluate('kestrel.doc.snapshot()')==snapshot
-            assert page.evaluate('kestrel.doc.undoStack.length')==history
+            assert page.evaluate('axion.doc.snapshot()')==snapshot
+            assert page.evaluate('axion.doc.undoStack.length')==history
         test('Solids ribbon reports actual overlaps and gaps without document edits',report)
         def download():
             with page.expect_download() as dl:page.locator('#analysis-download').click()
@@ -49,21 +49,21 @@ try:
         test('JSON download labels the exact source IDs and units',download)
         def focus():
             page.locator('[name="analysis-pair"][value="2"]').check();page.locator('#analysis-focus').click()
-            assert page.evaluate('kestrel.doc.selection.size')==2
+            assert page.evaluate('axion.doc.selection.size')==2
         test('Focus pair selects original bodies without manufacturing geometry',focus)
         def retain():
-            original=page.evaluate('JSON.stringify(kestrel.doc.entities)');page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal").open')
-            assert page.evaluate('kestrel.doc.entities.length')==4
-            assert abs(page.evaluate('kestrel.doc.entities[3].solid.volume')-500)<1e-5
-            assert page.evaluate('JSON.stringify(kestrel.doc.entities.slice(0,3))')==original
-            action('undo');assert page.evaluate('kestrel.doc.entities.length')==3
-            action('redo');assert page.evaluate('kestrel.doc.entities.length')==4
+            original=page.evaluate('JSON.stringify(axion.doc.entities)');page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal").open')
+            assert page.evaluate('axion.doc.entities.length')==4
+            assert abs(page.evaluate('axion.doc.entities[3].solid.volume')-500)<1e-5
+            assert page.evaluate('JSON.stringify(axion.doc.entities.slice(0,3))')==original
+            action('undo');assert page.evaluate('axion.doc.entities.length')==3
+            action('redo');assert page.evaluate('axion.doc.entities.length')==4
         test('Retain overlap creates independent native solids with undo redo',retain)
         def native_save():
             with page.expect_download() as dl:action('save')
             data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['entities'][-1]['solid']['brep']
-            page.evaluate('(d)=>kestrel.addDocument(Kestrel.Drawing.from(d))',data)
-            assert abs(page.evaluate('kestrel.doc.entities.at(-1).solid.volume')-500)<1e-5
+            page.evaluate('(d)=>axion.addDocument(Axion.Drawing.from(d))',data)
+            assert abs(page.evaluate('axion.doc.entities.at(-1).solid.volume')-500)<1e-5
         test('Saved project reopens retained BREP region',native_save)
         def sets():
             setup();action('CLEARANCE');page.locator('[name="mode"]').select_option('sets')
@@ -74,21 +74,21 @@ try:
         test('Two sets suppress duplicate membership and omit within-set overlap',sets)
         def gap():
             page.locator('[name="analysis-pair"][value="1"]').check();page.locator('#analysis-gap').click();page.wait_for_function('!document.querySelector("#modal").open')
-            assert page.evaluate('kestrel.doc.entities.at(-1).type')=='LINE'
-            assert abs(page.evaluate('Kestrel.Math.V.dist(...kestrel.doc.entities.at(-1).points)')-2)<1e-6
-            action('undo');assert page.evaluate('kestrel.doc.entities.length')==3
+            assert page.evaluate('axion.doc.entities.at(-1).type')=='LINE'
+            assert abs(page.evaluate('Axion.Math.V.dist(...axion.doc.entities.at(-1).points)')-2)<1e-6
+            action('undo');assert page.evaluate('axion.doc.entities.length')==3
         test('Retain gap line uses actual closest points and undo',gap)
         def readonly():
-            setup();page.evaluate('kestrel.doc.layer(kestrel.doc.entities[0]).locked=true');action('INTERFERE');analyze()
+            setup();page.evaluate('axion.doc.layer(axion.doc.entities[0]).locked=true');action('INTERFERE');analyze()
             assert '1 overlaps' in page.locator('#analysis-results').inner_text()
-            snapshot=page.evaluate('kestrel.doc.snapshot()');page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal-error").hidden')
-            assert 'unlocked' in page.locator('#modal-error').inner_text();assert page.evaluate('kestrel.doc.snapshot()')==snapshot
-            page.evaluate('kestrel.closeDialog()')
+            snapshot=page.evaluate('axion.doc.snapshot()');page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal-error").hidden')
+            assert 'unlocked' in page.locator('#modal-error').inner_text();assert page.evaluate('axion.doc.snapshot()')==snapshot
+            page.evaluate('axion.closeDialog()')
         test('Locked sources can be read but locked current layer cannot receive regions',readonly)
         def stale():
-            setup();action('INTERFERE');analyze();page.evaluate('kestrel.doc.transaction("Other edit",()=>kestrel.doc.add("POINT",{position:[30,40,50]}))')
-            snapshot=page.evaluate('kestrel.doc.snapshot()');page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal-error").hidden')
-            assert 'changed' in page.locator('#modal-error').inner_text();assert page.evaluate('kestrel.doc.snapshot()')==snapshot;page.evaluate('kestrel.closeDialog()')
+            setup();action('INTERFERE');analyze();page.evaluate('axion.doc.transaction("Other edit",()=>axion.doc.add("POINT",{position:[30,40,50]}))')
+            snapshot=page.evaluate('axion.doc.snapshot()');page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal-error").hidden')
+            assert 'changed' in page.locator('#modal-error').inner_text();assert page.evaluate('axion.doc.snapshot()')==snapshot;page.evaluate('axion.closeDialog()')
         test('Stale results cannot be retained over a newer edit',stale)
         def change():
             setup();action('INTERFERE');analyze();page.locator('[name="clearance"]').fill('5')
@@ -97,13 +97,13 @@ try:
         test('Changing analysis controls invalidates prior results',change)
         def no_regions():
             page.locator('[name="regions"]').uncheck();analyze();assert page.locator('#modal-submit').is_disabled()
-            assert page.locator('#analysis-download').is_visible();page.evaluate('kestrel.closeDialog()')
+            assert page.locator('#analysis-download').is_visible();page.evaluate('axion.closeDialog()')
         test('Report-only analysis does not create native result bodies',no_regions)
         def empty_sets():
             setup();action('INTERFERE');page.locator('[name="mode"]').select_option('sets')
             page.locator('[name="second1"]').uncheck();page.locator('[name="second2"]').uncheck()
             page.locator('#analysis-run').click();page.wait_for_function('!document.querySelector("#modal-error").hidden')
-            assert page.evaluate('kestrel.doc.entities.length')==3;page.locator('[name="second1"]').check();analyze()
+            assert page.evaluate('axion.doc.entities.length')==3;page.locator('[name="second1"]').check();analyze()
         test('Invalid groups reject and can be corrected in the same form',empty_sets)
         page.screenshot(path=str(OUT/'native-analysis.png'));b.close()
 finally:server.terminate();server.wait(timeout=5)

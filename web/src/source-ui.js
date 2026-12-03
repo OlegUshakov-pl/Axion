@@ -1,7 +1,7 @@
 /* Original-source and explicit compatibility-export commands. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, S = K.SourceDocument, U = K.UI;
+    const K = root.Axion, S = K.SourceDocument, U = K.UI;
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const commands = [
         ['source-info', 'Original drawing / fidelity', 'SOURCEINFO', 'properties'],

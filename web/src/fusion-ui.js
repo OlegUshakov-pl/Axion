@@ -1,8 +1,8 @@
-/* Kestrel CAD — Fusion-inspired workspace layout. No framework, no external assets.
+/* Axion — Fusion-inspired workspace layout. No framework, no external assets.
    The legacy ribbon groups stay registered so every existing command remains reachable. */
 (function (root) {
     'use strict';
-    const U = root.Kestrel.UI;
+    const U = root.Axion.UI;
 
     U.addIcons({
         'finish': 'm5 4h4v16H5zM19 4h-4v16h4zM11 12h2',

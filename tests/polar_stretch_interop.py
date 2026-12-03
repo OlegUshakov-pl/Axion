@@ -11,7 +11,7 @@ def entities(options=None,values=None):
     code="""
 for(const n of ['math','geometry','model','exchange','production','kernel','constraints','dynamic-blocks'])require('./web/src/'+n+'.js');
 require('./tests/polar-stretch.fixture.js');const a=JSON.parse(require('fs').readFileSync(0,'utf8')),f=makePolarStretchFixture(a.options);
-Kestrel.DynamicBlocks.setValues(f.doc,f.insert.id,a.values);process.stdout.write(Kestrel.Exchange.writeDXF(f.doc));
+Axion.DynamicBlocks.setValues(f.doc,f.insert.id,a.values);process.stdout.write(Axion.Exchange.writeDXF(f.doc));
 """
     p=subprocess.run(['node','-e',code],cwd=ROOT,input=json.dumps({'options':options or {},'values':values or {'Reach':20,'Angle':90}}),text=True,capture_output=True,timeout=20)
     assert p.returncode==0,p.stderr

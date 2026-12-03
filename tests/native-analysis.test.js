@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');
 for(const n of ['math','geometry','model','exchange','production','kernel','native-analysis'])require('../web/src/'+n+'.js');
-const K=globalThis.Kestrel,A=K.NativeAnalysis,N=K.Kernel,tests=[];
+const K=globalThis.Axion,A=K.NativeAnalysis,N=K.Kernel,tests=[];
 function test(name,fn){try{fn();tests.push({name,status:'passed'});console.log('PASS',name);}catch(e){tests.push({name,status:'failed',error:e.stack});console.error('FAIL',name,e);}}
 // Deliberately synthetic transport fixture: native geometry is tested by Python and HTTP suites.
 function body(volume=1){return {provider:'OCCT',valid:true,brep:'QQ==',mesh:K.Geo.box([0,0,0],1,1,1),version:'contract-fixture',volume,area:6,solidCount:1,tolerance:.1,edges:[],faces:[],edgePolylines:[]};}

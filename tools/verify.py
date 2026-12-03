@@ -26,7 +26,7 @@ def main() -> None:
     for report in out.glob('*results.json'):
         report.unlink()
     source = fingerprint(ROOT)
-    info = {'application': 'Kestrel CAD', 'status': 'running',
+    info = {'application': 'Axion', 'status': 'running',
             'started_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
             'source_commit': os.environ.get('GITHUB_SHA', 'local'),
             'source_head': os.environ.get('SOURCE_HEAD', os.environ.get('GITHUB_SHA', 'local')),
@@ -69,19 +69,19 @@ def main() -> None:
             run(sys.executable, str(path.relative_to(ROOT)))
         if args.previews:
             (ROOT / 'previews').mkdir(exist_ok=True)
-            for source_name, target_name in (('production-ui.png', 'kestrel-production.png'),
-                                             ('native-solids.png', 'kestrel-native-solids.png'),
-                                             ('parametric-sketch.png', 'kestrel-parametric.png'),
-                                             ('dynamic-blocks.png', 'kestrel-dynamic-blocks.png'),
-                                             ('font-styles.png', 'kestrel-font-styles.png'),
-                                             ('mtext-composition.png', 'kestrel-mtext.png'),
-                                             ('spatial-assembly.png', 'kestrel-spatial-assembly.png')):
+            for source_name, target_name in (('production-ui.png', 'axion-production.png'),
+                                             ('native-solids.png', 'axion-native-solids.png'),
+                                             ('parametric-sketch.png', 'axion-parametric.png'),
+                                             ('dynamic-blocks.png', 'axion-dynamic-blocks.png'),
+                                             ('font-styles.png', 'axion-font-styles.png'),
+                                             ('mtext-composition.png', 'axion-mtext.png'),
+                                             ('spatial-assembly.png', 'axion-spatial-assembly.png')):
                 if (out / source_name).exists():
                     shutil.copy2(out / source_name, ROOT / 'previews' / target_name)
         if fingerprint(ROOT) != source:
             raise RuntimeError('A test modified application/test source during verification.')
         info.update(status='passed', tests=reports(ROOT),
-                    standalone_sha256=hashlib.sha256((ROOT / 'Kestrel-CAD.html').read_bytes()).hexdigest())
+                    standalone_sha256=hashlib.sha256((ROOT / 'Axion.html').read_bytes()).hexdigest())
         info['total_passed'] = sum(s['passed'] for s in info['tests'].values())
         info['total_failed'] = 0
         lines = ['# Verification of current source', '',

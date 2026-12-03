@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('fs'),path=require('path'),assert=require('assert/strict'),ROOT=path.resolve(__dirname,'..');globalThis.window=globalThis;
-for(const m of ['math','geometry','model','exchange','production','kernel','constraints','spatial-constraints','dynamic-blocks','fonts','unicode-bidi','mtext','source-document','productivity','fields','text-search'])require(path.join(ROOT,'src',m+'.js'));
-const K=Kestrel,S=K.TextSearch,F=K.Fields,tests=[];
+for(const m of ['math','geometry','model','exchange','production','kernel','constraints','spatial-constraints','dynamic-blocks','fonts','unicode-bidi','mtext','source-document','productivity','fields','text-search'])require(path.join(ROOT,'web','src',m+'.js'));
+const K=Axion,S=K.TextSearch,F=K.Fields,tests=[];
 function test(name,fn){try{fn();tests.push({name,status:'passed'});console.log('PASS',name);}catch(e){tests.push({name,status:'failed',error:e.stack});console.error('FAIL',name,e.stack);}}
 function fixture(text='Valve valve VALVE',type='TEXT'){const d=new K.Drawing();d.transaction('Fixture',()=>d.add(type,{id:'note',text,position:[0,0,0],height:4,width:120}));return d;}
 function replace(raw,query,to,rich=true,options={}){const d=fixture(raw,rich?'MTEXT':'TEXT'),p=S.search(d,query,options),r=S.replace(d,p,to);return {d,p,r,text:d.byId.get('note').text};}

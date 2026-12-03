@@ -1,5 +1,8 @@
 # TASK-3 Phase 0 — Sketch workflow analysis (no code changes)
 
+> Historical document: names and line references describe the pre-migration
+> KestrelCAD codebase, now named Axion. `src/` paths are now under `web/src/`.
+
 Analysis date: 2026-12-01. Repository: `OlegUshakov-pl/KestrelCAD` (MIT).
 Scope of this phase: **analysis only**. No source file, test, doc other than this
 file, `.kcad` sample, `Kestrel-CAD.html`, or build artifact was modified. Only

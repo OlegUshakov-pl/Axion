@@ -1,7 +1,7 @@
-/* Kestrel CAD — camera-driven ViewCube. Plain JavaScript, no dependencies. */
+/* Axion — camera-driven ViewCube. Plain JavaScript, no dependencies. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel;
+    const K = root.Axion;
     if (!K || !K.Math || !K.Camera)
         return;
     const V = K.Math.V;

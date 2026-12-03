@@ -371,7 +371,7 @@ def _split_at_intersections(edges):
 
 
 def _wire_to_definition(wire, frame):
-    """Convert an OCCT wire to a bounded KestrelCAD wire definition."""
+    """Convert an OCCT wire to a bounded Axion wire definition."""
     import cadquery as cq
     w = cq.Wire(wire.wrapped) if hasattr(wire, 'wrapped') else wire
     try:

@@ -1,8 +1,8 @@
-/* Kestrel CAD — retained WebGPU renderer, instanced anti-aliased lines,
+/* Axion — retained WebGPU renderer, instanced anti-aliased lines,
  * depth-tested lit meshes, 4x MSAA, camera-relative vertices and Canvas fallback. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, { V, M } = K.Math;
+    const K = root.Axion, { V, M } = K.Math;
     const WGSL = `
  struct Camera { mvp: mat4x4f, eye: vec4f, viewport: vec4f };
  @group(0) @binding(0) var<uniform> camera: Camera;
@@ -70,7 +70,7 @@
                     const d = this.device;
                     d.pushErrorScope('validation');
                     this.format = navigator.gpu.getPreferredCanvasFormat();
-                    const shader = d.createShaderModule({ label: 'Kestrel instanced lines and lit solids', code: WGSL });
+                    const shader = d.createShaderModule({ label: 'Axion instanced lines and lit solids', code: WGSL });
                     const compile = await shader.getCompilationInfo();
                     const failures = compile.messages.filter(m => m.type === 'error');
                     if (failures.length)
@@ -358,7 +358,7 @@
             u.set([...V.sub(this.camera.eye, this.origin), 1], 16);
             u.set([this.width, this.height, this.style === 'wireframe' ? 0 : 1, this.theme === 'light' ? 1 : 0], 20);
             d.queue.writeBuffer(this.uniform, 0, u);
-            const encoder = d.createCommandEncoder({ label: 'Kestrel viewport frame' }), bg = rgba(this.theme === 'light' ? '#edf2f6' : '#121c29');
+            const encoder = d.createCommandEncoder({ label: 'Axion viewport frame' }), bg = rgba(this.theme === 'light' ? '#edf2f6' : '#121c29');
             const pass = encoder.beginRenderPass({ colorAttachments: [{ view: this.msaa.createView(), resolveTarget: this.gpuContext.getCurrentTexture().createView(), clearValue: { r: bg[0], g: bg[1], b: bg[2], a: 1 }, loadOp: 'clear', storeOp: 'store' }], depthStencilAttachment: { view: this.depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } });
             pass.setBindGroup(0, this.bind);
             let calls = 0;

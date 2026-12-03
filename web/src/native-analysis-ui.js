@@ -1,7 +1,7 @@
 /* Pairwise material checks. A report never edits source bodies. */
 (function(root) {
     'use strict';
-    const K=root.Kestrel,U=K.UI,A=K.NativeAnalysis,esc=U.escape;
+    const K=root.Axion,U=K.UI,A=K.NativeAnalysis,esc=U.escape;
     const commands=[['native-interference','Interference / clearance','INTERFERE'],['native-clearance','Minimum clearance','CLEARANCE']];
     for(const [id,label,alias] of commands)U.commands.push({id,label,alias,icon:'intersect',description:'Actual native solid overlap volumes and minimum gaps'});
     U.groups.Solids.push({name:'Material checks',columns:[commands.map(c=>c[0])]});

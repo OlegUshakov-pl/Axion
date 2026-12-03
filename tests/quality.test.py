@@ -34,12 +34,12 @@ with tempfile.TemporaryDirectory() as folder:
     (root / 'web/src').mkdir(parents=True)
     (root / 'web/index.html').write_text('editor')
     (root / 'web/src/app.js').write_text('const app = true;')
-    (root / 'Kestrel-CAD.html').write_text('bundle')
+    (root / 'Axion.html').write_text('bundle')
     report_path = root / 'tests/results/unit-results.json'
     def evidence():
         report_path.write_text(json.dumps({'passed': 1, 'failed': 0, 'tests': [{'name':'real assertion','status':'passed'}]}))
         info = {'status':'passed', 'source_fingerprint':quality.fingerprint(root),
-                'standalone_sha256':hashlib.sha256((root/'Kestrel-CAD.html').read_bytes()).hexdigest(),
+                'standalone_sha256':hashlib.sha256((root/'Axion.html').read_bytes()).hexdigest(),
                 'tests':quality.reports(root), 'total_passed':1}
         (root/'build-info.json').write_text(json.dumps(info))
     test('missing verification rejects publication', lambda: rejects(lambda: quality.require_verified(root)))
@@ -51,9 +51,9 @@ with tempfile.TemporaryDirectory() as folder:
         (root/'web/src/app.js').write_text('const app = true;')
     test('source edits invalidate test evidence', stale_source)
     def stale_bundle():
-        (root/'Kestrel-CAD.html').write_text('changed bundle')
+        (root/'Axion.html').write_text('changed bundle')
         rejects(lambda: quality.require_verified(root))
-        (root/'Kestrel-CAD.html').write_text('bundle')
+        (root/'Axion.html').write_text('bundle')
     test('changed standalone output invalidates publication', stale_bundle)
     def mutated_report():
         data=json.loads(report_path.read_text(encoding='utf-8'));data['note']='unverified mutation'

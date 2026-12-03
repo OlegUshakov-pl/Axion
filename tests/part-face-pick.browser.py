@@ -22,46 +22,46 @@ try:
         def test(name,fn):
             before=len(errors)
             try:fn();assert len(errors)==before,errors[before:];results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
-            except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('kestrel.closeDialog();kestrel.cancel(false)')
-        def action(x):page.evaluate('(id)=>kestrel.run(id)',x)
+            except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('axion.closeDialog();axion.cancel(false)')
+        def action(x):page.evaluate('(id)=>axion.run(id)',x)
         def screen(point):
-            q=page.evaluate('(p)=>kestrel.camera.project(p)',point)
+            q=page.evaluate('(p)=>axion.camera.project(p)',point)
             r=page.locator('#viewport').bounding_box()
             return (r['x']+q[0],r['y']+q[1])
 
         def setup():
             page.evaluate('''()=>{
-              const doc=kestrel.doc;doc.entities=[];doc.byId=new Map();
-              kestrel.doc.part={version:1,parameters:[],sketches:[],features:[
+              const doc=axion.doc;doc.entities=[];doc.byId=new Map();
+              axion.doc.part={version:1,parameters:[],sketches:[],features:[
                 {id:'plate',type:'box',params:{width:20,depth:20,height:10}}],rollbackIndex:null};
-              kestrel.part=null;kestrel.partDoc=null;kestrel.partBodyIds=[];
+              axion.part=null;axion.partDoc=null;axion.partBodyIds=[];
             }''')
             action('part-rebuild');page.wait_for_timeout(600)
-            assert page.evaluate('kestrel.doc.entities.some(e=>e.solid)')
-            assert page.evaluate('kestrel.doc.entities.find(e=>e.solid).solid.triangleFaces.length>0')
+            assert page.evaluate('axion.doc.entities.some(e=>e.solid)')
+            assert page.evaluate('axion.doc.entities.find(e=>e.solid).solid.triangleFaces.length>0')
         test('rebuilt body carries a triangle-to-face map',setup)
 
         def face_pick_and_highlight():
             action('part-select-face')
-            assert page.evaluate('kestrel.selectionKind')=='face'
-            page.evaluate('kestrel.camera.setView("top");kestrel.camera.zoom=0.8;kestrel.camera.update();kestrel.invalidate()')
+            assert page.evaluate('axion.selectionKind')=='face'
+            page.evaluate('axion.camera.setView("top");axion.camera.zoom=0.8;axion.camera.update();axion.invalidate()')
             page.wait_for_timeout(200)
             page.mouse.move(*screen([10,10,10]));page.wait_for_timeout(120)
-            assert page.evaluate('kestrel.hoverFace') is not None
-            expected_face=page.evaluate('kestrel.hoverFace')
-            assert page.evaluate('kestrel.hoverBodyId')==page.evaluate('kestrel.doc.entities.find(e=>e.solid).id')
+            assert page.evaluate('axion.hoverFace') is not None
+            expected_face=page.evaluate('axion.hoverFace')
+            assert page.evaluate('axion.hoverBodyId')==page.evaluate('axion.doc.entities.find(e=>e.solid).id')
             page.mouse.click(*screen([10,10,10]));page.wait_for_timeout(100)
-            assert page.evaluate('kestrel.doc.selection.size')==1
-            ref=page.evaluate('kestrel.partSelectedRef')
+            assert page.evaluate('axion.doc.selection.size')==1
+            ref=page.evaluate('axion.partSelectedRef')
             assert ref and ref['kind']=='face' and ref['index']==expected_face,ref
         test('hovering a shaded face highlights only that face and click selects its body',face_pick_and_highlight)
 
         def filters():
             for kind in ('body','edge','vertex'):
                 action('part-select-'+kind)
-                assert page.evaluate('kestrel.selectionKind')==kind
+                assert page.evaluate('axion.selectionKind')==kind
             action('part-select-body')
-            assert page.evaluate('kestrel.selectionKind')=='body'
+            assert page.evaluate('axion.selectionKind')=='body'
         test('body, face, edge and vertex selection filters are installed',filters)
 finally:
     server.terminate();server.wait(timeout=10)

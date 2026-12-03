@@ -1,10 +1,10 @@
-/* Kestrel CAD — user-supplied stroke fonts and explicit text style resolution.
+/* Axion — user-supplied stroke fonts and explicit text style resolution.
  * The font files belong to their owners: no font binary is bundled or serialized.
  * SHX instructions follow Autodesk's published shape specification.
  */
 (function(root) {
  'use strict';
- const K=root.Kestrel,{V}=K.Math,G=K.Geo,registry=new Map(),subscribers=new Set();
+ const K=root.Axion,{V}=K.Math,G=K.Geo,registry=new Map(),subscribers=new Set();
  const limits=Object.freeze({bytes:16*1024*1024,glyphs:65536,instructions:200000,segments:100000,depth:16});
  const finite=(v,label,min=-1e12,max=1e12)=>{if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max)throw Error(label+' is outside its range.');return v;};
  let resourceRevision=0;
@@ -133,7 +133,7 @@
  async function load(name,input){const bytes=input instanceof Uint8Array?input:new Uint8Array(input),suffix=key(name).split('.').pop();if(bytes.length>limits.bytes)throw Error('Font exceeds 16 MiB.');
   if(suffix==='shx')return register(name,parseSHX(bytes));if(suffix==='shp')return register(name,parseSHP(new TextDecoder('utf-8',{fatal:true}).decode(bytes)));
   if(!['ttf','otf','woff','woff2'].includes(suffix)||typeof FontFace==='undefined')throw Error('Select SHX/SHP, or a browser-supported TTF/OTF/WOFF font.');
-  const family='KestrelUserFont'+(++load.counter),exportFamily=outlineFamily(bytes)||key(name).replace(/\.[^.]+$/,''),face=new FontFace(family,bytes);await face.load();document.fonts.add(face);const old=registry.get(key(name));if(old?.face)document.fonts.delete(old.face);return register(name,{kind:'outline',byteLength:bytes.length,name:family,family,exportFamily,face,format:suffix.toUpperCase()});
+  const family='AxionUserFont'+(++load.counter),exportFamily=outlineFamily(bytes)||key(name).replace(/\.[^.]+$/,''),face=new FontFace(family,bytes);await face.load();document.fonts.add(face);const old=registry.get(key(name));if(old?.face)document.fonts.delete(old.face);return register(name,{kind:'outline',byteLength:bytes.length,name:family,family,exportFamily,face,format:suffix.toUpperCase()});
  }load.counter=0;
  function outlineFamily(bytes){
   // sfnt name table only; glyph rasterization/shaping is delegated to FontFace.

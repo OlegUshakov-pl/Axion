@@ -1,10 +1,10 @@
-/* Regression tests for App.enclosingBoundary extracted from src/app.js. */
+/* Regression tests for App.enclosingBoundary extracted from web/src/app.js. */
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
-for (const f of ['math', 'geometry', 'model', 'production']) require(path.join(__dirname, '..', 'src', f + '.js'));
-const K = globalThis.Kestrel, { V, inside, polygonArea, segmentDistance, EPS, TAU } = K.Math, G = K.Geo;
+for (const f of ['math', 'geometry', 'model', 'production']) require(path.join(__dirname, '..', 'web', 'src', f + '.js'));
+const K = globalThis.Axion, { V, inside, polygonArea, segmentDistance, EPS, TAU } = K.Math, G = K.Geo;
 
-const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '..', 'web', 'src', 'app.js'), 'utf8');
 const start = src.indexOf('        enclosingBoundary(p');
 const end = src.indexOf('        snapPoint(');
 const body = src.slice(start, end);
@@ -126,7 +126,7 @@ test('concentric circles: inner entity inside, ring region with island between',
     const got = app.enclosingBoundary([35, 0, 0]);
     assert.equal(got.type, 'POLYLINE');
     assert.ok(Array.isArray(got.loops) && got.loops.length === 1, 'one island expected');
-    const Pd = globalThis.Kestrel.Production;
+    const Pd = globalThis.Axion.Production;
     const g = Pd.hatchGeometry({ type: 'HATCH', points: got.points, loops: [got.points, ...got.loops], pattern: 'solid', spacing: 1, angle: 0, normal: [0, 0, 1] });
     const a = g.triangles.reduce((s, t) => s + V.len(V.cross(V.sub(t.points[1], t.points[0]), V.sub(t.points[2], t.points[0]))) / 2, 0);
     assert.ok(Math.abs(a - Math.PI * (2500 - 400)) < 120, `even-odd area ${a.toFixed(1)}`);

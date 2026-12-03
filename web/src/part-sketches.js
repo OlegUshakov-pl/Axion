@@ -1,8 +1,8 @@
-/* Kestrel CAD — editable sketch records for parametric parts.
+/* Axion — editable sketch records for parametric parts.
    Geometry solving stays in constraints.js; the worker extracts profiles. */
 (function(root){
 'use strict';
-const K=root.Kestrel||(root.Kestrel={}),Doc=K.PartDocument;
+const K=root.Axion||(root.Axion={}),Doc=K.PartDocument;
 if(!Doc)throw Error('part-document.js must load before part-sketches.js');
 const clone=value=>value==null?value:JSON.parse(JSON.stringify(value));
 const ID=/^[A-Za-z][A-Za-z0-9_]{0,47}$/;

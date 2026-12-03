@@ -1,7 +1,7 @@
 /* Configurable block definitions, typed instance properties and action authoring. */
 (function(root){
 'use strict';
-const K=root.Kestrel,D=K.DynamicBlocks,P=K.Production,U=K.UI,esc=U.escape;
+const K=root.Axion,D=K.DynamicBlocks,P=K.Production,U=K.UI,esc=U.escape;
 const commands=[
  ['dynamic-properties','Block parameters','BPROPERTIES · DYNBLOCK','properties'],
  ['dynamic-definition','Dynamic definition','BDEFINE · BEDITDYNAMIC','drawing'],

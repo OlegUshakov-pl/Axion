@@ -1,7 +1,7 @@
 /* Planar constraint authoring, named parameters and explicit solver diagnostics. */
 (function(root){
 'use strict';
-const K=root.Kestrel,C=K.Constraints,E=K.Expressions,P=K.Production,U=K.UI,esc=U.escape;
+const K=root.Axion,C=K.Constraints,E=K.Expressions,P=K.Production,U=K.UI,esc=U.escape;
 const cmds=[['constraint-add','Add constraint','GEOMCONSTRAINT','ortho'],['constraint-manage','Manage constraints','CONSTRAINTS','properties'],['parameter-edit','Parameters','PARAMETERS','table'],['constraint-solve','Solve sketch','SOLVE','snap'],['constraint-toggle','Enable / disable solving','CONSTRAINTMODE','lock'],['constraint-hints','Constraint bars','SHOWCONSTRAINTS','text'],['constraint-clear','Remove constraints','DELCONSTRAINT','delete'],['constraint-demo','Parametric rectangle','PARAMDEMO','rectangle']];
 for(const[id,label,alias,icon]of cmds)U.commands.push({id,label,alias,icon,description:label+' — planar sketch parameters'});
 for(const type of ['horizontal','vertical','coincident','parallel','perpendicular','tangent','concentric','equal','fixed'])U.commands.push({id:'gc-'+type,label:type[0].toUpperCase()+type.slice(1),alias:'GC'+type.replace('-','').toUpperCase(),icon:'ortho',description:'Create '+type+' geometric constraint'});

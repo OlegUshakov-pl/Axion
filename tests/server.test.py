@@ -17,7 +17,7 @@ import urllib.request
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
-spec = importlib.util.spec_from_file_location('kestrel_local_server', ROOT / 'tools/serve.py')
+spec = importlib.util.spec_from_file_location('axion_local_server', ROOT / 'tools/serve.py')
 bridge = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bridge)
 
@@ -62,7 +62,7 @@ def eq(a, b):
 def static_app():
     status, body, headers = request()
     eq(status, 200)
-    assert b'Kestrel CAD' in body
+    assert b'Axion' in body
     eq(headers['X-Content-Type-Options'], 'nosniff')
     eq(headers['X-Frame-Options'], 'DENY')
 
@@ -73,7 +73,7 @@ def codec_missing():
         data = json.loads(body)
         eq(data['dwgRead'], False)
         eq(data['dwgWrite'], False)
-        status, body, _ = request('/api/convert/dwg-to-dxf', 'POST', b'AC1015', {'X-Kestrel-Client':'1'})
+        status, body, _ = request('/api/convert/dwg-to-dxf', 'POST', b'AC1015', {'X-Axion-Client':'1'})
         eq(status, 503)
         assert 'not installed' in json.loads(body)['error']
 
@@ -107,7 +107,7 @@ def mocked_protocol():
         output.write_bytes(b'0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n' if output.suffix == '.dxf' else b'AC1015_MOCK_PROTOCOL_ONLY')
         return subprocess.CompletedProcess(args, 0)
     with patch.object(bridge, 'converter', return_value='/explicit/mock-codec'), patch.object(bridge.subprocess, 'run', side_effect=fake_run):
-        headers = {'X-Kestrel-Client':'1', 'Origin':url}
+        headers = {'X-Axion-Client':'1', 'Origin':url}
         eq(request('/api/convert/dwg-to-dxf', 'POST', b'AC1015_mock', headers)[0], 200)
         time.sleep(.04)
         eq(request('/api/convert/dxf-to-dwg', 'POST', b'0\nSECTION\n0\nEOF', headers)[0], 200)
@@ -124,16 +124,16 @@ def bad_codec_output():
         Path(args[args.index('-o') + 1]).write_bytes(b'not the requested format')
         return subprocess.CompletedProcess(args, 0)
     with patch.object(bridge, 'converter', return_value='/mock'), patch.object(bridge.subprocess, 'run', side_effect=fake_run):
-        eq(request('/api/convert/dxf-to-dwg', 'POST', b'0\nSECTION', {'X-Kestrel-Client':'1'})[0], 422)
+        eq(request('/api/convert/dxf-to-dwg', 'POST', b'0\nSECTION', {'X-Axion-Client':'1'})[0], 422)
 
 def timeout_handling():
     with patch.object(bridge, 'converter', return_value='/mock'), patch.object(bridge.subprocess, 'run', side_effect=subprocess.TimeoutExpired('mock', 60)):
-        eq(request('/api/convert/dxf-to-dwg', 'POST', b'0\nSECTION', {'X-Kestrel-Client':'1'})[0], 504)
+        eq(request('/api/convert/dxf-to-dwg', 'POST', b'0\nSECTION', {'X-Axion-Client':'1'})[0], 504)
     assert bridge.CONVERT_LOCK.acquire(blocking=False), 'Conversion lock not released'
     bridge.CONVERT_LOCK.release()
 
 def native_protocol():
-    headers = {'X-Kestrel-Client':'1', 'Content-Type':'application/json'}
+    headers = {'X-Axion-Client':'1', 'Content-Type':'application/json'}
     def fake_run(args, **kwargs):
         eq(Path(args[1]).name, 'kernel.py')
         eq(kwargs['shell'], False)
@@ -153,12 +153,12 @@ def native_protocol():
         bridge.CONVERT_LOCK.release()
     eq(request('/api/kernel', 'POST', b'not json', headers)[0], 422)
     eq(request('/api/kernel', 'POST', b'[]', headers)[0], 422)
-    eq(request('/api/kernel', 'POST', b'{}', {'X-Kestrel-Client':'1'})[0], 400)
+    eq(request('/api/kernel', 'POST', b'{}', {'X-Axion-Client':'1'})[0], 400)
     with bridge.CONVERT_LOCK:
         eq(request('/api/kernel', 'POST', b'{}', headers)[0], 429)
 
 def part_rebuild_protocol():
-    headers = {'X-Kestrel-Client':'1', 'Content-Type':'application/json'}
+    headers = {'X-Axion-Client':'1', 'Content-Type':'application/json'}
     def fake_run(args, **kwargs):
         eq(Path(args[1]).name, 'part_worker.py')
         eq(kwargs['shell'], False)
@@ -197,7 +197,7 @@ try:
     test('Unrecognized Host header is rejected', lambda: eq(request(headers={'Host':'external.example'})[0], 403))
     test('Cross-origin reads are rejected', lambda: eq(request(headers={'Origin':'https://external.example'})[0], 403))
     test('Conversion requires a local application header', lambda: eq(request('/api/convert/dwg-to-dxf','POST',b'AC1015')[0],403))
-    test('Cross-origin conversion is rejected', lambda: eq(request('/api/convert/dwg-to-dxf','POST',b'AC1015',{'X-Kestrel-Client':'1','Origin':'https://external.example'})[0],403))
+    test('Cross-origin conversion is rejected', lambda: eq(request('/api/convert/dwg-to-dxf','POST',b'AC1015',{'X-Axion-Client':'1','Origin':'https://external.example'})[0],403))
     test('Unknown API endpoint returns 404', lambda: eq(request('/api/unknown')[0], 404))
     test('Directory listing is disabled', lambda: eq(request('/src/')[0], 403))
     test('Symbolic links cannot expose files outside the package', no_symlink_escape)

@@ -1,6 +1,6 @@
 /* Native annotation Find/Replace. Literal matching, explicit scopes and immutable previews. */
 (function(root){
-'use strict';const K=root.Kestrel,S=K.TextSearch,U=K.UI,esc=U.escape;
+'use strict';const K=root.Axion,S=K.TextSearch,U=K.UI,esc=U.escape;
 U.commands.push({id:'find-text',label:'Find / replace text',alias:'FIND',icon:'search',description:'Find annotation text; preserve MTEXT formatting on replacement'});
 U.groups.Text.push({name:'Text search',large:['find-text'],columns:[]});
 K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.prototype.dialog,keyDown=App.prototype.keyDown;

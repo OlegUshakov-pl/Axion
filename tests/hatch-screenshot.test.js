@@ -1,10 +1,10 @@
 /* Reproduces the two-intersecting-tessellated-circles screenshot scenario. */
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
-for (const f of ['math', 'geometry', 'model', 'production']) require(path.join(__dirname, '..', 'src', f + '.js'));
-const K = globalThis.Kestrel, { V, inside, polygonArea, segmentDistance, EPS, TAU } = K.Math, G = K.Geo, P = K.Production;
+for (const f of ['math', 'geometry', 'model', 'production']) require(path.join(__dirname, '..', 'web', 'src', f + '.js'));
+const K = globalThis.Axion, { V, inside, polygonArea, segmentDistance, EPS, TAU } = K.Math, G = K.Geo, P = K.Production;
 
-const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '..', 'web', 'src', 'app.js'), 'utf8');
 const start = src.indexOf('        enclosingBoundary(p');
 const end = src.indexOf('        snapPoint(');
 const body = src.slice(start, end);

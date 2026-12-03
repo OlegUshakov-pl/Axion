@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 root.makePolarStretchFixture=function(options={}) {
- const K=root.Kestrel,doc=new K.Drawing('Polar stretch linkage');doc.currentLayer='0';
+ const K=root.Axion,doc=new K.Drawing('Polar stretch linkage');doc.currentLayer='0';
  const block={id:'arm-definition',name:'Adjustable arm',entities:[
   {id:'arm',type:'LINE',points:[[0,0,0],[10,0,0]],layer:'0',color:'byblock'},
   {id:'tip',type:'CIRCLE',center:[10,0,0],radius:1,layer:'0',color:'byblock'},

@@ -10,7 +10,7 @@ results=[]
 MODULES=['math','geometry','model','exchange','production','kernel','constraints','spatial-constraints','dynamic-blocks','fonts','unicode-bidi','mtext','source-document','productivity','fields']
 def text(value):return decode_dxf_unicode(value).encode('utf-16','surrogatepass').decode('utf-16')
 def node(body):
-    code='const fs=require("fs");for(const m of '+json.dumps(MODULES)+')require("./web/src/"+m+".js");require("./tests/fields.fixture.js");const K=Kestrel,f=makeFieldsFixture(),d=f.doc;'+body
+    code='const fs=require("fs");for(const m of '+json.dumps(MODULES)+')require("./web/src/"+m+".js");require("./tests/fields.fixture.js");const K=Axion,f=makeFieldsFixture(),d=f.doc;'+body
     run=subprocess.run(['node','-e',code],cwd=ROOT,capture_output=True,text=True,timeout=30)
     assert run.returncode==0,run.stderr
     return json.loads(run.stdout)

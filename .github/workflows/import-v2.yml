@@ -1,4 +1,4 @@
-name: Verify and import Kestrel CAD 2.0
+name: Verify and import Axion 2.0
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: import-kestrel-v2
+  group: import-axion-v2
   cancel-in-progress: false
 
 jobs:

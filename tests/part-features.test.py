@@ -132,9 +132,9 @@ test('cut targets the body the tool meets and the first solid has no boolean cho
 def cache_keeps_replay_tools():
     import os
     import tempfile
-    with tempfile.TemporaryDirectory(prefix='kestrel-part-features-') as directory:
-        previous = os.environ.get('KESTREL_PART_CACHE')
-        os.environ['KESTREL_PART_CACHE'] = directory
+    with tempfile.TemporaryDirectory(prefix='axion-part-features-') as directory:
+        previous = os.environ.get('AXION_PART_CACHE')
+        os.environ['AXION_PART_CACHE'] = directory
         try:
             source = plate([{'id': 'pattern', 'type': 'pattern', 'params': {
                 'source': 'plate', 'type': 'rectangular', 'countX': 2,
@@ -145,9 +145,9 @@ def cache_keeps_replay_tools():
             assert len(second['bodies']) == len(first['bodies']) == 2
         finally:
             if previous is None:
-                os.environ.pop('KESTREL_PART_CACHE', None)
+                os.environ.pop('AXION_PART_CACHE', None)
             else:
-                os.environ['KESTREL_PART_CACHE'] = previous
+                os.environ['AXION_PART_CACHE'] = previous
 
 
 test('prefix cache preserves feature tools needed for replay', cache_keeps_replay_tools)

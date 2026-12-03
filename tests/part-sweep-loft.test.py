@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ported InventCraft sweep/loft ideas on KestrelCAD's optional OCP kernel.
+"""Ported InventCraft sweep/loft ideas on Axion's optional OCP kernel.
 
 Skips with a clear message when CadQuery/OpenCascade is not installed.
 """

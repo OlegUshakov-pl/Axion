@@ -21,11 +21,11 @@ with sync_playwright() as p:
     page.set_default_timeout(8000)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    url = os.environ.get('KESTREL_TEST_URL')
+    url = os.environ.get('AXION_TEST_URL')
     if url:
         page.goto(url, wait_until='domcontentloaded')
     else:
-        page.set_content((ROOT / 'Kestrel-CAD.html').read_text(encoding='utf-8'), wait_until='domcontentloaded')
+        page.set_content((ROOT / 'Axion.html').read_text(encoding='utf-8'), wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready === "true"', timeout=30000)
 
     def command(text):
@@ -34,14 +34,14 @@ with sync_playwright() as p:
         page.wait_for_timeout(90)
 
     def action(name):
-        page.evaluate('(id)=>kestrel.run(id)', name)
+        page.evaluate('(id)=>axion.run(id)', name)
         page.wait_for_timeout(80)
 
     def state(expr):
         return page.evaluate(expr)
 
     def screen(point):
-        q = page.evaluate('(p)=>kestrel.camera.project(p)', point)
+        q = page.evaluate('(p)=>axion.camera.project(p)', point)
         r = page.locator('#viewport').bounding_box()
         return (r['x'] + q[0], r['y'] + q[1])
 
@@ -53,15 +53,15 @@ with sync_playwright() as p:
         return state("[...document.querySelectorAll('#toast-stack .toast, .toast')].map(e=>e.textContent)")
 
     def fresh(snap=False):
-        page.evaluate("""(snap)=>{kestrel.closeDialog();kestrel.cancel(false);kestrel.docs=[kestrel.doc];
-            kestrel.run('new');kestrel.settings.osnap=snap;kestrel.settings.snap=snap;
-            kestrel.settings.ortho=false;kestrel.settings.polar=false;kestrel.refresh();}""", snap)
+        page.evaluate("""(snap)=>{axion.closeDialog();axion.cancel(false);axion.docs=[axion.doc];
+            axion.run('new');axion.settings.osnap=snap;axion.settings.snap=snap;
+            axion.settings.ortho=false;axion.settings.polar=false;axion.refresh();}""", snap)
         page.wait_for_timeout(80)
 
     def report(label):
         print(label)
-        print('  entities:', state('kestrel.doc.entities.map(e=>e.type+(e.id?"":""))'))
-        print('  count:', state('kestrel.doc.entities.length'))
+        print('  entities:', state('axion.doc.entities.map(e=>e.type+(e.id?"":""))'))
+        print('  count:', state('axion.doc.entities.length'))
         print('  toasts:', toasts())
         print('  pageerrors:', errors[-3:])
 
@@ -73,7 +73,7 @@ with sync_playwright() as p:
         action('fit')
         page.wait_for_timeout(80)
         action('trim')
-        print('prompt:', state('kestrel.prompt()'))
+        print('prompt:', state('axion.prompt()'))
         click_world([50, 0, 0])
         report('POLYLINE trim @ (50,0), no preselection:')
         page.keyboard.press('Escape')
@@ -94,7 +94,7 @@ with sync_playwright() as p:
         command('PLINE 0,0 50,0 100,0 ENTER')
         command('L 25,-30 25,30 ENTER')
         action('fit')
-        page.evaluate('()=>{kestrel.doc.selection=new Set([kestrel.doc.entities[0].id]);kestrel.selectionChanged();}')
+        page.evaluate('()=>{axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged();}')
         action('trim')
         click_world([50, 0, 0])
         report('POLYLINE trim with polyline preselected:')
@@ -107,11 +107,11 @@ with sync_playwright() as p:
         action('fit')
         page.wait_for_timeout(80)
         action('trim')
-        mid = state('Kestrel.Geo.nurbs(kestrel.doc.entities[0],0.5)')
-        print('mid:', mid, 'prompt:', state('kestrel.prompt()'))
+        mid = state('Axion.Geo.nurbs(axion.doc.entities[0],0.5)')
+        print('mid:', mid, 'prompt:', state('axion.prompt()'))
         click_world(mid)
         report('SPLINE trim @ curve(0.5):')
-        print('  spline pieces:', state("kestrel.doc.entities.filter(e=>e.type==='SPLINE').map(e=>({n:e.controlPoints.length,lo:e.knots[0],hi:e.knots[e.knots.length-1]}))"))
+        print('  spline pieces:', state("axion.doc.entities.filter(e=>e.type==='SPLINE').map(e=>({n:e.controlPoints.length,lo:e.knots[0],hi:e.knots[e.knots.length-1]}))"))
         page.keyboard.press('Escape')
 
         # --- SPLINE with snap ON ---
@@ -121,7 +121,7 @@ with sync_playwright() as p:
         action('fit')
         page.wait_for_timeout(80)
         action('trim')
-        mid = state('Kestrel.Geo.nurbs(kestrel.doc.entities[0],0.5)')
+        mid = state('Axion.Geo.nurbs(axion.doc.entities[0],0.5)')
         click_world(mid)
         report('SPLINE trim with snap ON:')
         page.keyboard.press('Escape')
@@ -131,9 +131,9 @@ with sync_playwright() as p:
         command('SPLINE 0,0 25,40 50,-40 75,40 100,0 ENTER')
         action('fit')
         page.wait_for_timeout(80)
-        mid = state('Kestrel.Geo.nurbs(kestrel.doc.entities[0],0.5)')
-        q = page.evaluate('(p)=>kestrel.camera.project(p)', mid)
-        print('spline hit test:', page.evaluate('(q)=>{const h=kestrel.hit(q);return h?{type:h.e.type,d:h.distance}:null}', q))
+        mid = state('Axion.Geo.nurbs(axion.doc.entities[0],0.5)')
+        q = page.evaluate('(p)=>axion.camera.project(p)', mid)
+        print('spline hit test:', page.evaluate('(q)=>{const h=axion.hit(q);return h?{type:h.e.type,d:h.distance}:null}', q))
     except Exception:
         traceback.print_exc()
     finally:

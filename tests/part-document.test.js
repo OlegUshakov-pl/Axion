@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 for(const file of ['math','geometry','model','csg','exchange','production','constraints'])require('../web/src/'+file+'.js');
 const PartDocument=require('../web/src/part-document.js');
-const K=globalThis.Kestrel;
+const K=globalThis.Axion;
 const results=[];
 function test(name,fn){try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(error){results.push({name,status:'failed',error:error.message});console.error('FAIL',name,'\n ',error.stack);}}
 const base=()=>({version:1,name:'Bracket',parameters:[{name:'w',expression:'60'},{name:'h',expression:'w/3'}],
@@ -74,7 +74,7 @@ test('rebuild request posts the feature list and stores the result',()=>{
   };
   return part.request({fetch:fake}).then(result=>{
     assert.equal(seen[0].url,'/api/part/rebuild');
-    assert.equal(seen[0].options.headers['X-Kestrel-Client'],'1');
+    assert.equal(seen[0].options.headers['X-Axion-Client'],'1');
     assert.equal(seen[0].body.part.features.length,2);
     assert.equal(result.hash,'abc');
     assert.equal(part.bodies().length,1);

@@ -5,8 +5,12 @@ Analysis date: 2026-12-01. Reference source: `inventcraft/` in this workspace
 `20ebd53b` (2026-11-30, "perf: reduce drawing lag on large CAD drawings").
 This phase produced **only this file**; no code was changed.
 
+> Historical document: it describes the pre-migration KestrelCAD codebase,
+> now named Axion. Paths such as `src/` refer to the former frontend location,
+> now `web/src/`.
+
 All line references below are relative to `inventcraft/` unless a path starts
-with `src/`, `tools/`, `tests/`, or `docs/` (KestrelCAD side).
+with `src/`, `tools/`, `tests/`, or `docs/` (the pre-migration frontend side).
 
 ---
 

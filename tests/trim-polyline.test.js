@@ -1,10 +1,10 @@
-/* Tests for App.trimExtend POLYLINE branch extracted from src/app.js. */
+/* Tests for App.trimExtend POLYLINE branch extracted from web/src/app.js. */
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
-for (const f of ['math', 'geometry', 'model', 'production']) require(path.join(__dirname, '..', 'src', f + '.js'));
-const K = globalThis.Kestrel, { V, segmentDistance, lineIntersection, EPS, TAU } = K.Math, G = K.Geo;
+for (const f of ['math', 'geometry', 'model', 'production']) require(path.join(__dirname, '..', 'web', 'src', f + '.js'));
+const K = globalThis.Axion, { V, segmentDistance, lineIntersection, EPS, TAU } = K.Math, G = K.Geo;
 
-const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '..', 'web', 'src', 'app.js'), 'utf8');
 const start = src.indexOf('        trimExtend(entity');
 const end = src.indexOf('        entityGrips(');
 const body = src.slice(start, end);

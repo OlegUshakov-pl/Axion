@@ -1,6 +1,6 @@
 /* Text styles and local font loading; files never leave the browser. */
 (function(root){
- 'use strict';const K=root.Kestrel,F=K.Fonts,P=K.Production,U=K.UI,esc=U.escape;
+ 'use strict';const K=root.Axion,F=K.Fonts,P=K.Production,U=K.UI,esc=U.escape;
  const commands=[['text-styles','Text styles','STYLE','text'],['font-load','Load font file','FONTLOAD','open'],['font-report','Font dependencies','FONTREPORT','info'],['text-style-apply','Apply text style','TEXTSTYLE','text']];
  for(const[id,label,alias,icon]of commands)U.commands.push({id,label,alias,icon,description:label+' — local stroke and outline fonts'});
  U.groups.Text=[{name:'Annotations',large:['text','leader'],columns:[['table','dimstyles']]},{name:'Text resources',large:['text-styles','font-load'],columns:[['text-style-apply','font-report']]}];

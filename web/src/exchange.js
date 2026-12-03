@@ -1,8 +1,8 @@
-/* Kestrel CAD — local ASCII DXF and SVG exchange.
+/* Axion — local ASCII DXF and SVG exchange.
  * Unsupported entities are reported, never silently presented as supported. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, { V, M, basis, TAU, EPS, angle, faceNormal } = K.Math, G = K.Geo;
+    const K = root.Axion, { V, M, basis, TAU, EPS, angle, faceNormal } = K.Math, G = K.Geo;
     const ACI = ['#000000', '#ef6565', '#e3c55e', '#74c58b', '#5acbd4', '#698ee6', '#c383db', '#dce4ed', '#727d8a', '#a9b3bd'];
     function aciColor(index) { const i = Math.abs(index || 7); if (ACI[i])
         return ACI[i]; const hue = ((i - 10) / 10 % 24) * 15, sat = (i % 2 === 0 ? 1 : .5), value = [1, .8, .6, .5, .3][Math.floor((i % 10) / 2)] || .8; const c = value * sat, x = c * (1 - Math.abs(hue / 60 % 2 - 1)), m = value - c; const rgb = hue < 60 ? [c, x, 0] : hue < 120 ? [x, c, 0] : hue < 180 ? [0, c, x] : hue < 240 ? [0, x, c] : hue < 300 ? [x, 0, c] : [c, 0, x]; return '#' + rgb.map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join(''); }
@@ -672,7 +672,7 @@
             svg.push('</g>');
         }
         if (options.sheet)
-            svg.push(`<g fill="none" stroke="#26333e" stroke-width="1"><rect x="12" y="12" width="${w - 24}" height="${h - 24}"/><path d="M${w - 480},${h - 112}H${w - 12}M${w - 480},${h - 12}V${h - 112}"/></g><g fill="#26333e" font-family="Arial,sans-serif"><text x="${w - 460}" y="${h - 79}" font-size="20">${xml(doc.name)}</text><text x="${w - 460}" y="${h - 49}" font-size="12">KESTREL CAD · MODEL SPACE · FIT TO SHEET</text><text x="${w - 460}" y="${h - 27}" font-size="11">${xml(doc.units)} · ${new Date().toISOString().slice(0, 10)}</text></g>`);
+            svg.push(`<g fill="none" stroke="#26333e" stroke-width="1"><rect x="12" y="12" width="${w - 24}" height="${h - 24}"/><path d="M${w - 480},${h - 112}H${w - 12}M${w - 480},${h - 12}V${h - 112}"/></g><g fill="#26333e" font-family="Arial,sans-serif"><text x="${w - 460}" y="${h - 79}" font-size="20">${xml(doc.name)}</text><text x="${w - 460}" y="${h - 49}" font-size="12">AXION · MODEL SPACE · FIT TO SHEET</text><text x="${w - 460}" y="${h - 27}" font-size="11">${xml(doc.units)} · ${new Date().toISOString().slice(0, 10)}</text></g>`);
         svg.push('</svg>');
         return svg.join('');
     }

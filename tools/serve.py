@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kestrel CAD localhost server and optional LibreDWG conversion bridge.
+"""Axion localhost server and optional LibreDWG conversion bridge.
 
 No pip dependencies. Run from any directory: python3 tools/serve.py [--port 8000].
 Converters are external executables, never downloaded or bundled by this app.
@@ -28,7 +28,8 @@ CONVERT_LOCK = threading.BoundedSemaphore(1)
 
 def converter(name: str) -> str | None:
     """Allow an explicit absolute executable path or normal PATH lookup."""
-    override = os.environ.get('KESTREL_' + name.upper())
+    # TODO: remove after migration — legacy environment variable name.
+    override = os.environ.get('AXION_' + name.upper()) or os.environ.get('KESTREL_' + name.upper())
     if override:
         p = Path(override).expanduser().resolve()
         return str(p) if p.is_file() and os.access(p, os.X_OK) else None
@@ -38,7 +39,7 @@ def converter(name: str) -> str | None:
 def capabilities() -> dict:
     read, write = converter('dwg2dxf'), converter('dxf2dwg')
     return {
-        'application': 'Kestrel CAD bridge', 'version': '1.0.0',
+        'application': 'Axion bridge', 'version': '1.0.0',
         'dwgRead': bool(read), 'dwgWrite': bool(write),
         'brep': bool(importlib.util.find_spec('cadquery')),
         'partRebuild': bool(importlib.util.find_spec('cadquery')),
@@ -52,7 +53,7 @@ def capabilities() -> dict:
 
 
 class Handler(SimpleHTTPRequestHandler):
-    server_version = 'KestrelLocal/1.0'
+    server_version = 'AxionLocal/1.0'
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
@@ -77,7 +78,9 @@ class Handler(SimpleHTTPRequestHandler):
         if origin and origin != 'http://' + host:
             self.json_response(403, {'error': 'Cross-origin requests are not allowed.'})
             return False
-        if post and self.headers.get('X-Kestrel-Client') != '1':
+        # TODO: remove after migration — legacy request header.
+        client = self.headers.get('X-Axion-Client') or self.headers.get('X-Kestrel-Client')
+        if post and client != '1':
             self.json_response(403, {'error': 'Missing local application request header.'})
             return False
         return True
@@ -99,7 +102,7 @@ class Handler(SimpleHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path in ('/', '/index.html'):
             self.path = '/web/index.html'
-        elif path.startswith('/src/'):
+        elif path.startswith(('/src/', '/styles/')):
             self.path = '/web' + path
         return urlsplit(self.path).path
 
@@ -179,7 +182,7 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError('Incomplete request body.')
             if source_ext == '.dwg' and not content.startswith((b'AC10', b'AC1.', b'AC2.', b'MC0.0')):
                 raise ValueError('Input does not have a recognized DWG signature.')
-            with tempfile.TemporaryDirectory(prefix='kestrel-cad-') as temp:
+            with tempfile.TemporaryDirectory(prefix='axion-') as temp:
                 directory = Path(temp)
                 source, output = directory / ('input' + source_ext), directory / ('output' + output_ext)
                 source.write_bytes(content)
@@ -251,7 +254,7 @@ class Handler(SimpleHTTPRequestHandler):
             # Parsing here rejects malformed input before starting expensive native imports.
             if not isinstance(json.loads(content), dict):
                 raise ValueError('Expected a structured request object.')
-            with tempfile.TemporaryDirectory(prefix='kestrel-native-') as tmp:
+            with tempfile.TemporaryDirectory(prefix='axion-native-') as tmp:
                 with (Path(tmp)/'result.json').open('w+b') as output, (Path(tmp)/'worker.log').open('w+b') as log:
                     result = subprocess.run([sys.executable, str(ROOT/'tools'/script)], input=content,
                                             stdout=output, stderr=log, cwd=tmp, timeout=60,
@@ -285,7 +288,7 @@ def main():
     server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
     server.daemon_threads = True
     url = f'http://localhost:{args.port}'
-    print(f'Kestrel CAD — {url}\nServing {ROOT}\nDWG codec: {capabilities()["reason"]}\nPress Ctrl+C to stop.', flush=True)
+    print(f'Axion — {url}\nServing {ROOT}\nDWG codec: {capabilities()["reason"]}\nPress Ctrl+C to stop.', flush=True)
     if args.open:
         webbrowser.open(url)
     try:

@@ -55,32 +55,32 @@ with sync_playwright() as p:
     page.set_default_timeout(8000)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    url = os.environ.get('KESTREL_TEST_URL')
+    url = os.environ.get('AXION_TEST_URL')
     if url:
         page.goto(url, wait_until='domcontentloaded')
     else:
-        page.set_content((ROOT / 'Kestrel-CAD.html').read_text(encoding='utf-8'), wait_until='domcontentloaded')
+        page.set_content((ROOT / 'Axion.html').read_text(encoding='utf-8'), wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready === "true"', timeout=30000)
 
-    page.evaluate("""()=>{kestrel.closeDialog();kestrel.cancel(false);kestrel.docs=[kestrel.doc];
-        kestrel.run('new');kestrel.settings.osnap=false;kestrel.settings.snap=false;
-        kestrel.settings.ortho=false;kestrel.settings.polar=false;kestrel.refresh();}""")
+    page.evaluate("""()=>{axion.closeDialog();axion.cancel(false);axion.docs=[axion.doc];
+        axion.run('new');axion.settings.osnap=false;axion.settings.snap=false;
+        axion.settings.ortho=false;axion.settings.polar=false;axion.refresh();}""")
     page.wait_for_timeout(80)
 
     for tname, tdef in TARGETS.items():
         for cname, cdefs in CUTTERS.items():
             setup = {'target': tdef, 'cutters': cdefs, 'click': CLICKS[tname]}
             out = page.evaluate("""(cfg)=>{
-                kestrel.cancel(false);
-                const doc = kestrel.doc;
+                axion.cancel(false);
+                const doc = axion.doc;
                 doc.entities.length = 0; doc.selection = new Set(); doc.reindex();
                 const t = doc.add({...cfg.target});
                 const cutters = cfg.cutters.map(c=>doc.add({...c}));
                 let click = cfg.click;
-                if (!click) { const g = Kestrel.Geo.geometry(t, .5); click = g.segments[Math.floor(g.segments.length/2)][0]; }
+                if (!click) { const g = Axion.Geo.geometry(t, .5); click = g.segments[Math.floor(g.segments.length/2)][0]; }
                 const before = doc.entities.length, undos = doc.undoStack.length;
                 try {
-                    kestrel.trimExtend(t, click, false, []);
+                    axion.trimExtend(t, click, false, []);
                     return {status:'ok', before, after:doc.entities.length, undo:doc.undoStack.length-undos,
                             types:doc.entities.map(e=>e.type)};
                 } catch (e) { return {status:'error', error:e.message, before, after:doc.entities.length,

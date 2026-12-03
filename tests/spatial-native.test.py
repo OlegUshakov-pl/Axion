@@ -13,7 +13,7 @@ def native(op,params=None,inputs=None):return N.execute({'op':op,'params':params
 box=native('box',{'width':10,'depth':20,'height':30})
 header="""
 for(const f of ['math','geometry','model','exchange','production','kernel','constraints','spatial-constraints'])require('./web/src/'+f+'.js');
-const K=globalThis.Kestrel,C=K.SpatialConstraints,M=K.Math.M;
+const K=globalThis.Axion,C=K.SpatialConstraints,M=K.Math.M;
 const source=JSON.parse(require('fs').readFileSync(0,'utf8')),d=new K.Drawing();d.currentLayer='0';const e=d.add(K.Kernel.body(source));
 """
 def solve(script):

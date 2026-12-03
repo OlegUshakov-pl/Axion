@@ -1,7 +1,7 @@
 /* Native solid tooling. Numerical fields operate on actual OCCT topology. */
 (function(root){
     'use strict';
-    const K=root.Kestrel,U=K.UI,N=K.Kernel,P=K.Production,{M,V}=K.Math,esc=U.escape;
+    const K=root.Axion,U=K.UI,N=K.Kernel,P=K.Production,{M,V}=K.Math,esc=U.escape;
     const commands=[
         ['solid-box','Native box','SOLIDBOX','box'],['solid-cylinder','Native cylinder','SOLIDCYLINDER','cylinder'],['solid-cone','Native cone','SOLIDCONE','cone'],['solid-sphere','Native sphere','SOLIDSPHERE','sphere'],['solid-torus','Native torus','SOLIDTORUS','torus'],
         ['solid-extrude','Native extrude','SOLIDEXTRUDE','extrude'],['solid-revolve','Native revolve','SOLIDREVOLVE','revolve'],['solid-loft','Native loft','SOLIDLOFT','extrude'],['solid-sweep','Native sweep','SOLIDSWEEP','extrude'],

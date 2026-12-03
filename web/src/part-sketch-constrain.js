@@ -1,9 +1,9 @@
-/* Kestrel CAD — TASK-3 Phase 3 part-sketch constraints, General Dimension,
+/* Axion — TASK-3 Phase 3 part-sketch constraints, General Dimension,
    sketch status, drag-with-solver, project geometry. Additive; reuses
    K.Constraints + PartDocument + K.Kernel; does NOT change Drawing behavior. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel || (root.Kestrel = {});
+    const K = root.Axion || (root.Axion = {});
     const clone = v => v == null ? v : JSON.parse(JSON.stringify(v));
 
     /* Geometric constraints (reuse K.Constraints.TYPES; Smooth added). */

@@ -23,10 +23,10 @@ try:
   browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
   page=browser.new_page(viewport={'width':1600,'height':1050},accept_downloads=True);page.set_default_timeout(65000);page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(url,wait_until='domcontentloaded');page.wait_for_function('document.documentElement.dataset.ready==="true"')
-  def action(s):page.evaluate('(s)=>kestrel.run(s)',s)
+  def action(s):page.evaluate('(s)=>axion.run(s)',s)
   def setup(items=None):
-   page.evaluate('kestrel.closeDialog();kestrel.cancel(false);for(const d of kestrel.docs.slice()){if(d!==kestrel.doc){d.dirty=false;kestrel.closeDocument(d.id);}}');action('new')
-   page.evaluate('(items)=>{const d=kestrel.doc;d.transaction("Native fixture",()=>{for(const item of items)d.add(Kestrel.Kernel.body(item));d.selection=new Set(d.entities.map(e=>e.id));});kestrel.selectionChanged();kestrel.fit(false);kestrel.autosave();}',[box] if items is None else items)
+   page.evaluate('axion.closeDialog();axion.cancel(false);for(const d of axion.docs.slice()){if(d!==axion.doc){d.dirty=false;axion.closeDocument(d.id);}}');action('new')
+   page.evaluate('(items)=>{const d=axion.doc;d.transaction("Native fixture",()=>{for(const item of items)d.add(Axion.Kernel.body(item));d.selection=new Set(d.entities.map(e=>e.id));});axion.selectionChanged();axion.fit(false);axion.autosave();}',[box] if items is None else items)
   def submit(values=None,error=None):
    for key,value in (values or {}).items():page.locator(f'#modal [name="{key}"]').fill(str(value))
    page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal").open || !document.querySelector("#modal-error").hidden')
@@ -35,41 +35,41 @@ try:
   def test(name,fn):
    before=len(errors)
    try:fn();assert len(errors)==before,errors[before:];results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
-   except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('kestrel.closeDialog();kestrel.cancel(false)')
+   except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('axion.closeDialog();axion.cancel(false)')
   def edges():
-   setup();original=page.evaluate('JSON.stringify(kestrel.doc.entities[0])');history=page.evaluate('kestrel.doc.undoStack.length')
-   page.evaluate("kestrel.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="SOLID"]').click();page.locator('#ribbon [data-action="native-edges"]').click();submit()
-   assert page.evaluate('kestrel.doc.entities.length')==13 and page.evaluate('kestrel.doc.selection.size')==12
-   assert page.evaluate('kestrel.doc.entities.slice(1).every(e=>e.type==="LINE"&&!e.solid)')
-   assert page.evaluate('JSON.stringify(kestrel.doc.entities[0])')==original
-   assert page.evaluate('kestrel.doc.undoStack.length')==history+1
+   setup();original=page.evaluate('JSON.stringify(axion.doc.entities[0])');history=page.evaluate('axion.doc.undoStack.length')
+   page.evaluate("axion.setRibbonWorkspace('MODEL')");page.locator('[data-ribbon="SOLID"]').click();page.locator('#ribbon [data-action="native-edges"]').click();submit()
+   assert page.evaluate('axion.doc.entities.length')==13 and page.evaluate('axion.doc.selection.size')==12
+   assert page.evaluate('axion.doc.entities.slice(1).every(e=>e.type==="LINE"&&!e.solid)')
+   assert page.evaluate('JSON.stringify(axion.doc.entities[0])')==original
+   assert page.evaluate('axion.doc.undoStack.length')==history+1
   test('Solids ribbon extracts twelve editable native box edges without changing source',edges)
   def undo():
-   action('undo');assert page.evaluate('kestrel.doc.entities.length')==1;action('redo');assert page.evaluate('kestrel.doc.entities.length')==13
+   action('undo');assert page.evaluate('axion.doc.entities.length')==1;action('redo');assert page.evaluate('axion.doc.entities.length')==13
   test('Complete extraction is one undoable and redoable operation',undo)
   def subset():
-   setup();action('XEDGES');submit({'indices':'4,1'});assert page.evaluate('kestrel.doc.entities.length')==3
-   assert page.evaluate('kestrel.doc.entities.slice(1).every(e=>e.type==="LINE")')
+   setup();action('XEDGES');submit({'indices':'4,1'});assert page.evaluate('axion.doc.entities.length')==3
+   assert page.evaluate('axion.doc.entities.slice(1).every(e=>e.type==="LINE")')
   test('XEDGES accepts selected current native edge indices',subset)
   def invalid():
-   setup();action('XEDGES');snapshot=page.evaluate('kestrel.doc.snapshot()');submit({'indices':'999'},'index');assert page.evaluate('kestrel.doc.snapshot()')==snapshot
-   submit({'indices':'1,1'},'indices');assert page.evaluate('kestrel.doc.snapshot()')==snapshot
-   submit({'indices':'2'});assert page.evaluate('kestrel.doc.entities.length')==2
+   setup();action('XEDGES');snapshot=page.evaluate('axion.doc.snapshot()');submit({'indices':'999'},'index');assert page.evaluate('axion.doc.snapshot()')==snapshot
+   submit({'indices':'1,1'},'indices');assert page.evaluate('axion.doc.snapshot()')==snapshot
+   submit({'indices':'2'});assert page.evaluate('axion.doc.entities.length')==2
   test('Invalid edge indices reject atomically and can be corrected',invalid)
   def circular():
-   setup([cylinder]);action('SECTIONCURVES');submit({'origin':'0,0,6'});e=page.evaluate('kestrel.doc.entities[1]')
+   setup([cylinder]);action('SECTIONCURVES');submit({'origin':'0,0,6'});e=page.evaluate('axion.doc.entities[1]')
    assert e['type']=='CIRCLE' and abs(e['radius']-4)<1e-10 and abs(e['center'][2]-6)<1e-10
   test('SECTIONCURVES creates a true editable circular section',circular)
   def oblique():
-   setup([cylinder]);action('SECTIONCURVES');submit({'origin':'0,0,6','normal':'0,1,2'});e=page.evaluate('kestrel.doc.entities[1]')
+   setup([cylinder]);action('SECTIONCURVES');submit({'origin':'0,0,6','normal':'0,1,2'});e=page.evaluate('axion.doc.entities[1]')
    assert e['type']=='ELLIPSE' and abs(e['rx']-4*math.sqrt(1.25))<1e-9 and abs(e['ry']-4)<1e-9
   test('Oblique native cylinder section retains analytic ellipse axes',oblique)
   def ucs():
-   setup([cylinder]);page.evaluate('kestrel.doc.transaction("UCS",()=>kestrel.doc.production.ucs={origin:[0,0,6],x:[1,0,0],y:[0,1,0]})');action('SECTIONCURVES');submit();assert abs(page.evaluate('kestrel.doc.entities[1].center[2]')-6)<1e-9
+   setup([cylinder]);page.evaluate('axion.doc.transaction("UCS",()=>axion.doc.production.ucs={origin:[0,0,6],x:[1,0,0],y:[0,1,0]})');action('SECTIONCURVES');submit();assert abs(page.evaluate('axion.doc.entities[1].center[2]')-6)<1e-9
   test('Section plane input follows the active UCS rather than the camera',ucs)
   def no_hit():
-   setup();action('SECTIONCURVES');snap=page.evaluate('kestrel.doc.snapshot()');history=page.evaluate('kestrel.doc.undoStack.length');submit({'origin':'0,0,99'})
-   assert page.evaluate('kestrel.doc.snapshot()')==snap and page.evaluate('kestrel.doc.undoStack.length')==history
+   setup();action('SECTIONCURVES');snap=page.evaluate('axion.doc.snapshot()');history=page.evaluate('axion.doc.undoStack.length');submit({'origin':'0,0,99'})
+   assert page.evaluate('axion.doc.snapshot()')==snap and page.evaluate('axion.doc.undoStack.length')==history
   test('A missed section changes neither drawing nor undo history',no_hit)
   def download():
    setup([cylinder]);action('SECTIONCURVES');submit({'origin':'0,0,6'})
@@ -80,31 +80,31 @@ try:
   def reopen():
    with page.expect_download() as dl:action('save')
    data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['entities'][0]['solid']['brep'];assert data['entities'][1]['type']=='CIRCLE'
-   page.evaluate('(d)=>kestrel.addDocument(Kestrel.Drawing.from(d))',data);assert page.evaluate('kestrel.doc.entities.length')==2
+   page.evaluate('(d)=>axion.addDocument(Axion.Drawing.from(d))',data);assert page.evaluate('axion.doc.entities.length')==2
   test('Native project reopens source BREP and independent drafting curves',reopen)
   def extrusion():
-   setup([]);page.evaluate('(e)=>{const d=kestrel.doc;d.transaction("Rational profile",()=>{const x=d.add(e);d.selection=new Set([x.id]);});kestrel.selectionChanged();}',spline)
-   action('solid-extrude');submit({'vector':'0,0,7'});e=page.evaluate('kestrel.doc.entities.at(-1)');assert e['solid']['brep'];assert abs(e['solid']['volume']-math.pi*16*7)<1e-6
-   action('undo');assert page.evaluate('kestrel.doc.entities.length')==1
+   setup([]);page.evaluate('(e)=>{const d=axion.doc;d.transaction("Rational profile",()=>{const x=d.add(e);d.selection=new Set([x.id]);});axion.selectionChanged();}',spline)
+   action('solid-extrude');submit({'vector':'0,0,7'});e=page.evaluate('axion.doc.entities.at(-1)');assert e['solid']['brep'];assert abs(e['solid']['volume']-math.pi*16*7)<1e-6
+   action('undo');assert page.evaluate('axion.doc.entities.length')==1
   test('A clamped rational circular SPLINE drives actual native extrusion and undo',extrusion)
   def sweep():
-   setup([]);page.evaluate('()=>{const d=kestrel.doc;d.transaction("Sweep profiles",()=>{const a=d.add("CIRCLE",{center:[0,0,0],radius:2}),b=d.add("SPLINE",{controlPoints:[[0,0,0],[0,0,20]],degree:1,knots:[0,0,1,1]});d.selection=new Set([a.id,b.id]);});kestrel.selectionChanged();}')
-   action('solid-sweep');submit();assert abs(page.evaluate('kestrel.doc.entities.at(-1).solid.volume')-math.pi*80)<1e-6
+   setup([]);page.evaluate('()=>{const d=axion.doc;d.transaction("Sweep profiles",()=>{const a=d.add("CIRCLE",{center:[0,0,0],radius:2}),b=d.add("SPLINE",{controlPoints:[[0,0,0],[0,0,20]],degree:1,knots:[0,0,1,1]});d.selection=new Set([a.id,b.id]);});axion.selectionChanged();}')
+   action('solid-sweep');submit();assert abs(page.evaluate('axion.doc.entities.at(-1).solid.volume')-math.pi*80)<1e-6
   test('Open clamped SPLINE serves as a real native sweep path',sweep)
   def locks():
-   setup();page.evaluate('kestrel.doc.layer(kestrel.doc.entities[0]).locked=true');action('XEDGES');snap=page.evaluate('kestrel.doc.snapshot()');submit(error='unlocked');assert page.evaluate('kestrel.doc.snapshot()')==snap
-   page.evaluate('kestrel.closeDialog();kestrel.doc.currentLayer="construction"');action('XEDGES');submit();assert page.evaluate('kestrel.doc.entities.slice(1).every(e=>e.layer==="construction")')
+   setup();page.evaluate('axion.doc.layer(axion.doc.entities[0]).locked=true');action('XEDGES');snap=page.evaluate('axion.doc.snapshot()');submit(error='unlocked');assert page.evaluate('axion.doc.snapshot()')==snap
+   page.evaluate('axion.closeDialog();axion.doc.currentLayer="construction"');action('XEDGES');submit();assert page.evaluate('axion.doc.entities.slice(1).every(e=>e.layer==="construction")')
   test('Read-only locked sources can extract to an unlocked current layer',locks)
   def stale():
-   setup();action('XEDGES');page.evaluate('kestrel.doc.transaction("New edit",()=>kestrel.doc.add("POINT",{position:[1,2,3]}))');snap=page.evaluate('kestrel.doc.snapshot()');submit(error='changed');assert page.evaluate('kestrel.doc.snapshot()')==snap
+   setup();action('XEDGES');page.evaluate('axion.doc.transaction("New edit",()=>axion.doc.add("POINT",{position:[1,2,3]}))');snap=page.evaluate('axion.doc.snapshot()');submit(error='changed');assert page.evaluate('axion.doc.snapshot()')==snap
   test('An extraction dialog cannot overwrite a newer document edit',stale)
   def cancelled():
-   setup();page.evaluate('()=>{const N=Kestrel.Kernel;window.originalCurveRequest=N.request;window.curveGateDone=false;N.request=async(...args)=>{await new Promise(resolve=>window.releaseCurveGate=resolve);try{return await window.originalCurveRequest(...args);}finally{window.curveGateDone=true;}};}')
+   setup();page.evaluate('()=>{const N=Axion.Kernel;window.originalCurveRequest=N.request;window.curveGateDone=false;N.request=async(...args)=>{await new Promise(resolve=>window.releaseCurveGate=resolve);try{return await window.originalCurveRequest(...args);}finally{window.curveGateDone=true;}};}')
    try:
     action('XEDGES');page.locator('#modal-submit').click();page.wait_for_function('typeof window.releaseCurveGate==="function"')
-    page.evaluate('()=>{kestrel.closeDialog();kestrel.dialog({title:"Replacement",html:"<p>Do not apply old extraction.</p>",closeOnly:true});}');snap=page.evaluate('kestrel.doc.snapshot()')
-    page.evaluate('window.releaseCurveGate()');page.wait_for_function('window.curveGateDone && !document.querySelector("#modal-error").hidden');assert page.evaluate('kestrel.doc.snapshot()')==snap
-   finally:page.evaluate('Kestrel.Kernel.request=window.originalCurveRequest;kestrel.closeDialog()')
+    page.evaluate('()=>{axion.closeDialog();axion.dialog({title:"Replacement",html:"<p>Do not apply old extraction.</p>",closeOnly:true});}');snap=page.evaluate('axion.doc.snapshot()')
+    page.evaluate('window.releaseCurveGate()');page.wait_for_function('window.curveGateDone && !document.querySelector("#modal-error").hidden');assert page.evaluate('axion.doc.snapshot()')==snap
+   finally:page.evaluate('Axion.Kernel.request=window.originalCurveRequest;axion.closeDialog()')
   test('A completed native request cannot apply after its dialog was replaced',cancelled)
   setup([cylinder]);action('SECTIONCURVES');page.locator('[name="origin"]').fill('0,0,6');page.screenshot(path=str(OUT/'native-curves.png'));browser.close()
 finally:server.terminate();server.wait(timeout=5)

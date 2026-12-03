@@ -2,7 +2,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 for(const file of ['math','geometry','model','csg','exchange','production','constraints','part-document','part-sketches','ui','part-sketch-ui'])require('../web/src/'+file+'.js');
-const K=globalThis.Kestrel,results=[];
+const K=globalThis.Axion,results=[];
 function test(name,fn){try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(error){results.push({name,status:'failed',error:error.message});console.error('FAIL',name,error.stack);}}
 
 test('editor plane helpers round-trip local and world coordinates',()=>{

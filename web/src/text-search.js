@@ -1,7 +1,7 @@
 /* Literal, Unicode-aware annotation search with format-preserving replacements. */
 (function(root){
 'use strict';
-const K=root.Kestrel;
+const K=root.Axion;
 const richLiteral=value=>String(value).replace(/\r\n?/g,"\n").replace(/[\\{}%]/g,c=>c==="%"?"\\U+0025":"\\"+c).replace(/\n/g,"\\P");
 const LIMITS=Object.freeze({query:256,replacement:10000,matches:10000,characters:5000000});
 const plans=new WeakMap(),word=/[\p{L}\p{N}\p{M}_]/u;

@@ -8,26 +8,26 @@ ROOT = Path(__file__).resolve().parent.parent
 
 SCENARIOS = {
     'spline': {
-        'draw': "kestrel.doc.add({type:'SPLINE',degree:3,controlPoints:[[0,0,0],[25,40,0],[50,-40,0],[75,40,0],[100,0,0]]});"
-                "kestrel.doc.add({type:'LINE',points:[[50,-60,0],[50,60,0]]});",
+        'draw': "axion.doc.add({type:'SPLINE',degree:3,controlPoints:[[0,0,0],[25,40,0],[50,-40,0],[75,40,0],[100,0,0]]});"
+                "axion.doc.add({type:'LINE',points:[[50,-60,0],[50,60,0]]});",
         'target': 0, 'click': 'mid',
     },
     'polyline': {
-        'draw': "kestrel.doc.add({type:'POLYLINE',points:[[0,0,0],[50,0,0],[100,0,0]]});"
-                "kestrel.doc.add({type:'LINE',points:[[30,-30,0],[30,30,0]]});"
-                "kestrel.doc.add({type:'LINE',points:[[70,-30,0],[70,30,0]]});",
+        'draw': "axion.doc.add({type:'POLYLINE',points:[[0,0,0],[50,0,0],[100,0,0]]});"
+                "axion.doc.add({type:'LINE',points:[[30,-30,0],[30,30,0]]});"
+                "axion.doc.add({type:'LINE',points:[[70,-30,0],[70,30,0]]});",
         'target': 0, 'click': 'mid',
     },
     'closed polyline': {
-        'draw': "kestrel.doc.add({type:'POLYLINE',closed:true,points:[[0,0,0],[100,0,0],[100,50,0],[0,50,0]]});"
-                "kestrel.doc.add({type:'LINE',points:[[30,-30,0],[30,80,0]]});"
-                "kestrel.doc.add({type:'LINE',points:[[70,-30,0],[70,80,0]]});",
+        'draw': "axion.doc.add({type:'POLYLINE',closed:true,points:[[0,0,0],[100,0,0],[100,50,0],[0,50,0]]});"
+                "axion.doc.add({type:'LINE',points:[[30,-30,0],[30,80,0]]});"
+                "axion.doc.add({type:'LINE',points:[[70,-30,0],[70,80,0]]});",
         'target': 0, 'click': 'mid',
     },
     'spline 4cp': {
-        'draw': "kestrel.doc.add({type:'SPLINE',degree:3,controlPoints:[[0,0,0],[30,40,0],[70,-40,0],[100,0,0]]});"
-                "kestrel.doc.add({type:'LINE',points:[[30,-60,0],[30,60,0]]});"
-                "kestrel.doc.add({type:'LINE',points:[[70,-60,0],[70,60,0]]});",
+        'draw': "axion.doc.add({type:'SPLINE',degree:3,controlPoints:[[0,0,0],[30,40,0],[70,-40,0],[100,0,0]]});"
+                "axion.doc.add({type:'LINE',points:[[30,-60,0],[30,60,0]]});"
+                "axion.doc.add({type:'LINE',points:[[70,-60,0],[70,60,0]]});",
         'target': 0, 'click': 'mid',
     },
 }
@@ -50,24 +50,24 @@ with sync_playwright() as p:
     page.set_default_timeout(8000)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    url = os.environ.get('KESTREL_TEST_URL')
+    url = os.environ.get('AXION_TEST_URL')
     if url:
         page.goto(url, wait_until='domcontentloaded')
     else:
-        page.set_content((ROOT / 'Kestrel-CAD.html').read_text(encoding='utf-8'), wait_until='domcontentloaded')
+        page.set_content((ROOT / 'Axion.html').read_text(encoding='utf-8'), wait_until='domcontentloaded')
     page.wait_for_function('document.documentElement.dataset.ready === "true"', timeout=30000)
 
     def setup(scenario, mode):
         page.evaluate("""([draw,mode])=>{
-            kestrel.closeDialog();kestrel.cancel(false);kestrel.docs=[kestrel.doc];kestrel.run('new');
-            kestrel.settings.snap=mode.snap;kestrel.settings.osnap=mode.osnap;
-            kestrel.settings.ortho=false;kestrel.settings.polar=false;
-            eval(draw);kestrel.refresh();kestrel.run('fit');kestrel.cancel(false);
+            axion.closeDialog();axion.cancel(false);axion.docs=[axion.doc];axion.run('new');
+            axion.settings.snap=mode.snap;axion.settings.osnap=mode.osnap;
+            axion.settings.ortho=false;axion.settings.polar=false;
+            eval(draw);axion.refresh();axion.run('fit');axion.cancel(false);
         }""", [SCENARIOS[scenario]['draw'], mode])
         page.wait_for_timeout(120)
 
     def click_world(point):
-        q = page.evaluate('(p)=>kestrel.camera.project(p)', point)
+        q = page.evaluate('(p)=>axion.camera.project(p)', point)
         r = page.locator('#viewport').bounding_box()
         page.mouse.move(r['x'] + q[0], r['y'] + q[1])
         page.wait_for_timeout(40)
@@ -79,13 +79,13 @@ with sync_playwright() as p:
     def result():
         return page.evaluate("""()=>{
             const toasts=[...document.querySelectorAll('#toast-stack .toast')].map(e=>e.textContent);
-            return {count:kestrel.doc.entities.length,
-                    undo:kestrel.doc.undoStack.length,
-                    types:kestrel.doc.entities.map(e=>e.type),
-                    target:kestrel.doc.entities[0] ? {type:kestrel.doc.entities[0].type,
-                        pts:(kestrel.doc.entities[0].points||kestrel.doc.entities[0].controlPoints||[]).length,
-                        knots:kestrel.doc.entities[0].knots||null}:null,
-                    toasts, prompt:kestrel.prompt()};
+            return {count:axion.doc.entities.length,
+                    undo:axion.doc.undoStack.length,
+                    types:axion.doc.entities.map(e=>e.type),
+                    target:axion.doc.entities[0] ? {type:axion.doc.entities[0].type,
+                        pts:(axion.doc.entities[0].points||axion.doc.entities[0].controlPoints||[]).length,
+                        knots:axion.doc.entities[0].knots||null}:null,
+                    toasts, prompt:axion.prompt()};
         }""")
 
     try:
@@ -93,10 +93,10 @@ with sync_playwright() as p:
             for mname, mode in SNAP_MODES.items():
                 setup(sname, mode)
                 before = result()
-                page.evaluate("()=>kestrel.run('trim')")
+                page.evaluate("()=>axion.run('trim')")
                 page.wait_for_timeout(80)
-                mid = page.evaluate("""(i)=>{const e=kestrel.doc.entities[i];
-                    return e.type==='SPLINE' ? Kestrel.Geo.nurbs(e,.5)
+                mid = page.evaluate("""(i)=>{const e=axion.doc.entities[i];
+                    return e.type==='SPLINE' ? Axion.Geo.nurbs(e,.5)
                          : e.type==='CIRCLE' ? [e.center[0]+e.radius,e.center[1],0]
                          : e.type==='POLYLINE' && e.closed ? [100,25,0] : [50,0,0];}""", sc['target'])
                 click_world(mid)

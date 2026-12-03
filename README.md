@@ -1,13 +1,13 @@
-# Kestrel CAD
+# Axion
 
-![KestrelCad](./previews/fusion-interface-light.png)
-![KestrelCad](./previews/fusion-interface-dark.png)
+![AxionCad](./previews/fusion-interface-light.png)
+![AxionCad](./previews/fusion-interface-dark.png)
 
 A fork of [wieslawsoltes/KestrelCAD](https://github.com/wieslawsoltes/KestrelCAD).
 
 Local-first 2D drafting and 3D modeling in plain HTML, CSS and JavaScript. A custom WebGPU renderer with an automatic Canvas fallback, CAD ribbon, command line, layers, selection, grips and atomic undo/redo. No JavaScript framework, no CDN, no account, no remote drawing service.
 
-Branch builds are not the live site: changes merge into `main` before GitHub Pages publishes them. This is an original Kestrel application, not an Autodesk product or a feature-complete AutoCAD replacement — the honest boundaries are stated in each section below.
+Branch builds are not the live site: changes merge into `main` before GitHub Pages publishes them. This is an original Axion application, not an Autodesk product or a feature-complete AutoCAD replacement — the honest boundaries are stated in each section below.
 
 **Current highlights:** parametric part modeling with an editable feature timeline, parametric and assembly constraints, configurable blocks, native B-rep modeling, rich MTEXT/fields/search, source-faithful DXF exchange, and a manufacturing annotation toolset — dimension text symbols, ISO 286 tolerance classes with numeric limit deviations, GOST-style roughness symbols, numbered position callouts, rotate-by-reference points and right-click command repeat. Each addition keeps native `.kcad` persistence, atomic undo/redo, clipboard support and static DXF export.
 
@@ -35,7 +35,7 @@ Open `http://localhost:8000/`. The server binds to localhost only.
 
 `install.bat` and the venv are tooling-only (tests, build, DWG codec). The application itself runs without any pip/npm package; `python3 tools/serve.py` alone is enough. The optional local B-rep kernel is installed separately, with `requirements-kernel.txt` — see [Native B-rep modeling](#native-b-rep-modeling).
 
-The standalone `Kestrel-CAD.html` is built with `python3 tools/build.py` and can also be served by a static HTTPS host. WebGPU is used only if its adapter and pipelines initialize; otherwise Canvas rendering takes over, and the status bar shows the active renderer.
+The standalone `Axion.html` is built with `python3 tools/build.py` and can also be served by a static HTTPS host. WebGPU is used only if its adapter and pipelines initialize; otherwise Canvas rendering takes over, and the status bar shows the active renderer.
 
 ## Fusion-inspired interface
 
@@ -52,7 +52,7 @@ The workspace uses a flat, system-font UI with light-gray as the default theme. 
 
 ![Dark workspace](previews/fusion-interface-dark.png)
 
-These screenshots are captured from the real offline standalone app with the Canvas compatibility renderer, not from a design mock-up. The interface is original to Kestrel and is not an Autodesk product.
+These screenshots are captured from the real offline standalone app with the Canvas compatibility renderer, not from a design mock-up. The interface is original to Axion and is not an Autodesk product.
 
 ## Workspaces
 
@@ -114,7 +114,7 @@ TASK-3 adds Inventor-style part sketching on top of the `PART` workflow. A part 
 
 Sketch geometry uses the existing bounded **2D constraint solver** (`src/constraints.js`): geometric + dimensional constraints, **Smooth (G2)**, **`D` General Dimension** with driving + **driven (reference)** + expressions/`dN`, sketch status **Fully constrained / Under-constrained N DOF**, drag-with-solver (conflicts rejected before commit), and **Project Geometry / Project Cut Edges** as linked reference. **Profiles**: closed regions, nested holes, and **regions between crossing lines** (kernel planar decomposition); construction/reference ignored. **Extrude** (multi-profile, direction one/both/symmetric/two-distances, output new/join/cut/intersect, taper, extents), **Revolve**, **Hole**, **Fillet**, **Chamfer**, **Shell**, **Pattern/Mirror** reuse the feature history; editing a sketch recomputes dependents in one undo; a missing profile is an error, not silently deleted. **Sketch on face** uses fingerprints with honest **no-persistent-topological-naming** limits. 
 
-**No Drawing-workspace changes.** Sketching, planes, constraints and dimensions work **offline**; **creating solids needs the optional native kernel** (`python3 tools/serve.py`, `requirements-kernel.txt`) else a clear **kernel unavailable** message; saved bodies stay viewable; `.kcad` v1/v2/v3 load; `Kestrel-CAD.html` opens by double-click. `Ctrl+K` lists commands. See [docs/SKETCH-WORKFLOW.md](docs/SKETCH-WORKFLOW.md) and [docs/SKETCH-SHORTCUTS.md](docs/SKETCH-SHORTCUTS.md).
+**No Drawing-workspace changes.** Sketching, planes, constraints and dimensions work **offline**; **creating solids needs the optional native kernel** (`python3 tools/serve.py`, `requirements-kernel.txt`) else a clear **kernel unavailable** message; saved bodies stay viewable; `.kcad` v1/v2/v3 load; `Axion.html` opens by double-click. `Ctrl+K` lists commands. See [docs/SKETCH-WORKFLOW.md](docs/SKETCH-WORKFLOW.md) and [docs/SKETCH-SHORTCUTS.md](docs/SKETCH-SHORTCUTS.md).
 
 ## Configurable blocks
 
@@ -167,7 +167,7 @@ python3 -m playwright install chromium
 python3 tools/verify.py --previews
 ```
 
-- Set `CHROMIUM_PATH` when Chromium is not at `/usr/bin/chromium`, and `KESTREL_TEST_URL=http://localhost:8642/` to test a served application instead of the standalone HTML. Fresh results land in `tests/results/`; `build-info.json` is generated during verification.
+- Set `CHROMIUM_PATH` when Chromium is not at `/usr/bin/chromium`, and `AXION_TEST_URL=http://localhost:8642/` to test a served application instead of the standalone HTML. Fresh results land in `tests/results/`; `build-info.json` is generated during verification.
 - Playwright and ezdxf are test-only; CadQuery is an optional local modeling dependency, never downloaded by the browser.
 - Plain-Node suites (`tests/*.test.js`, run with `node tests/<name>.test.js`) cover fonts, mtext, constraints, blocks, manufacturing annotations, ISO 286 limit deviations and the 60% tolerance text height (`tests/tolerance-height.test.js`), and more; `tests/*.browser.py` drive the real UI through Playwright, and ezdxf audit scripts independently verify DXF exchange. The native browser suite exercises the actual localhost worker.
 
@@ -185,7 +185,7 @@ python3 tools/verify.py --previews
 | `src/fonts.js`, `mtext.js`, `fields.js`, `source-document.js`, `text-search.js` | Fonts, rich text, fields, source fidelity |
 | `src/ui.js`, `app.js` | UI and editing workflows |
 | `tools/serve.py` | Local server and optional DWG codec bridge |
-| `tools/build.py` | Standalone `Kestrel-CAD.html` build |
+| `tools/build.py` | Standalone `Axion.html` build |
 | `tests/` | Core, browser (Playwright), node and ezdxf audit suites |
 
 ## Documentation index

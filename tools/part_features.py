@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Small OCP feature builders for KestrelCAD parts.
+"""Small OCP feature builders for Axion parts.
 
 Sweep/loft ideas adapted from InventCraft (MIT, Copyright (c) 2026 SIA IITEG),
 datum/core/kernel.py sweep_h/loft_h and datum/core/features.py
-SweepFeature/LoftFeature. Re-implemented for KestrelCAD's CadQuery/OCP engine
+SweepFeature/LoftFeature. Re-implemented for Axion's CadQuery/OCP engine
 and bounded JSON profile format; no InventCraft GUI/drawing code is used.
 """
 from __future__ import annotations

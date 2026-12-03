@@ -1,7 +1,7 @@
-/* Kestrel CAD: transactional drafting productivity. Original MIT implementation. */
+/* Axion: transactional drafting productivity. Original MIT implementation. */
 (function (root) {
     'use strict';
-    const K = root.Kestrel, G = K.Geo, P = K.Production, {V, M, TAU} = K.Math;
+    const K = root.Axion, G = K.Geo, P = K.Production, {V, M, TAU} = K.Math;
     const MAX_STATIONS = 10000, EPS = 1e-9;
     const clone = K.clone;
     const finite = (value, label, minimum = -1e12, maximum = 1e12) => {

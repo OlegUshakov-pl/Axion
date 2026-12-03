@@ -1,8 +1,8 @@
 'use strict';
 const fs=require('fs'),path=require('path'),assert=require('assert'),root=path.resolve(__dirname,'..');
 const names=new Set(['math.js','geometry.js','model.js','exchange.js','production.js','kernel.js','constraints.js','spatial-constraints.js','dynamic-blocks.js','fonts.js','unicode-bidi.js','mtext.js','source-document.js','productivity.js','fields.js']);
-for(const m of fs.readFileSync(path.join(root,'web/index.html'),'utf8').matchAll(/<script src="src\/([^"/]+)"/g))if(names.has(m[1]))require(path.join(root,'src',m[1]));
-const K=globalThis.Kestrel,F=K.Fields,M=K.Math.M,results=[];assert(F,'Field core must be loaded by index.html.');
+for(const m of fs.readFileSync(path.join(root,'web/index.html'),'utf8').matchAll(/<script src="src\/([^"/]+)"/g))if(names.has(m[1]))require(path.join(root,'web','src',m[1]));
+const K=globalThis.Axion,F=K.Fields,M=K.Math.M,results=[];assert(F,'Field core must be loaded by index.html.');
 function test(name,fn){try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(e){results.push({name,status:'failed',error:e.stack});console.error('FAIL',name,e.stack);}}
 function fixture(){const d=new K.Drawing('Field test');let l,t;d.transaction('Fixture',()=>{l=d.add('LINE',{points:[[0,0,0],[30,40,0]]});t=d.add('TEXT',{position:[0,15,0],height:3,text:'Label'});});return {d,l,t};}
 function bind(s,options={}){return {version:1,target:'text',template:'{{Value}}',sources:[{name:'Value',...s}],precision:2,...options};}

@@ -1,6 +1,6 @@
 /* 3D constraint authoring, named dimensions and rigid datum mating. */
 (function(root){
-'use strict';const K=root.Kestrel,C=K.SpatialConstraints,U=K.UI,esc=U.escape,{V,M}=K.Math;
+'use strict';const K=root.Axion,C=K.SpatialConstraints,U=K.UI,esc=U.escape,{V,M}=K.Math;
 const commands=[['spatial-joints','Joint limits / drive','JOINTLIMITS','settings'],['spatial-add','3D constraint','3DCONSTRAINT','snap'],['spatial-mate','Assembly mate','3DMATE','link'],['spatial-distance','3D driving dimension','3DDIM','dimension'],['spatial-fix','Fix selected bodies','3DFIX','lock'],['spatial-manage','Constraints','3DCONSTRAINTS','properties'],['spatial-parameters','3D parameters','3DPARAMETERS','settings'],['spatial-solve','Solve in 3D','3DSOLVE','check'],['spatial-report','3D degrees of freedom','3DDOF','info'],['spatial-example','3D assembly example','3DASSEMBLY','box']];
 for(const[id,label,alias,icon]of commands)U.commands.push({id,label,alias,icon,description:label+' — native browser free-space geometry and rigid poses'});
 U.groups.Assembly=[{name:'Spatial constraints',large:['spatial-add','spatial-mate'],columns:[['spatial-distance','spatial-fix','spatial-solve']]},{name:'Design',large:['spatial-parameters','spatial-manage'],columns:[['spatial-joints','spatial-report','spatial-example']]}];
