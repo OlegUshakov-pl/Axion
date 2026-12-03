@@ -1,7 +1,7 @@
 # Axion
 
-![AxionCad](./previews/fusion-interface-light.png)
-![AxionCad](./previews/fusion-interface-dark.png)
+![AxionCad](./previews/axion-2d-light.png)
+![AxionCad](./previews/axion-2d-dark.png)
 
 A fork of [wieslawsoltes/KestrelCAD](https://github.com/wieslawsoltes/KestrelCAD).
 
