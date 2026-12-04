@@ -8,6 +8,16 @@ from axion.core.sketch.dimensions import (
     dimension_parameters,
     next_dimension_name,
 )
+from axion.core.sketch.diagnostics import (
+    BROKEN,
+    CONFLICTING,
+    FULLY_CONSTRAINED,
+    OK,
+    OVER_CONSTRAINED,
+    UNDER_CONSTRAINED,
+    SketchDiagnostics,
+    diagnostics,
+)
 from axion.core.sketch.entities import Sketch, SketchEntity
 from axion.core.sketch.extend import extend_line, extend_line_to_point
 from axion.core.sketch.fillet_chamfer import chamfer_corner, fillet_corner
@@ -44,4 +54,6 @@ __all__ = [
     "pattern_linear", "pattern_circular",
     "split_line", "split_line_at_point", "split_polyline_at_cutters",
     "trim_line", "trim_line_by_cutters",
+    "SketchDiagnostics", "diagnostics",
+    "OK", "UNDER_CONSTRAINED", "FULLY_CONSTRAINED", "OVER_CONSTRAINED", "CONFLICTING", "BROKEN",
 ]
