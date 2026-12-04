@@ -7,6 +7,22 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- **Timeline panel**: separate vertical Timeline (feature history) with
+  `toggle-timeline`, persisted `timelineLayout`; synced selection with Browser.
+- **Correct Sketch → Finish Sketch → Feature**: canonical `sketch.start`,
+  `sketch.finish`, `sketch.edit`; creating a sketch adds a `{type:'sketch'}`
+  construction feature in the same undo step; **Finish Sketch** (ribbon,
+  right-click, F6) rebuilds dependents and marks lost profiles; consumed
+  sketches stay visible and referenced by id; `axion.core.sketch.SketchSession`.
+- **Assemblies**: `AssemblyDocument` component `path` stored as a relative
+  POSIX path with absolute-path/`..` rejection, duplicate-id and
+  constraint-reference validation, `resolve_paths`/`normalize_paths`, broken
+  links reported; `.axasm` `load_assembly`/`save_assembly_document`; basic
+  constraints **Mate** (`assembly-mate`, plane-mate), **Flush**
+  (`assembly-flush`, same-direction), **Coincident** (`assembly-coincident`),
+  **Concentric** (`assembly-concentric`, coaxial), **Angle**
+  (`assembly-angle`), **Fixed / Ground** (`assembly-ground`, fixed-entity);
+  Browser components + constraints.
 - **Command line hidden by default**: the AutoCAD-style command line is an
   optional power-user panel; toggle it via **Show Command Line**
   (`toggle-command-line`, COMMANDLINE) in UTILITIES/HELP ▸ Command line or
