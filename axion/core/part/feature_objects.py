@@ -79,6 +79,9 @@ class ExtrudeFeature(Feature):
     operation: str = "new"
     origin: list | None = None
     symmetric: bool = False
+    # Section 4.2 explicit aliases (kernel reads symmetric/direction; no new kernel modes):
+    midplane: bool = False        # alias of symmetric
+    two_sided: bool = False       # two-sided; maps to direction 'both' when not symmetric
 
     def validate(self) -> None:
         super().validate()
@@ -98,9 +101,13 @@ class ExtrudeFeature(Feature):
             raise ValidationError("holes must be a list.")
 
     def to_dict(self) -> dict:
+        symmetric = self.symmetric or self.midplane
+        direction = self.direction
+        if not symmetric and self.two_sided and direction == "one":
+            direction = "both"
         params = {"vector": list(self.vector), "distance": self.distance, "taper": self.taper,
-                  "direction": self.direction, "operation": self.operation, "holes": list(self.holes),
-                  "symmetric": self.symmetric}
+                  "direction": direction, "operation": self.operation, "holes": list(self.holes),
+                  "symmetric": symmetric}
         if self.sketch is not None:
             params["sketch"] = self.sketch
         if self.profile is not None:
@@ -122,6 +129,7 @@ class RevolveFeature(Feature):
     axis_start: list = field(default_factory=lambda: [0.0, 0.0, 0.0])
     axis_end: list = field(default_factory=lambda: [0.0, 0.0, 1.0])
     operation: str = "new"
+    symmetric: bool = False   # section 4.2: symmetric revolve about... axis
 
     def validate(self) -> None:
         super().validate()
@@ -136,7 +144,8 @@ class RevolveFeature(Feature):
 
     def to_dict(self) -> dict:
         params = {"angle": self.angle, "axisStart": list(self.axis_start),
-                  "axisEnd": list(self.axis_end), "operation": self.operation, "holes": list(self.holes)}
+                  "axisEnd": list(self.axis_end), "operation": self.operation, "holes": list(self.holes),
+                  "symmetric": self.symmetric}
         if self.sketch is not None:
             params["sketch"] = self.sketch
         if self.profile is not None:
@@ -158,6 +167,7 @@ class HoleFeature(Feature):
     operation: str = "cut"
     sketch: str | None = None
     body: str | None = None
+    through_all: bool = False   # section 4.2: through-all (depth not required)
 
     def validate(self) -> None:
         super().validate()
@@ -166,7 +176,8 @@ class HoleFeature(Feature):
         if self.operation not in HOLE_OPERATIONS:
             raise ValidationError("A hole must join, cut or intersect an existing body.")
         _positive(self.diameter, "hole diameter")
-        _positive(self.depth, "hole depth")
+        if not self.through_all:
+            _positive(self.depth, "hole depth")
         direction = _vector(self.direction, "hole direction")
         if sum(v * v for v in direction) < 1e-12:
             raise ValidationError("Hole direction must be nonzero.")
@@ -187,6 +198,8 @@ class HoleFeature(Feature):
     def to_dict(self) -> dict:
         params = {"points": [list(p) for p in self.points], "diameter": self.diameter, "depth": self.depth,
                   "direction": list(self.direction), "type": self.hole_type, "operation": self.operation}
+        if self.through_all:
+            params["throughAll"] = True
         if self.head_diameter is not None:
             params["headDiameter"] = self.head_diameter
         if self.head_depth is not None:
@@ -227,19 +240,29 @@ class ChamferFeature(Feature):
     distance2: float | None = None
     edges: list = field(default_factory=list)
     body: str | None = None
+    # section 4.2: distance-distance OR distance-angle
+    angle: float | None = None
+    mode: str = "distance-distance"   # "distance-distance" | "distance-angle"
 
     def validate(self) -> None:
         super().validate()
         _positive(self.distance, "distance")
-        if self.distance2 is not None:
+        if self.mode not in ("distance-distance", "distance-angle"):
+            raise ValidationError(f"Unknown chamfer mode: {self.mode!r}.")
+        if self.mode == "distance-angle":
+            if not isinstance(self.angle, (int, float)) or isinstance(self.angle, bool) or not 0.01 <= float(self.angle) <= 179.99:
+                raise ValidationError("distance-angle chamfer angle must be within 0.01..179.99.")
+        elif self.distance2 is not None:
             _positive(self.distance2, "second distance")
         if not isinstance(self.edges, list):
             raise ValidationError("edges must be a list.")
 
     def to_dict(self) -> dict:
-        params = {"distance": self.distance, "edges": list(self.edges)}
+        params = {"distance": self.distance, "edges": list(self.edges), "mode": self.mode}
         if self.distance2 is not None:
             params["distance2"] = self.distance2
+        if self.angle is not None:
+            params["angle"] = self.angle
         if self.body is not None:
             params["body"] = self.body
         return {"id": self.id, "type": "chamfer", "name": self.name, "suppressed": self.suppressed, "params": params}
@@ -286,6 +309,7 @@ def feature_from_dict(data: object) -> Feature:
             distance2=params.get("distance2"), direction=str(params.get("direction", "one") or "one").lower(),
             taper=float(params.get("taper", 0)), operation=operation,
             origin=params.get("origin"), symmetric=bool(params.get("symmetric", False)),
+            midplane=bool(params.get("midplane", False)), two_sided=bool(params.get("two_sided", params.get("two-sided", False))),
         )
     elif kind == "revolve":
         feature = RevolveFeature(
@@ -293,6 +317,7 @@ def feature_from_dict(data: object) -> Feature:
             holes=list(params.get("holes", [])), angle=float(params.get("angle", 360)),
             axis_start=list(params.get("axisStart", [0, 0, 0])), axis_end=list(params.get("axisEnd", [0, 0, 1])),
             operation=params.get("operation", "new"),
+            symmetric=bool(params.get("symmetric", False)),
         )
     elif kind == "hole":
         points = params.get("points", [])
@@ -303,13 +328,16 @@ def feature_from_dict(data: object) -> Feature:
             head_diameter=params.get("headDiameter"), head_depth=params.get("headDepth"),
             angle=float(params.get("angle", 90)), operation=params.get("operation", "cut"),
             sketch=params.get("sketch"), body=params.get("body"),
+            through_all=bool(params.get("throughAll", params.get("through_all", params.get("through-all", False)))),
         )
     elif kind == "fillet":
         feature = FilletFeature(**base, radius=float(params.get("radius", 1)),
                                 edges=list(params.get("edges", [])), body=params.get("body"))
     elif kind == "chamfer":
         feature = ChamferFeature(**base, distance=float(params.get("distance", 1)),
-                                 distance2=params.get("distance2"), edges=list(params.get("edges", [])), body=params.get("body"))
+                                 distance2=params.get("distance2"), edges=list(params.get("edges", [])), body=params.get("body"),
+                                 angle=(float(params["angle"]) if params.get("angle") is not None else None),
+                                 mode=str(params.get("mode", "distance-distance")))
     elif kind == "shell":
         feature = ShellFeature(**base, thickness=float(params.get("thickness", 1)),
                                faces=list(params.get("faces", [])), body=params.get("body"))
