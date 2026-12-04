@@ -9,6 +9,7 @@ from axion.core.sketch.dimensions import (
     next_dimension_name,
 )
 from axion.core.sketch.entities import Sketch, SketchEntity
+from axion.core.sketch.mirror import mirror_entity, mirror_point, mirror_point_about_point
 from axion.core.sketch.offset import offset_circle, offset_line, offset_polyline
 from axion.core.sketch.profile import (
     ProfileError,
@@ -24,4 +25,5 @@ __all__ = [
     "SketchDimension", "DIMENSION_TYPES", "next_dimension_name",
     "dimension_parameters", "dimension_constraints",
     "offset_line", "offset_circle", "offset_polyline",
+    "mirror_point", "mirror_point_about_point", "mirror_entity",
 ]
