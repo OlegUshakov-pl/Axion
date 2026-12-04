@@ -388,7 +388,7 @@
         const drawOverlay = proto.drawOverlay;
         proto.drawOverlay = function (ctx) {
             const r = drawOverlay.call(this, ctx);
-            try { drawOriginOverlay(this, ctx); const mode = this.sketchMode(); if (mode.active) drawSketchGrid(this, ctx, mode); } catch (e) { /* overlay best-effort */ }
+            try { drawOriginOverlay(this, ctx); const mode = this.sketchMode(); if (mode.active) { drawSketchGrid(this, ctx, mode); drawSketchEntities(this, ctx, mode); } } catch (e) { /* overlay best-effort */ }
             return r;
         };
 
@@ -457,6 +457,65 @@
         const o = project(cam, f.origin), ax = project(cam, V3.add(f.origin, V3.mul(f.x, spacing))), ay = project(cam, V3.add(f.origin, V3.mul(f.y, spacing)));
         ctx.setLineDash([]); ctx.strokeStyle = '#e06666'; ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(ax[0], ax[1]); ctx.stroke();
         ctx.strokeStyle = '#6aa84f'; ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(ay[0], ay[1]); ctx.stroke(); ctx.fillStyle = '#ffd24d'; ctx.beginPath(); ctx.arc(o[0], o[1], 3, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+
+    /* Full sketch rendering: draw current sketch entities (world-space) in
+       sketch color; construction dashed; projected reference dimmed. */
+    function drawSketchEntities(app, ctx, mode) {
+        if (!app.camera || !mode.sketchId) return;
+        const part = app.ensurePart ? app.ensurePart() : app.part;
+        const sketch = part && part.sketch ? part.sketch(mode.sketchId) : null;
+        if (!sketch || !Array.isArray(sketch.entities)) return;
+        const cam = app.camera, V3 = K.Math.V;
+        ctx.save();
+        for (const e of sketch.entities) {
+            if (!e) continue;
+            const construction = !!e.construction;
+            const reference = e.projected || e.reference || e.role === 'reference';
+            ctx.setLineDash(construction || reference ? [3, 3] : []);
+            ctx.lineWidth = construction || reference ? 1 : 1.4;
+            ctx.strokeStyle = reference ? 'rgba(120,150,190,0.6)' : construction ? '#8a94a3' : '#0e7c8f';
+            ctx.fillStyle = reference ? 'rgba(120,150,190,0.6)' : construction ? '#8a94a3' : '#0e7c8f';
+            try { drawSketchEntity(ctx, cam, e, V3); } catch (err) { /* entity best-effort */ }
+        }
+        ctx.setLineDash([]); ctx.restore();
+    }
+
+    function drawSketchEntity(ctx, cam, e, V3) {
+        const type = (e.type || '').toUpperCase();
+        const P = p => project(cam, [p[0], p[1], p[2] || 0]);
+        if (type === 'LINE' || type === 'CONSTRUCTION') {
+            const a = e.points ? e.points[0] : e.start, b = e.points ? e.points[1] : e.end;
+            if (!a || !b) return;
+            const p1 = P(a), p2 = P(b);
+            ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+        } else if (type === 'POLYLINE' || type === 'RECTANGLE') {
+            const pts = e.points || [];
+            if (!pts.length) return;
+            ctx.beginPath();
+            const first = P(pts[0]); ctx.moveTo(first[0], first[1]);
+            for (let i = 1; i < pts.length; i++) { const q = P(pts[i]); ctx.lineTo(q[0], q[1]); }
+            if (e.closed) ctx.closePath();
+            ctx.stroke();
+        } else if (type === 'CIRCLE') {
+            const c = P(e.center || e.position || [0, 0, 0]); const r = Number(e.radius) || 0;
+            /* approximate screen radius */
+            const edge = P(V3.add(e.center || e.position || [0, 0, 0], [r, 0, 0]));
+            const rr = Math.hypot(edge[0] - c[0], edge[1] - c[1]);
+            ctx.beginPath(); ctx.arc(c[0], c[1], rr, 0, Math.PI * 2); ctx.stroke();
+        } else if (type === 'ARC') {
+            const c = P(e.center || [0, 0, 0]); const r = Number(e.radius) || 0;
+            const edge = P(V3.add(e.center || [0, 0, 0], [r, 0, 0]));
+            const rr = Math.hypot(edge[0] - c[0], edge[1] - c[1]);
+            const a0 = Number(e.startAngle) || 0, a1 = Number(e.endAngle) || 0;
+            ctx.beginPath(); ctx.arc(c[0], c[1], rr, -a0, -a1, false); ctx.stroke();
+        } else if (type === 'POINT' || type === 'CENTERMARK') {
+            const p = P(e.position || e.center || [0, 0, 0]);
+            ctx.beginPath(); ctx.arc(p[0], p[1], 2.5, 0, Math.PI * 2); ctx.fill();
+        } else if (Array.isArray(e.points) && e.points.length >= 2) {
+            const p1 = P(e.points[0]); const p2 = P(e.points[1]);
+            ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+        }
     }
 
     K.installPartSketchMode = installPartSketchMode;
