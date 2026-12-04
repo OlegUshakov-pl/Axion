@@ -424,7 +424,7 @@
             document.addEventListener('drop', e => { e.preventDefault(); $('drop-zone').hidden = true; const item = e.dataTransfer?.items[0], f = e.dataTransfer?.files[0]; if (!f)
                 return; Promise.resolve(item?.getAsFileSystemHandle?.()).then(handle => this.openFile(f, 'open', handle)).catch(x => this.fail(x)); });
             for (const el of document.querySelectorAll('.panel-resizer,#command-resizer')) {
-                el.addEventListener('pointerdown', e => { e.preventDefault(); const isCommand = el.id === 'command-resizer', isLeft = el.classList.contains('left-resizer'), x = e.clientX, y = e.clientY, initial = isCommand ? $('command-dock').offsetHeight : isLeft ? $('explorer').offsetWidth : $('properties').offsetWidth; el.setPointerCapture(e.pointerId); const move = ev => { const v = isCommand ? clamp(initial + y - ev.clientY, 60, window.innerHeight * .4) : clamp(initial + (isLeft ? 1 : -1) * (ev.clientX - x), 170, 390); document.documentElement.style.setProperty(isCommand ? '--command-height' : isLeft ? '--left-width' : '--right-width', v + 'px'); }; const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); }; el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); });
+                el.addEventListener('pointerdown', e => { e.preventDefault(); const isCommand = el.id === 'command-resizer', isTimeline = el.classList.contains('timeline-resizer'), isLeft = el.classList.contains('left-resizer'), x = e.clientX, y = e.clientY, initial = isCommand ? $('command-dock').offsetHeight : isTimeline ? (this.timelineLayout?.width || 240) : isLeft ? $('explorer').offsetWidth : $('properties').offsetWidth; el.setPointerCapture(e.pointerId); const move = ev => { if (isTimeline) { const vertical = this.timelineLayout?.dock === 'bottom'; const v = clamp(initial + (vertical ? (ev.clientY - y) : (ev.clientX - x)) * (this.timelineLayout?.dock === 'left' ? -1 : 1), 160, 600); if (vertical) { document.documentElement.style.setProperty('--timeline-height', v + 'px'); this.timelineLayout = { ...this.timelineLayout, height: v }; } else { document.documentElement.style.setProperty('--timeline-width', v + 'px'); this.timelineLayout = { ...this.timelineLayout, width: v }; } } else { const v = isCommand ? clamp(initial + y - ev.clientY, 60, window.innerHeight * .4) : clamp(initial + (isLeft ? 1 : -1) * (ev.clientX - x), 170, 390); document.documentElement.style.setProperty(isCommand ? '--command-height' : isLeft ? '--left-width' : '--right-width', v + 'px'); } }; const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); if (isTimeline) this.savePreferences(); }; el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); });
             }
             window.addEventListener('beforeunload', () => this.autosave());
         }
@@ -976,13 +976,17 @@
         }
         /* Timeline: separate movable vertical panel; layout persisted. */
         applyTimelineLayout() {
-            const tl = $('timeline');
+            const tl = $('timeline'), wb = $('workbench');
             if (!tl) return;
             const l = this.timelineLayout || {};
             tl.hidden = !l.visible;
             tl.classList.toggle('collapsed', !!l.collapsed);
             tl.classList.toggle('dock-bottom', l.dock === 'bottom');
+            tl.classList.toggle('dock-left', l.dock === 'left');
+            tl.classList.toggle('dock-right', l.dock !== 'left' && l.dock !== 'bottom');
             document.documentElement.style.setProperty('--timeline-width', (l.width || 240) + 'px');
+            document.documentElement.style.setProperty('--timeline-height', (l.height || 180) + 'px');
+            if (wb) { wb.classList.toggle('hide-timeline', !l.visible); wb.classList.toggle('dock-bottom-timeline', l.dock === 'bottom'); }
         }
         setTimelineLayout(patch) {
             this.timelineLayout = { ...this.timelineLayout, ...patch };

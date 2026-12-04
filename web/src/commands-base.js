@@ -292,6 +292,9 @@
                 case 'toggle-timeline':
                     this.setTimelineLayout({ collapsed: !this.timelineLayout?.collapsed });
                     break;
+                case 'timeline-dock-left': this.setTimelineLayout({ dock: 'left' }); break;
+                case 'timeline-dock-right': this.setTimelineLayout({ dock: 'right' }); break;
+                case 'timeline-dock-bottom': this.setTimelineLayout({ dock: 'bottom' }); break;
                 case 'command-history': {
                     if (!this.commandLineVisible) this.setCommandLineVisible(true);
                     const h = $('command-dock').offsetHeight;
