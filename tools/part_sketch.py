@@ -472,6 +472,57 @@ def profiles_for(identifier, sketches, scope, state, resolve):
     return extract_profiles(resolve(sketch), frame)
 
 
+
+def revolve_axis(params, sketches, scope, state, resolve):
+    """Resolve a Revolve axis from an origin axis, sketch line or work axis.
+
+    Returns ``(start, end)`` world-space 3-vectors. Explicit ``axisStart`` /
+    ``axisEnd`` remain the default so existing documents are unaffected.
+    """
+    source = str(params.get('axisSource', params.get('axis_source', 'points')) or 'points').lower()
+    identifier = params.get('axis')
+    if source == 'points':
+        start = N.vector(params.get('axisStart', [0, 0, 0]), 'axisStart')
+        end = N.vector(params.get('axisEnd', [0, 0, 1]), 'axisEnd')
+        if math.dist(start, end) < 1e-12:
+            raise ValueError('Revolve axis start and end must differ.')
+        return start, end
+    if source == 'origin':
+        axes = {'x': ([0, 0, 0], [1, 0, 0]), 'y': ([0, 0, 0], [0, 1, 0]),
+                'z': ([0, 0, 0], [0, 0, 1])}
+        name = str(identifier or 'z').lower()
+        if name not in axes:
+            raise ValueError('Unknown origin axis: ' + str(identifier))
+        start, end = axes[name]
+        return N.vector(start, 'axisStart'), N.vector(end, 'axisEnd')
+    if source == 'sketch_line':
+        sketch = find_sketch(sketches, params.get('sketch'))
+        frame = plane_frame(resolve(sketch.get('plane', {'type': 'xy'})), state)
+        wanted = str(identifier or '')
+        for entity in resolve(sketch).get('entities', []):
+            if str(entity.get('id', '')) != wanted:
+                continue
+            kind = str(entity.get('type', '')).upper()
+            if kind not in ('LINE', 'POLYLINE') or not isinstance(entity.get('points'), list) or len(entity['points']) < 2:
+                raise ValueError('Revolve axis sketch entity must be a line with two points.')
+            start = N.vector(to_world(to_local(resolve(entity['points'][0]), frame), frame), 'axisStart')
+            end = N.vector(to_world(to_local(resolve(entity['points'][1]), frame), frame), 'axisEnd')
+            return start, end
+        raise ValueError('Revolve axis line not found in sketch: ' + wanted)
+    if source == 'work_axis':
+        wanted = str(identifier or '')
+        for feature in params.get('workFeatures', []) or []:
+            settings = feature.get('params') or {}
+            if str(feature.get('id', '')) == wanted and 'direction' in settings:
+                start = N.vector(settings.get('origin', [0, 0, 0]), 'work axis origin')
+                delta = N.vector(settings.get('direction', [0, 0, 1]), 'work axis direction')
+                end = tuple(start[i] + delta[i] for i in range(3))
+                if math.dist(start, end) < 1e-12:
+                    raise ValueError('Work axis direction must be nonzero.')
+                return start, end
+        raise ValueError('Unknown work axis: ' + wanted)
+    raise ValueError('Unknown revolve axis source: ' + source)
+
 def sketch_points(identifier, sketches, scope, state, resolve):
     """World-space points of a sketch's POINT entities (for Hole placement)."""
     sketch = find_sketch(sketches, identifier)

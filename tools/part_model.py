@@ -197,7 +197,8 @@ METADATA_KEYS = frozenset(('id', 'type', 'name', 'operation', 'fingerprint', 'bo
                            'direction', 'mode', 'extent',
                            # Topology references carry '-' and must not be
                            # parsed as parameter subtraction expressions.
-                           'edges', 'faces', 'target', 'body'))
+                           'edges', 'faces', 'target', 'body',
+                           'axis', 'axisSource', 'axis_source', 'sketch', 'pathSketch'))
 
 
 def resolve(value, scope, key=None):
@@ -386,7 +387,7 @@ def body_index(bodies, target):
     return index
 
 
-def build_tool(kind, params):
+def build_tool(kind, params, sketches=(), state=None, scope=None):
     import cadquery as cq
     if kind == 'box':
         shape = cq.Solid.makeBox(N.positive(params.get('width'), 'width'),
@@ -430,8 +431,8 @@ def build_tool(kind, params):
             shape = fwd.fuse(back).clean()
     elif kind == 'revolve':
         angle = N.num(params.get('angle', 360), 'angle', 0.01, 360)
-        ax0 = N.vector(params.get('axisStart', [0, 0, 0]), 'axis start')
-        ax1 = N.vector(params.get('axisEnd', [0, 0, 1]), 'axis end')
+        ax0, ax1 = S.revolve_axis(params, sketches, scope or {}, state,
+                                  lambda value: resolve(value, scope))
         wires = [profiles[0]] + profiles[1:]
         if params.get('symmetric'):
             # Section 4.2: a symmetric revolve spans +/- angle/2 about the
@@ -642,7 +643,7 @@ def apply_feature(state, feature, scope, sketches=()):
             params['profile'] = profiles[index]['outer']
             params['holes'] = profiles[index]['holes'] + (params.get('holes') or [])
         operation = params.get('operation', 'cut' if kind == 'cut' else 'new')
-        tool = build_tool(kind, params)
+        tool = build_tool(kind, params, sketches, state, scope)
         state.setdefault('tools', {})[feature['id']] = tool
         return combine(state, tool, operation, params, name, feature['id'])
     if kind == 'hole':
