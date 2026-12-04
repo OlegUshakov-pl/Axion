@@ -190,7 +190,14 @@ def parameters(rows):
 
 
 METADATA_KEYS = frozenset(('id', 'type', 'name', 'operation', 'fingerprint', 'body', 'target',
-                          'units', 'kind', 'plane', 'source', 'owner', 'roles', 'sections'))
+                          'units', 'kind', 'plane', 'source', 'owner', 'roles', 'sections',
+                           # Enumerated option names are data, not parameter expressions.
+                           # Without these, 'distance-angle' / 'two-distances' are parsed
+                           # as subtraction of unknown parameters (section 4.2).
+                           'direction', 'mode', 'extent',
+                           # Topology references carry '-' and must not be
+                           # parsed as parameter subtraction expressions.
+                           'edges', 'faces', 'target', 'body'))
 
 
 def resolve(value, scope, key=None):
@@ -402,11 +409,14 @@ def build_tool(kind, params):
         # TASK-3 Phase 4: one side / both / symmetric / two-distances.
         if direction not in ('one', 'both', 'symmetric', 'two-distances', 'two'):
             raise ValueError('Unknown extrude direction: ' + direction)
-        fwd = cq.Solid.extrudeLinear(profiles[0], profiles[1:], delta, taper)
+        # CadQuery's extrudeLinear overload takes a Vector or a tuple; a plain
+        # Python list as vecNormal does not dispatch (section 4.2).
+        forward = cq.Vector(*delta)
+        fwd = cq.Solid.extrudeLinear(profiles[0], profiles[1:], forward, taper)
         if direction == 'one':
             shape = fwd
         elif direction == 'symmetric':
-            back = cq.Solid.extrudeLinear(profiles[0], profiles[1:], [-v for v in delta], taper)
+            back = cq.Solid.extrudeLinear(profiles[0], profiles[1:], forward * -1, taper)
             shape = fwd.fuse(back).clean()
         else:  # 'both' / 'two-distances': second distance on opposite side
             d2 = params.get('distance2')
@@ -415,14 +425,21 @@ def build_tool(kind, params):
                 back_len = n
             else:
                 back_len = N.num(d2, 'second distance', 0, 1e7)
-            back_delta = [-v * (back_len / n) for v in delta]
-            back = cq.Solid.extrudeLinear(profiles[0], profiles[1:], back_delta, taper)
+            back = cq.Solid.extrudeLinear(profiles[0], profiles[1:],
+                                          forward * (-back_len / n), taper)
             shape = fwd.fuse(back).clean()
     elif kind == 'revolve':
-        shape = cq.Solid.revolve(profiles[0], profiles[1:],
-                                 N.num(params.get('angle', 360), 'angle', 0.01, 360),
-                                 N.vector(params.get('axisStart', [0, 0, 0]), 'axis start'),
-                                 N.vector(params.get('axisEnd', [0, 0, 1]), 'axis end'))
+        angle = N.num(params.get('angle', 360), 'angle', 0.01, 360)
+        ax0 = N.vector(params.get('axisStart', [0, 0, 0]), 'axis start')
+        ax1 = N.vector(params.get('axisEnd', [0, 0, 1]), 'axis end')
+        wires = [profiles[0]] + profiles[1:]
+        if params.get('symmetric'):
+            # Section 4.2: a symmetric revolve spans +/- angle/2 about the
+            # profile plane. Rotate the profile by -angle/2 about the axis
+            # before sweeping the full angle; the resulting solid is centred.
+            axis_start, axis_end = cq.Vector(*ax0), cq.Vector(*ax1)
+            wires = [wire.rotate(axis_start, axis_end, -angle / 2) for wire in wires]
+        shape = cq.Solid.revolve(wires[0], wires[1:], angle, ax0, ax1)
     else:
         raise ValueError('Unsupported feature type: ' + str(kind))
     return N.checked(shape)
@@ -493,8 +510,16 @@ def modify(state, kind, params, name, owner=''):
     if kind == 'fillet':
         result = solid.fillet(N.positive(params.get('radius'), 'radius'), picked)
     elif kind == 'chamfer':
+        first = N.positive(params.get('distance'), 'chamfer distance')
         second = N.positive(params['distance2'], 'second distance') if params.get('distance2') is not None else None
-        result = solid.chamfer(N.positive(params.get('distance'), 'distance'), second, picked)
+        if params.get('mode') == 'distance-angle':
+            # Section 4.2: derive the second offset from the chamfer angle
+            # instead of requiring an explicit second distance.
+            angle = N.num(params.get('angle', 45), 'chamfer angle', 0.01, 179.99)
+            second = first * math.tan(angle * math.pi / 180)
+        elif params.get('mode') not in (None, 'distance-distance'):
+            raise ValueError('Unknown chamfer mode: ' + str(params.get('mode')))
+        result = solid.chamfer(first, second, picked)
     else:
         thickness = N.num(params.get('thickness'), 'thickness', -1e7, 1e7)
         if abs(thickness) < 1e-6:
@@ -524,7 +549,8 @@ def hole_tool(params, sketches, scope, state, resolve):
     if not isinstance(points, list) or not points or len(points) > 64:
         raise ValueError('Hole needs 1–64 placement points (or a sketch with points).')
     diameter = N.positive(params.get('diameter'), 'hole diameter')
-    depth = N.positive(params.get('depth'), 'hole depth')
+    through_all = bool(params.get('throughAll', params.get('through_all', False)))
+    depth = N.positive(params.get('depth'), 'hole depth') if not through_all else 1e7  # through-all
     direction = N.vector(params.get('direction', [0, 0, -1]), 'hole direction')
     if sum(v * v for v in direction) < 1e-12:
         raise ValueError('Hole direction must be nonzero.')
