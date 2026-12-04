@@ -79,6 +79,17 @@ class PartDocument(Document):
         self.camera = dict_field(data, "camera") or None
         self.legacy = dict_field(data, "legacy")
 
+    def rebuild(self, tolerance: float = 0.1, use_cache: bool = True):
+        """Rebuild all bodies from this document (Sprint 2, section 4.1).
+
+        Single entry point returning a :class:`RebuildResult` with status per
+        feature; ``features[] -> kernel -> B-rep/cached mesh``. If the optional
+        OCCT kernel is missing, returns cached geometry + clear message instead
+        of crashing. Local import avoids a cycle with ``rebuild.py``.
+        """
+        from axion.core.part.rebuild import rebuild
+        return rebuild(self, tolerance=tolerance, use_cache=use_cache)
+
     def _validate(self) -> None:
         check_records(self.features, "features", ("id", "type"), MAX_FEATURES)
         check_records(self.sketches, "sketches", ("id",), MAX_SKETCHES)
