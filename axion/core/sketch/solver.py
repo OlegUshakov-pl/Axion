@@ -503,7 +503,13 @@ class _Compiled:
     def _value(self, c: Mapping) -> float:
         if c.get("value") is None:
             return 0.0
-        return evaluate(c["value"], lambda name: self.values.get(name, _raise_unknown(name)))
+
+        def lookup(name: str) -> float:
+            if name in self.values:
+                return self.values[name]
+            _raise_unknown(name)
+
+        return evaluate(c["value"], lookup)
 
     def residual(self, x: list) -> list:
         result = [v for c in self.active for v in self.parts(c, x)]
