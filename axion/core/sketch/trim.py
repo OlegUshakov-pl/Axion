@@ -12,10 +12,12 @@ Core, kernel-independent splitting of straight segments. Scope (explicit):
   straight ``cutters`` (reuses :func:`_segments_intersect`) and keep the piece
   containing ``keep_at`` (a parameter in [0, 1]); other pieces are trimmed.
 
-Not implemented here (tracked separately): trim/extend/split for
-POLYLINE/CIRCLE/ARC/SPLINE, extend, sketch fillet/chamfer, pattern, mirror,
+Not implemented here (tracked separately): full trim for CIRCLE/ARC/SPLINE,
+trim-aware profile rebuilding, sketch fillet/chamfer, pattern, mirror,
 projected geometry, sketch-on-face. The JS suite already has richer
-``trim-polyline`` / ``trim-spline``; core currently scopes straight LINE.
+``trim-polyline`` / ``trim-spline``; core scopes straight LINE + POLYLINE.
+``split_polyline_at_cutters`` splits a POLYLINE into pieces at intersections
+(does not remove trimmed spans; which pieces to keep is caller-level).
 """
 from __future__ import annotations
 
@@ -105,6 +107,66 @@ def trim_line(a: object, b: object, t0: object, t1: object, *, keep: str = "oute
     if keep in ("outer", "right") and right is not None:
         pieces.append(right)
     return pieces
+
+
+def split_polyline_at_cutters(points: list, cutters: list, *, closed: bool = False) -> list[list[Point]]:
+    """Split a POLYLINE into separate polyline pieces at straight intersections.
+
+    Returns ordered pieces (each a list of points). Every intersection with
+    ``cutters`` splits the polyline; no trimmed span is removed here (which
+    pieces to keep is caller-level; see :func:`trim_line_by_cutters` for
+    straight lines). Does not mutate input.
+    """
+    if not isinstance(points, (list, tuple)) or len(points) < 2:
+        raise ValidationError("Polyline needs at least two points.")
+    pts = [_p(p) for p in points]
+    n = len(pts)
+    edges: list[tuple[Point, Point]] = [(pts[i], pts[i + 1]) for i in range(n - 1)]
+    if closed:
+        edges.append((pts[-1], pts[0]))
+    cutter_segs = _cutter_segments(cutters)
+
+    pieces: list[list[Point]] = []
+    current: list[Point] = [edges[0][0]] if edges else []
+    for a, b in edges:
+        if (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 <= _EPS:
+            continue
+        cuts = [0.0, 1.0]
+        base = _Segment(a=a, b=b, entity_id="_pl", edge_index=0)
+        for c0, c1 in cutter_segs:
+            hit = _segments_intersect(base, _Segment(a=c0, b=c1, entity_id="_c", edge_index=0), _EPS)
+            if hit is not None:
+                t = _project_t(a, b, hit)
+                if _EPS < t < 1.0 - _EPS:
+                    cuts.append(t)
+        cuts = sorted(set([0.0, 1.0, *(round(c, 12) for c in cuts)]))
+        for i in range(len(cuts) - 1):
+            lo, hi = cuts[i], cuts[i + 1]
+            if hi - lo <= _EPS:
+                continue
+            p_lo = _lerp(a, b, lo); p_hi = _lerp(a, b, hi)
+            if current[-1] != p_lo:
+                if len(current) >= 2:
+                    pieces.append(current)
+                current = [p_lo]
+            current.append(p_hi)
+            if hi < 1.0 - _EPS:        # internal cut -> break into separate piece
+                pieces.append(current)
+                current = [p_hi]
+    if len(current) >= 2:
+        pieces.append(current)
+    return [p for p in pieces if len(p) >= 2]
+
+
+def _cutter_segments(cutters: list) -> list[tuple[Point, Point]]:
+    out: list[tuple[Point, Point]] = []
+    for cutter in cutters or []:
+        try:
+            c0 = _p(cutter[0]); c1 = _p(cutter[1])
+        except (ValidationError, IndexError, TypeError, KeyError):
+            raise ValidationError("Cutter must be a (point, point) pair.") from None
+        out.append((c0, c1))
+    return out
 
 
 def trim_line_by_cutters(a: object, b: object, cutters: list, keep_at: object = 0.0) -> list[tuple[Point, Point]]:

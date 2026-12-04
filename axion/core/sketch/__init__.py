@@ -9,8 +9,18 @@ from axion.core.sketch.dimensions import (
     next_dimension_name,
 )
 from axion.core.sketch.entities import Sketch, SketchEntity
+from axion.core.sketch.extend import extend_line, extend_line_to_point
+from axion.core.sketch.fillet_chamfer import chamfer_corner, fillet_corner
 from axion.core.sketch.mirror import mirror_entity, mirror_point, mirror_point_about_point
 from axion.core.sketch.offset import offset_circle, offset_line, offset_polyline
+from axion.core.sketch.pattern import pattern_circular, pattern_linear
+from axion.core.sketch.trim import (
+    split_line,
+    split_line_at_point,
+    split_polyline_at_cutters,
+    trim_line,
+    trim_line_by_cutters,
+)
 from axion.core.sketch.plane import PLANE_TYPES, SketchPlane
 from axion.core.sketch.projected import PROJECTED_KINDS, ProjectedEntity
 from axion.core.sketch.profile import (
@@ -29,4 +39,9 @@ __all__ = [
     "offset_line", "offset_circle", "offset_polyline",
     "mirror_point", "mirror_point_about_point", "mirror_entity",
     "SketchPlane", "PLANE_TYPES", "ProjectedEntity", "PROJECTED_KINDS",
+    "extend_line", "extend_line_to_point",
+    "fillet_corner", "chamfer_corner",
+    "pattern_linear", "pattern_circular",
+    "split_line", "split_line_at_point", "split_polyline_at_cutters",
+    "trim_line", "trim_line_by_cutters",
 ]

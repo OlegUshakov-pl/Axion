@@ -70,6 +70,14 @@ def test_trim_line_by_cutters_keeps_piece_at_keep_at() -> None:
     assert kept_right == [((7.0, 0.0), (10.0, 0.0))]
 
 
+def test_split_polyline_at_cutters() -> None:
+    from axion.core.sketch import split_polyline_at_cutters
+    open_pieces = split_polyline_at_cutters([[0, 0], [2, 0], [2, 1]], [((1, -1), (1, 1))], closed=False)
+    assert len(open_pieces) == 2 and open_pieces[0][-1] == (1.0, 0.0) and open_pieces[1][0] == (1.0, 0.0)
+    closed_pieces = split_polyline_at_cutters([[0, 0], [4, 0], [4, 4], [0, 4]], [((2, -1), (2, 1))], closed=True)
+    assert len(closed_pieces) == 2
+
+
 def test_trim_line_by_cutters_rejects_bad_cutter() -> None:
     with pytest.raises(ValidationError):
         trim_line_by_cutters((0, 0), (10, 0), [((4, -1),)])   # not a pair
