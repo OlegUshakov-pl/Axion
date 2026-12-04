@@ -43,6 +43,7 @@ with sync_playwright() as p:
         page.evaluate('(id)=>axion.run(id)', x)
 
     def command(x):
+        page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)")
         page.locator('#command-input').fill(x)
         page.locator('#command-input').press('Enter')
         page.wait_for_timeout(80)

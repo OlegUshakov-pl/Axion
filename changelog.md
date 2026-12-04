@@ -7,6 +7,21 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- **Command line hidden by default**: the AutoCAD-style command line is an
+  optional power-user panel; toggle it via **Show Command Line**
+  (`toggle-command-line`, COMMANDLINE) in UTILITIES/HELP ▸ Command line or
+  Settings, persisted in `axion.preferences`; internal command dispatch
+  (`Axion.Commands`) and `Ctrl+K` are unaffected.
+- **Context-sensitive ribbon + menu cleanup**: only tabs relevant to the active
+  document type are shown (Part→Model, Drawing→Drawing, Assembly→Assembly) plus
+  a shared **HELP** tab; File ▸ New lists **Drawing, Part, Assembly** in that
+  order; removed “2D Drawing (legacy)” and duplicate legacy entries; disabled
+  controls now show English tooltips.
+- **Help ▸ About**: Utilities/HELP ▸ **About** shows application name, version,
+  MIT license and repository link; **version is read from `pyproject.toml` as
+  the single source of truth** (`axion.__version__`, `GET /api/health`, and
+  build-time injection `window.AXION_VERSION` in `tools/build.py`); no
+  hardcoded version duplicates remain.
 - **Native formats are now the default in the editor**: Save writes `.axprt`,
   `.axasm` or `.axdrw` according to the active document type; native files can
   be reopened directly. `.kcad` is available only as an explicit legacy export.

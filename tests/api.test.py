@@ -71,6 +71,9 @@ try:
         eq(data['application'], 'Axion')
         assert isinstance(data['kernel'], bool)
         eq(headers['X-Frame-Options'], 'DENY')
+        import tomllib
+        expected_version = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
+        eq(data['version'], expected_version)
 
     def static_app():
         status, body, headers = request('/')

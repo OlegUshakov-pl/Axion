@@ -38,6 +38,9 @@
                 return false; // Standalone Axion.html has no local API.
             }
         },
+        version() {
+            return get('/api/health');
+        },
         newDocument(type, name = 'Untitled', units = 'mm') {
             return post('/api/document/new', { type, name, units });
         },

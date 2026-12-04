@@ -22,7 +22,7 @@ with sync_playwright() as p:
             traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.screenshot(path=str(OUT/'production-failure.png'));page.evaluate('axion.closeDialog();axion.cancel(false)')
     def fresh():page.evaluate("async()=>{axion.closeDialog();axion.docs=[axion.doc];await axion.run('new');axion.settings.osnap=false;axion.settings.snap=false;axion.settings.ortho=false;axion.settings.polar=false;}")
     def action(x):page.evaluate('(id)=>axion.run(id)',x)
-    def command(x):page.locator('#command-input').fill(x);page.locator('#command-input').press('Enter');page.wait_for_timeout(70)
+    def command(x):page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)");page.locator('#command-input').fill(x);page.locator('#command-input').press('Enter');page.wait_for_timeout(70)
     def select(ids):page.evaluate('(ids)=>{axion.doc.selection=new Set(ids.map(i=>axion.doc.entities[i].id));axion.selectionChanged();}',ids)
     def submit(fields):
         for k,v in fields.items():

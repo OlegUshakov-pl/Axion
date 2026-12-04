@@ -43,6 +43,7 @@ with sync_playwright() as p:
     def eq(actual,expected):assert actual==expected,(actual,expected)
     def near(actual,expected,eps=1e-5):assert abs(actual-expected)<eps,(actual,expected)
     def command(text):
+        page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)")
         page.locator('#command-input').fill(text)
         page.locator('#command-input').press('Enter')
         page.wait_for_timeout(90)
@@ -80,9 +81,9 @@ with sync_playwright() as p:
     def visible_tabs():
         return page.evaluate("[...document.querySelectorAll('#ribbon-tab-list [data-ribbon]')].filter(b=>!b.hidden).map(b=>b.dataset.ribbon)")
     def ribbon_tabs():
-        expected={'MODEL':['SOLID','PART','SURFACE','MESH','SKETCH','UTILITIES'],
-                  'DRAWING':['SKETCH','DRAFTING','UTILITIES'],
-                  'ASSEMBLY':['ASSEMBLY','SOLID','MESH','UTILITIES']}
+        expected={'MODEL':['SOLID','PART','SURFACE','MESH','SKETCH','UTILITIES','HELP'],
+                  'DRAWING':['SKETCH','DRAFTING','UTILITIES','HELP'],
+                  'ASSEMBLY':['ASSEMBLY','SOLID','MESH','UTILITIES','HELP']}
         for name,tabs in expected.items():
             workspace(name)
             eq(sorted(visible_tabs()),sorted(tabs))

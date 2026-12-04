@@ -81,9 +81,9 @@ test('unsupported .kcad version is rejected', () => {
 
 test('workspace ribbon depends on document type', () => {
     const W = K.Workspaces;
-    assert.deepEqual(W.allowedTabs('part', 'MODEL'), ['PART', 'SKETCH', 'SOLID', 'SURFACE', 'UTILITIES']);
-    assert.deepEqual(W.allowedTabs('assembly', 'ASSEMBLY'), ['ASSEMBLY', 'UTILITIES']);
-    assert.deepEqual(W.allowedTabs('drawing', 'DRAWING'), ['DRAFTING', 'ANNOTATE', 'UTILITIES']);
+    assert.deepEqual(W.allowedTabs('part', 'MODEL'), ['PART', 'SKETCH', 'SOLID', 'SURFACE', 'UTILITIES', 'HELP']);
+    assert.deepEqual(W.allowedTabs('assembly', 'ASSEMBLY'), ['ASSEMBLY', 'UTILITIES', 'HELP']);
+    assert.deepEqual(W.allowedTabs('drawing', 'DRAWING'), ['DRAFTING', 'ANNOTATE', 'UTILITIES', 'HELP']);
     assert.ok(!W.allowedTabs('drawing', 'DRAWING').includes('PART'));
     assert.equal(W.workspaceFor({ type: 'part' }), 'MODEL');
     assert.equal(W.workspaceFor({ type: 'assembly' }), 'ASSEMBLY');

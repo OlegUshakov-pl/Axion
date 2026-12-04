@@ -286,7 +286,11 @@
                 case 'toggle-properties':
                     $('workbench').classList.toggle('hide-properties');
                     break;
+                case 'toggle-command-line':
+                    this.setCommandLineVisible(!this.commandLineVisible);
+                    break;
                 case 'command-history': {
+                    if (!this.commandLineVisible) this.setCommandLineVisible(true);
                     const h = $('command-dock').offsetHeight;
                     document.documentElement.style.setProperty('--command-height', h > 150 ? '103px' : '240px');
                     break;
@@ -448,6 +452,9 @@
                     break;
                 case 'help':
                     this.helpDialog();
+                    break;
+                case 'about':
+                    await this.aboutDialog();
                     break;
                 case 'palette':
                     this.openPalette();

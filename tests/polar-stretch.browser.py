@@ -72,7 +72,7 @@ with sync_playwright() as p:
         page.evaluate('(d)=>axion.addDocument(Axion.Drawing.from(d))',data);near(state('r[0].points[1]'),[0,20,0])
     test('downloaded native project reopens editable polar stretching',native)
     def clipboard():
-        properties();page.evaluate('axion.copyClipboard()');action('new');action('paste');page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter')
+        properties();page.evaluate('axion.copyClipboard()');action('new');action('paste');page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)");page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter')
         assert state('b.dynamic.actions[0].type')=='polar-stretch'
         page.evaluate('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged()');action('dynamic-properties');submit({'db_Reach':15,'db_Angle':0})
         p=state('r[0].points');near([p[1][i]-p[0][i] for i in range(3)],[15,0,0])

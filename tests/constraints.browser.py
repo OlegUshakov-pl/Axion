@@ -47,7 +47,7 @@ with sync_playwright() as p:
     def report():action('constraint-solve');assert 'fully-constrained' in page.locator('#modal').inner_text();submit()
     test('solver report displays actual local degrees of freedom',report)
     def persist():
-        with page.expect_download() as dl:action('save')
+        with page.expect_download() as dl:action('save-legacy')
         data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['production']['parametric']['parameters'][0]['expression']=='160';assert len(data['production']['parametric']['constraints'])==7
     test('project download contains solved geometry, parameters and constraints',persist)
     def units():action('units');submit({'units':'cm','convert':True});near('axion.doc.entities[0].points[1][0]',16);assert page.evaluate('axion.doc.production.parametric.units')=='mm';action('undo')
@@ -67,7 +67,7 @@ with sync_playwright() as p:
     test('failed constraint creation can be corrected and resubmitted without losing the edit',retry)
     def clipboard():
         page.evaluate('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged();axion.copyClipboard()');action('new');action('paste')
-        page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter');page.wait_for_timeout(80)
+        page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)");page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter');page.wait_for_timeout(80)
         assert len(page.evaluate('axion.doc.production.parametric.constraints'))==8;near('axion.doc.entities[0].points[1][0]-axion.doc.entities[0].points[0][0]',100)
     test('normal clipboard UI transfers matching equations and parameters into a new drawing',clipboard)
     action('constraint-demo');page.evaluate('axion.setRibbon("SKETCH");axion.fit(false)');page.screenshot(path=str(OUT/'parametric-sketch.png'));browser.close()

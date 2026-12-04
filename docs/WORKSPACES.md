@@ -15,9 +15,13 @@ The single configuration object lives in `src/workspaces.js`:
 
 | Workspace | Visible ribbon tabs | Default tab |
 |---|---|---|
-| **Model** | `SOLID`, `PART`, `SURFACE`, `MESH`, `SKETCH`, `UTILITIES` | `SOLID` |
-| **Drawing** | `SKETCH`, `DRAFTING`, `UTILITIES` | `DRAFTING` |
-| **Assembly** | `ASSEMBLY`, `SOLID`, `MESH`, `UTILITIES` | `ASSEMBLY` |
+| **Model** | `SOLID`, `PART`, `SURFACE`, `MESH`, `SKETCH`, `UTILITIES`, `HELP` | `SOLID` |
+| **Drawing** | `SKETCH`, `DRAFTING`, `UTILITIES`, `HELP` | `DRAFTING` |
+| **Assembly** | `ASSEMBLY`, `SOLID`, `MESH`, `UTILITIES`, `HELP` | `ASSEMBLY` |
+
+`HELP` is shared by every workspace and document type; it contains **About**
+(application name, version read from `pyproject.toml`, license, link to
+repository) plus shortcuts.
 
 `FINISH SKETCH` is contextual: it appears whenever a sketch tool is active, in
 any workspace. `UTILITIES` is shared because file, view and exchange commands

@@ -56,6 +56,7 @@
             this.settings = { grid: true, snap: false, osnap: true, ortho: false, polar: false, lineweights: false, snapSpacing: 100, polarAngle: 15, saveDialog: true };
             this.defaults = { color: 'bylayer', customColor: '#5ac6d2', lineweight: 0, textHeight: 160, dimensionHeight: 10, precision: 2 };
             this.theme = 'light';
+            this.commandLineVisible = false;
             this.workspace = '2d';
             this.workspaceId = 'DRAWING';
             this.ribbonTab = 'DRAFTING';
@@ -120,6 +121,7 @@
                     this.theme = preferences.theme === 'dark' ? 'dark' : 'light';
                     Object.assign(this.settings, preferences.settings || {});
                     Object.assign(this.defaults, preferences.defaults || {});
+                    if (typeof preferences.commandLineVisible === 'boolean') this.commandLineVisible = preferences.commandLineVisible;
                     if (W.config[preferences.workspace]) savedWorkspace = preferences.workspace;
                 }
                 // Migrate stale 1mm dimension default to 10mm (old default leaked into saved prefs).
@@ -130,6 +132,7 @@
             }
             catch { }
             this.applyTheme();
+            this.applyCommandLine();
             this.setRibbon('SKETCH');
             const params = new URLSearchParams(location.search);
             let loaded = false;
@@ -175,6 +178,7 @@
             this.invalidate();
             this.setupWorker();
             this.log('Ready', 'L line · C circle · REC rectangle · M move · Ctrl+K commands.');
+            try { this.appVersion = await this.versionString(); } catch { this.appVersion = 'unknown'; }
             root.axion = this;
             document.documentElement.dataset.ready = 'true';
         }
@@ -781,7 +785,7 @@
                with a tooltip; they are never removed. */
             const blocked = !W.commandAllowed(W.docTypeOf(this.doc), id);
             b.classList.toggle('doc-type-blocked', blocked);
-            if (blocked) { b.disabled = true; b.setAttribute('data-blocked-tip', 'Недоступно в ' + W.typeLabel(W.docTypeOf(this.doc))); if (!b.dataset.originalTitle) b.dataset.originalTitle = b.title; b.title = 'Недоступно в ' + W.typeLabel(W.docTypeOf(this.doc)); b.dataset.typeBlocked = '1'; }
+            if (blocked) { b.disabled = true; b.setAttribute('data-blocked-tip', 'Not available in ' + W.typeLabel(W.docTypeOf(this.doc))); if (!b.dataset.originalTitle) b.dataset.originalTitle = b.title; b.title = 'Not available in ' + W.typeLabel(W.docTypeOf(this.doc)); b.dataset.typeBlocked = '1'; }
             else { if (b.dataset.typeBlocked) { delete b.dataset.typeBlocked; if (id !== 'undo' && id !== 'redo') b.disabled = false; } if (b.dataset.originalTitle) { b.title = b.dataset.originalTitle; delete b.dataset.originalTitle; } b.removeAttribute('data-blocked-tip'); }
             }); }
         refreshStatus() { if (!this.doc)
@@ -850,7 +854,8 @@
                 b.hidden = !allowedTabs.includes(name);
                 b.classList.toggle('active', active);
                 b.setAttribute('aria-selected', active);
-                if (!allowedTabs.includes(name)) b.title = 'Недоступно в ' + W.typeLabel(docType);
+                if (!allowedTabs.includes(name)) b.title = 'Not available in ' + W.typeLabel(docType);
+                else b.removeAttribute('title');
             });
             this.refreshRibbon();
         }
@@ -948,9 +953,24 @@
             $('toast-stack').firstChild.remove(); setTimeout(() => t.remove(), error ? 6500 : 3500); }
         fail(error) { const message = error?.message || String(error); this.log('Error', message, 'error'); this.toast(message, true); }
         savePreferences() { try {
-            localStorage.setItem('axion.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults, workspace: this.workspaceId }));
+            localStorage.setItem('axion.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults, workspace: this.workspaceId, commandLineVisible: this.commandLineVisible }));
         }
         catch { } }
+        /* Command line is an optional power-user panel; hidden by default. */
+        applyCommandLine() {
+            const dock = $('command-dock');
+            if (!dock) return;
+            dock.hidden = !this.commandLineVisible;
+            document.documentElement.classList.toggle('hide-command-line', !this.commandLineVisible);
+            const toggle = document.querySelector('[data-action="toggle-command-line"]');
+            if (toggle) toggle.setAttribute('aria-pressed', String(!!this.commandLineVisible));
+        }
+        setCommandLineVisible(visible) {
+            this.commandLineVisible = !!visible;
+            this.applyCommandLine();
+            this.savePreferences();
+            this.log('Command line', this.commandLineVisible ? 'Shown.' : 'Hidden.');
+        }
         saveSoon() { clearTimeout(this.autoSaveTimer); $('save-state').textContent = 'Saving locally…'; this.autoSaveTimer = setTimeout(() => this.autosave(), 800); }
         autosave() { if (!this.doc)
             return; try {
@@ -4431,6 +4451,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             }
             return;
         } if (event.key.length === 1 && !event.altKey) {
+            if (!this.commandLineVisible) { this.commandLineVisible = true; this.applyCommandLine(); }
             $('command-input').focus();
             $('command-input').value = event.key;
             event.preventDefault();
@@ -4564,7 +4585,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
         newLayerDialog() { this.dialog({ title: 'Create layer', html: `<div class="form-grid">${this.field('name', 'Layer name', 'New layer', 'text', 'maxlength="255" required')}${this.field('color', 'Layer color', '#5ac6d2', 'color')}</div>`, submit: 'Create layer', onSubmit: f => { const name = f.name.trim(); if (!name)
                 throw Error('A layer name is required.'); if (this.doc.layers.some(l => l.name.toLowerCase() === name.toLowerCase()))
                 throw Error('A layer with this name already exists.'); this.doc.transaction('Create layer', () => { const l = this.doc.addLayer(name, f.color); this.doc.currentLayer = l.id; }); } }); }
-        settingsDialog() { this.dialog({ title: 'Settings', html: `<p>Appearance preferences are stored in this browser. The <strong>THEME</strong> command toggles the palette without opening this dialog.</p><div class="form-grid"><div class="form-field"><label>Theme</label><select name="theme"><option value="light" ${this.theme === 'light' ? 'selected' : ''}>Light — Fusion style</option><option value="dark" ${this.theme === 'dark' ? 'selected' : ''}>Dark</option></select></div><div class="form-field"><label>Visual style</label><select name="style">${['wireframe', 'shaded-edges', 'shaded', 'xray'].map(s => `<option value="${s}" ${this.renderer.style === s ? 'selected' : ''}>${s.replaceAll('-', ' ')}</option>`).join('')}</select></div><label class="form-check form-field full"><input type="checkbox" name="grid" ${this.settings.grid ? 'checked' : ''}>Show construction grid</label><label class="form-check form-field full"><input type="checkbox" name="lineweights" ${this.settings.lineweights ? 'checked' : ''}>Display screen lineweights</label></div><div class="dialog-note">No account, cloud storage or external font is required.</div>`, submit: 'Apply settings', onSubmit: f => { const theme = f.theme === 'dark' ? 'dark' : 'light'; if (theme !== this.theme) { this.theme = theme; this.applyTheme(); } this.setStyle(f.style); Object.assign(this.settings, { grid: !!f.grid, lineweights: !!f.lineweights }); this.savePreferences(); this.refreshStatus(); this.invalidate(); } }); }
+        settingsDialog() { this.dialog({ title: 'Settings', html: `<p>Appearance preferences are stored in this browser. The <strong>THEME</strong> command toggles the palette without opening this dialog.</p><div class="form-grid"><div class="form-field"><label>Theme</label><select name="theme"><option value="light" ${this.theme === 'light' ? 'selected' : ''}>Light — Fusion style</option><option value="dark" ${this.theme === 'dark' ? 'selected' : ''}>Dark</option></select></div><div class="form-field"><label>Visual style</label><select name="style">${['wireframe', 'shaded-edges', 'shaded', 'xray'].map(s => `<option value="${s}" ${this.renderer.style === s ? 'selected' : ''}>${s.replaceAll('-', ' ')}</option>`).join('')}</select></div><label class="form-check form-field full"><input type="checkbox" name="grid" ${this.settings.grid ? 'checked' : ''}>Show construction grid</label><label class="form-check form-field full"><input type="checkbox" name="lineweights" ${this.settings.lineweights ? 'checked' : ''}>Display screen lineweights</label><label class="form-check form-field full"><input type="checkbox" name="commandLine" ${this.commandLineVisible ? 'checked' : ''}>Show Command Line</label></div><div class="dialog-note">No account, cloud storage or external font is required.</div>`, submit: 'Apply settings', onSubmit: f => { const theme = f.theme === 'dark' ? 'dark' : 'light'; if (theme !== this.theme) { this.theme = theme; this.applyTheme(); } this.setStyle(f.style); Object.assign(this.settings, { grid: !!f.grid, lineweights: !!f.lineweights }); this.setCommandLineVisible(!!f.commandLine); this.refreshStatus(); this.invalidate(); } }); }
         unitsDialog() { this.dialog({ title: 'Drawing units & precision', html: `<p>Coordinates are stored in drawing units. Changing metadata does not rescale existing geometry unless conversion is selected.</p><div class="form-grid"><div class="form-field"><label>Drawing units</label><select name="units">${Object.entries(UNIT_LABELS).map(([id, label]) => `<option value="${id}" ${this.doc.units === id ? 'selected' : ''}>${label}</option>`).join('')}</select></div>${this.field('precision', 'Dimension decimal places', this.defaults.precision, 'number', 'min="0" max="6"')}${this.field('spacing', 'Grid snap spacing', this.settings.snapSpacing, 'number', 'min="0.000001"')}${this.field('text', 'Text height', this.defaults.textHeight, 'number', 'min="0.000001"')}${this.field('dim', 'Dimension text height', this.defaults.dimensionHeight, 'number', 'min="0.000001"')}${this.field('polar', 'Polar tracking increment (degrees)', this.settings.polarAngle, 'number', 'min="1" max="90"')}<label class="form-check form-field full"><input type="checkbox" name="convert">Convert all existing coordinates to the new units</label><label class="form-check form-field full"><input type="checkbox" name="saveDialog" ${this.settings.saveDialog !== false ? 'checked' : ''}>Show the system save dialog for exports (off: files go to the browser download folder)</label></div>`, submit: 'Apply units', onSubmit: f => { const factor = f.convert ? UNIT_MM[this.doc.units] / UNIT_MM[f.units] : 1; const values = { snapSpacing: positive(f.spacing), textHeight: positive(f.text), dimensionHeight: positive(f.dim), precision: Math.round(finite(f.precision, 'Precision', 0, 6)), polarAngle: finite(f.polar, 'Polar angle', 1, 90) }; this.doc.transaction('Change drawing units', () => { K.Constraints?.convertUnits(this.doc,f.units,factor,!!f.convert); K.SpatialConstraints?.convertUnits(this.doc,f.units,factor,!!f.convert); if (factor !== 1)
                 this.doc.entities = this.doc.entities.map(e => G.transform(e, M.scale(factor))); this.doc.units = f.units; }); Object.assign(this.defaults, { textHeight: values.textHeight, dimensionHeight: values.dimensionHeight, precision: values.precision }); Object.assign(this.settings, { snapSpacing: values.snapSpacing, polarAngle: values.polarAngle, saveDialog: !!f.saveDialog }); this.savePreferences(); if (factor !== 1)
                 this.fit(); this.refresh(); } }); }
@@ -4584,9 +4605,33 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                 degenerate++;
         } this.dialog({ title: 'Drawing audit', html: `<div class="report-stat-grid"><div class="report-stat"><strong>${this.doc.entities.length.toLocaleString()}</strong><span>Entities</span></div><div class="report-stat"><strong>${error ? 1 : 0}</strong><span>Validation errors</span></div><div class="report-stat"><strong>${degenerate}</strong><span>Degenerate objects</span></div></div><div class="dialog-note ${error ? 'warning' : 'success'}"><strong>${error ? 'Validation failed' : 'Native structure is valid'}</strong>${esc(error || 'Identifiers, layer references, coordinates, supported entity fields and mesh face indices passed validation.')}</div><p style="margin-top:14px">This is a data-structure audit, not certification of mesh manifoldness, manufacturing tolerances, or CAD interoperability.</p>`, submit: 'Close', closeOnly: true }); }
         benchmarkDialog() { this.dialog({ title: 'Rendering stress scene', html: `<p>Generate a new drawing containing individually editable line entities. The diagnostics panel reports the actual active backend and CPU submission time, not an estimated frame rate.</p><div class="form-grid">${this.field('count', 'Line entity count', 10000, 'number', 'min="100" max="100000" step="100"')}</div><div class="dialog-note">Very large scenes also exercise JavaScript geometry creation, selection indexing and undo snapshots. They can be slower than GPU camera navigation.</div>`, submit: 'Generate scene', onSubmit: async (f) => { const count = Math.round(finite(f.count, 'Entity count', 100, 100000)); await new Promise(requestAnimationFrame); const start = performance.now(); this.addDocument(K.Examples.benchmark(count)); this.camera.setView('top'); this.renderer.style = 'wireframe'; this.settings.osnap = false; this.workspace = '2d'; this.fit(); this.log('Stress scene', count.toLocaleString() + ' entities created in ' + (performance.now() - start).toFixed(1) + ' ms; see diagnostics for rendering counters.'); } }); }
-        diagnosticData() { const r = this.renderer; return { application: 'Axion', version: '1.0.0', timestamp: new Date().toISOString(), backend: r.backend, adapter: r.adapterInfo || null, fallbackReason: r.fallbackReason || null, secureContext: window.isSecureContext, webgpuExposed: !!navigator.gpu, viewport: { width: r.width, height: r.height, devicePixelRatio: window.devicePixelRatio }, drawing: { name: this.doc.name, entities: this.doc.entities.length, layers: this.doc.layers.length, selected: this.doc.selection.size, units: this.doc.units }, render: { ...r.stats, style: r.style, antialiasing: r.device ? '4× MSAA + analytic line AA' : 'Canvas 2D', retainedGeometry: true, cpuTimeDescription: 'Scene processing and command submission on the CPU; not GPU execution time.' }, worker: !!this.worker, gpuErrors: r.gpuErrors.slice(-10), codec: this.capabilities || { status: 'Not checked' }, limits: { entities: 200000, historyEntries: 80 }, userAgent: navigator.userAgent }; }
+        diagnosticData() { const r = this.renderer; return { application: 'Axion', version: this.appVersion || 'unknown', timestamp: new Date().toISOString(), backend: r.backend, adapter: r.adapterInfo || null, fallbackReason: r.fallbackReason || null, secureContext: window.isSecureContext, webgpuExposed: !!navigator.gpu, viewport: { width: r.width, height: r.height, devicePixelRatio: window.devicePixelRatio }, drawing: { name: this.doc.name, entities: this.doc.entities.length, layers: this.doc.layers.length, selected: this.doc.selection.size, units: this.doc.units }, render: { ...r.stats, style: r.style, antialiasing: r.device ? '4× MSAA + analytic line AA' : 'Canvas 2D', retainedGeometry: true, cpuTimeDescription: 'Scene processing and command submission on the CPU; not GPU execution time.' }, worker: !!this.worker, gpuErrors: r.gpuErrors.slice(-10), codec: this.capabilities || { status: 'Not checked' }, limits: { entities: 200000, historyEntries: 80 }, userAgent: navigator.userAgent }; }
         diagnosticsDialog() { const d = this.diagnosticData(), rows = [['Backend', d.backend], ['Adapter', JSON.stringify(d.adapter || 'Not exposed')], ['Viewport', d.viewport.width + ' × ' + d.viewport.height], ['Visible line segments', d.render.segments.toLocaleString()], ['Rendered triangles', d.render.triangles.toLocaleString()], ['GPU draw calls / frame', d.render.drawCalls], ['Last CPU processing / submission', d.render.cpuMs.toFixed(2) + ' ms'], ['DXF worker', d.worker ? 'Active' : 'Synchronous fallback'], ['GPU validation errors', d.gpuErrors.length], ['Secure context', d.secureContext ? 'Yes' : 'No']]; this.dialog({ title: 'Renderer diagnostics', html: `<span class="capability-badge">${esc(d.backend)}</span><table class="report-table" style="margin-top:15px">${rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table><div class="dialog-note">Camera movement reuses retained geometry buffers. Line instances and triangles are batched by pipeline. CPU time is measured with performance.now(); it is not GPU time or an FPS benchmark.</div>${d.fallbackReason ? `<div class="dialog-note warning">${esc(d.fallbackReason)}</div>` : ''}<button type="button" class="button secondary" data-action="download-diagnostics" style="margin-top:15px">${U.icon('save')}Save diagnostics JSON</button>`, submit: 'Close', closeOnly: true }); }
         helpDialog() { const shortcuts = [['Line / Polyline / Circle', 'L / PL / C'], ['Rectangle / Arc / Spline', 'REC / A / SPL'], ['Move / Copy / Rotate', 'M / CO / RO'], ['Offset / Trim / Extend', 'O / TR / EX'], ['Dimension / Distance', 'DAL / DI'], ['Finish / Cancel', 'Enter / Esc'], ['Open / Save project', 'Ctrl+O / Ctrl+S'], ['Undo / Redo', 'Ctrl+Z / Ctrl+Y'], ['Select all / Delete', 'Ctrl+A / Delete'], ['Copy / Paste objects', 'Ctrl+C / Ctrl+V'], ['Command palette', 'Ctrl+K'], ['Grid / Grid snap', 'F7 / F9'], ['Ortho / Object snap', 'F8 / F3'], ['Pan / Orbit', 'Middle-drag / Shift+middle'], ['Zoom', 'Mouse wheel'], ['Window / Crossing', 'Drag left→right / right→left']]; this.dialog({ title: 'Welcome to Axion', wide: true, html: `<p>An independent, local-first 2D drafting and mesh-modeling workbench, built with plain JavaScript and a custom WebGPU renderer.</p><div class="shortcut-grid">${shortcuts.map(([a, b]) => `<div class="shortcut-row"><span>${a}</span><kbd>${b}</kbd></div>`).join('')}</div><h3>Precision command input</h3><p>Type coordinates into the command line. <code>100,50</code> is absolute; <code>@25,0</code> is relative to the last point; <code>@100&lt;45</code> is a relative polar point. Enter completes a path, and <code>C</code> closes a polyline. Circle accepts a numeric radius after its center. Rotate and scale accept a numeric angle or factor after the base point.</p><div class="dialog-note"><code>LINE 0,0 100,0 @0,80 ENTER</code><br><code>REC 150,0 250,80</code><br><code>CIRCLE 200,40 20</code></div><h3>What is stored</h3><p><strong>.kcad</strong> preserves the editable native drawing, layers and view. Workspace recovery uses this browser's local storage and can run out of space; exported project files are the portable backup. Native project files do not preserve undo history.</p><p><strong>DXF:</strong> native ASCII reader and writer for supported analytical entities, dimensions, simple hatches, expanded blocks and faceted meshes. Import reports skipped or approximated content. Meshes export as 3DFACE entities, not ACIS solids.</p><p><strong>DWG:</strong> optional local conversion bridge only. A separate installed codec is required; DWG is never faked by renaming a DXF file.</p><div class="dialog-note warning"><strong>Scope & limitations</strong>This is a substantial editable CAD implementation, not a complete replacement for a mature commercial CAD system. The Solids ribbon provides an optional local OpenCascade B-rep kernel; the Model ribbon remains mesh based. Persistent blocks, linked annotations, local references, UCS and scaled SVG layouts are in the Drafting ribbon. Planar geometric and dimensional constraints are available in the Parametric ribbon. ACIS SAT/SAB, 3D assembly constraints, complete SHX fidelity and arbitrary lossless DWG editing are not claimed. 3D Boolean operations use polygon meshes and can fail on degenerate inputs. UCS-aware drafting is available through the Drafting ribbon. A3 Sheet is a fitted print preview; LAYOUT and PLOT provide separate scaled SVG output.</div>`, submit: 'Start drawing', closeOnly: true }); }
+        /* Application version, single source of truth (pyproject.toml → build /
+           local API). Never hardcode the version in multiple places. */
+        async versionString() {
+            const embedded = root.AXION_VERSION || this.appVersion;
+            if (embedded && !String(embedded).includes('AXION_VERSION')) return String(embedded);
+            if (K.Api && typeof K.Api.version === 'function') {
+                try { const info = await K.Api.version(); if (info && info.version) return String(info.version); } catch { }
+            }
+            return 'unknown';
+        }
+        async aboutDialog() {
+            const appVersion = this.appVersion || await this.versionString();
+            const rows = [
+                ['Application', 'Axion'], ['Version', appVersion], ['License', 'MIT'],
+                ['Document types', 'Part (.axprt) · Assembly (.axasm) · Drawing (.axdrw)']
+            ];
+            this.dialog({
+                title: 'About Axion', wide: true, submit: 'Close', closeOnly: true,
+                html: `<p>A local-first 2D drafting and 3D modelling workbench.</p>` +
+                    `<table class="report-table" style="margin-top:14px">${rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>` +
+                    (root.AXION_REPOSITORY ? `<p style="margin-top:14px">Source repository: <a href="${esc(root.AXION_REPOSITORY)}" target="_blank" rel="noopener noreferrer">${esc(root.AXION_REPOSITORY)}</a></p>` : '') +
+                    `<p class="muted">Version is read from <code>pyproject.toml</code> (single source of truth).</p>`
+            });
+        }
         // File processing runs in a worker where available; standalone builds embed it.
         setupWorker() { try {
             let url = 'src/io-worker.js';

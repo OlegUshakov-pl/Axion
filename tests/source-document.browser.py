@@ -26,7 +26,7 @@ with sync_playwright() as p:
         page.wait_for_timeout(250)
         with page.expect_download() as got:
             alias=ev('(id)=>Axion.UI.get(id).alias.split(/[ ·]/)[0]',id)
-            page.locator('#command-input').fill(alias);page.locator('#command-input').press('Enter')
+            page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)");page.locator('#command-input').fill(alias);page.locator('#command-input').press('Enter')
         return Path(got.value.path()).read_bytes()
     def open_file(name,data):
         close();action('open');page.locator('#file-input').set_input_files({'name':name,'mimeType':'application/octet-stream','buffer':data})
@@ -45,7 +45,7 @@ with sync_playwright() as p:
     test('original and unchanged DXF UI downloads match every input byte',original)
     def move():
         ev('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged()')
-        page.locator('#command-input').fill('MOVE 0,0 20,30');page.locator('#command-input').press('Enter')
+        page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)");page.locator('#command-input').fill('MOVE 0,0 20,30');page.locator('#command-input').press('Enter')
         page.wait_for_function('axion.doc.entities[0].points[0][0]===20')
         edited=download('export-dxf');assert b'Opaque application data' in edited and edited!=raw
         restored=ev('(text)=>Axion.Exchange.parseDXF(text).data.entities[0].points',edited.decode());assert restored==[[20,30,0],[120,30,0]]
@@ -84,7 +84,7 @@ with sync_playwright() as p:
         assert ev('axion.doc.sourceDocument.binary');assert download('export-dxf')==binary
     test('binary DXF file chooser imports and reproduces the actual binary file',binary_read)
     def binary_write():
-        action('new');page.locator('#command-input').fill('LINE 0,0 50,0 ENTER');page.locator('#command-input').press('Enter');page.wait_for_function('axion.doc.entities.length===1')
+        action('new');page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)");page.locator('#command-input').fill('LINE 0,0 50,0 ENTER');page.locator('#command-input').press('Enter');page.wait_for_function('axion.doc.entities.length===1')
         data=download('source-binary');assert data.startswith(b'AutoCAD Binary DXF\r\n\x1a\0')
         assert ev('(b)=>Axion.Exchange.parseDXF(new Uint8Array(b)).data.entities.length',list(data))==1
     test('binary export creates real typed DXF records, not a renamed text file',binary_write)

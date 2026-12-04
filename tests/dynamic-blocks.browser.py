@@ -72,7 +72,7 @@ with sync_playwright() as p:
         assert not page.locator('#modal-error').is_visible();assert expanded('e[0].points[1][0]')==-210
     test('invalid increments roll back and the same dialog accepts corrected values',invalid)
     def clipboard():
-        select();page.evaluate('axion.copyClipboard()');action('new');action('paste');page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter')
+        select();page.evaluate('axion.copyClipboard()');action('new');action('paste');page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)");page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter')
         assert value('!!axion.doc.production.blocks[0].dynamic')
         assert value('axion.doc.entities[0].parameters.Width')==210
         select();action('dynamic-properties');submit({'db_Width':220});assert abs(expanded('e[0].points[1][0]-e[0].points[0][0]')+220)<1e-6
