@@ -260,7 +260,7 @@
         const FEATURE_KIND = { extrude: 'part-extrude', revolve: 'part-revolve', hole: 'part-hole',
             fillet: 'part-fillet', chamfer: 'part-chamfer', shell: 'part-shell', pattern: 'part-pattern',
             mirror: 'part-mirror', workplane: 'part-workplane', workaxis: 'part-workplane',
-            sweep: 'part-sweep', loft: 'part-loft' };
+            sweep: 'part-sweep', loft: 'part-loft', sketch: 'sketch.edit' };
         proto.partSnapshot = function () {
             const part = this.ensurePart();
             this.partHistory ||= { undo: [], redo: [] };
@@ -328,6 +328,11 @@
             const feature = this.ensurePart().feature(item.dataset.feature);
             if (!feature) return;
             const kind = FEATURE_KIND[feature.type];
+            if (feature.type === 'sketch') {
+                const sketchId = (feature.params && (feature.params.sketch || feature.params.sketchId)) || feature.id;
+                if (this.sketchMode) this.sketchMode().edit(sketchId);
+                return;
+            }
             if (kind && U.commands.some(command => command.id === kind)) this.partFeaturePanel(kind, feature.id);
         };
         proto.renderBrowserTree = function (query = '') {
@@ -340,7 +345,7 @@
                 return `<div class="browser-section ${open ? 'open' : ''}"><button class="browser-section-head" data-browser-toggle="${id}" aria-expanded="${!!open}">${icon(open ? 'chevron-down' : 'chevron-right')}<span>${label}</span>${count != null ? `<small>${count}</small>` : ''}</button><div class="browser-children" ${open ? '' : 'hidden'}>${children}</div></div>`;
             };
             const bodies = (part.result?.bodies || []).map((body, index) => `<button class="browser-row browser-view" data-action="part-rebuild" title="Native part body">${icon('solid')}<span>${escHtml(body.name || 'Body ' + (index + 1))}</span></button>`).join('') || '<div class="empty-explorer">No rebuilt bodies.</div>';
-            const sketches = part.sketches.map(sketch => `<button class="browser-row browser-view" data-action="part-sketch">${icon('sketch')}<span>${escHtml(sketch.name || sketch.id)}</span><small>${escHtml(sketch.plane?.type || 'plane')}</small></button>`).join('') || '<div class="empty-explorer">No sketches.</div>';
+            const sketches = part.sketches.map(sketch => `<button class="browser-row browser-view" data-sketch-edit="${escHtml(sketch.id)}" title="Edit sketch">${icon('sketch')}<span>${escHtml(sketch.name || sketch.id)}</span><small>${escHtml(sketch.plane?.type || 'plane')}</small></button>`).join('') || '<div class="empty-explorer">No sketches.</div>';
             const planes = part.features.filter(f => ['workplane', 'workaxis'].includes(f.type)).map(f => `<button class="browser-row browser-view" data-part-feature-action="edit" data-feature="${escHtml(f.id)}">${icon('surface')}<span>${escHtml(f.name || f.id)}</span></button>`).join('') || '<div class="empty-explorer">No work geometry.</div>';
             const parameters = part.parameters.map(p => `<button class="browser-row browser-view" data-action="part-parameters">${icon('units')}<span>${escHtml(p.name)}</span><small>${escHtml(p.expression)}</small></button>`).join('') || '<div class="empty-explorer">No parameters.</div>';
             const extra = section('part-bodies', 'Bodies', part.result?.bodies?.length || 0, bodies)
@@ -354,7 +359,10 @@
             if (!this.doc?.part) return;
             const menu = document.querySelector('#context-menu');
             if (!menu) return;
-            const items = [['part-sketch', 'New sketch'], ['part-workplane', 'Work plane from face'],
+            const inSketch = this.sketchMode && this.sketchMode().active;
+            const items = [
+                ...(inSketch ? [['sketch.finish', 'Finish Sketch'], ['part-look-at', 'Look At'], ['sketch.edit', 'Edit Sketch']] : [['part-sketch', 'New sketch']]),
+                ['part-workplane', 'Work plane from face'],
                 ['part-extrude', 'Extrude'], ['part-hole', 'Hole'], ['part-fillet', 'Fillet'],
                 ['part-select-face', 'Filter: face'], ['part-select-edge', 'Filter: edge']];
             menu.insertAdjacentHTML('afterbegin', items.map(([id, label]) => `<button class="menu-item" data-action="${id}">${U.icon(U.get(id).icon)}<span>${label}</span></button>`).join(''));

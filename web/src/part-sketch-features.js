@@ -53,14 +53,22 @@
     /* editing a sketch + finish recomputes dependent features in ONE undo. */
     function finishSketchRecompute(app, sketchId, label) {
         const doc = app.doc; const part = app.ensurePart ? app.ensurePart() : app.part;
-        const apply = () => { if (app.partRebuild) return app.partRebuild(false, part); return null; };
-        /* partRebuild itself wraps doc.transaction; ensure outer sketch edit + rebuild = one undo.
-           Caller should have applied sketch edits inside the same transaction; here recompute. */
-        return apply();
+        const deps = dependents(part, sketchId);
+        for (const featureId of deps) {
+            const feature = part.feature(featureId);
+            if (!feature) continue;
+            const params = feature.params || {};
+            if ((params.sketch === sketchId || params.sketchId === sketchId) && params.profile != null) {
+                if (!profileExists(part, sketchId, params.profile)) markProfileMissing(part, featureId, sketchId, params.profile);
+            }
+        }
+        if (doc) doc.part = part.serialize ? part.serialize() : doc.part;
+        if (app.partRebuild) { try { return app.partRebuild(false, part); } catch { return null; } }
+        return null;
     }
     /* dependent features referencing this sketch (params.sketch / profile / sections / projected). */
     function dependents(part, sketchId) {
-        return (part.features || []).filter(f => !f.suppressed && (JSON.stringify(f.params || {}).includes('"' + sketchId + '"') || (f.params && (f.params.sketch === sketchId || f.params.pathSketch === sketchId)))).map(f => f.id);
+        return (part.features || []).filter(f => !f.suppressed && f.type !== 'sketch' && (JSON.stringify(f.params || {}).includes('"' + sketchId + '"') || (f.params && (f.params.sketch === sketchId || f.params.sketchId === sketchId || f.params.pathSketch === sketchId)))).map(f => f.id);
     }
     /* profile no longer exists after edit -> mark error, not silently delete. */
     function profileExists(part, sketchId, profileIndex) {

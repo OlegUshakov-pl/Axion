@@ -179,6 +179,12 @@
             const apply = () => {
                 const snapshot = doc.snapshot ? doc.snapshot() : null; /* app uses doc.transaction below */
                 sketchId = part.addSketch(stored, label);
+                /* Sketch is a normal construction feature in history, in the same
+                   undo step. Consumed sketches stay visible; consumers reference
+                   them by id. */
+                if (typeof part.add === 'function') {
+                    try { part.add('sketch', { sketch: sketchId, sketchId }, label); } catch { }
+                }
                 doc.part = part.serialize();
                 return { sketchId, snapshot };
             };
@@ -207,15 +213,19 @@
             return this;
         }
 
-        /* Finish Sketch: leave mode, restore view, NO undo change. */
+        /* Finish Sketch: leave mode, restore view, rebuild dependents. */
         finish() {
+            const app = this.app, id = this.sketchId;
             this.active = false; this.sketchId = null; this.plane = null;
-            if (this.app.camera && this.previousCamera) { this.app.camera.restore(this.previousCamera); }
+            if (app.camera && this.previousCamera) { app.camera.restore(this.previousCamera); }
             this.previousCamera = null;
-            if (this.app.camera) this.app.camera.rightOverride = null, this.app.camera.update();
-            if (this.app.setRibbon) this.app.setRibbon('PART');
-            if (this.app.invalidate) this.app.invalidate();
-            if (this.app.refresh) this.app.refresh();
+            if (app.camera) app.camera.rightOverride = null, app.camera.update();
+            if (app.setRibbon) app.setRibbon('PART');
+            if (id && K.PartSketchFeatures && typeof app.partRebuild === 'function') {
+                try { const r = K.PartSketchFeatures.finishSketchRecompute(app, id, 'Finish sketch'); if (r && typeof r.catch === 'function') r.catch(() => { }); } catch { }
+            }
+            if (app.invalidate) app.invalidate();
+            if (app.refresh) app.refresh();
             return this;
         }
 
@@ -274,7 +284,11 @@
         ['part-create-sketch', 'Create Sketch', 'S', 'sketch', 'Create a sketch on an origin plane, work plane or planar face'],
         ['part-edit-sketch', 'Edit Sketch', 'PARTEDITSKETCH', 'sketch', 'Re-enter a part sketch in sketch mode'],
         ['part-finish-sketch', 'Finish Sketch', 'FINISHSKETCH', 'finish', 'Finish the active part sketch and restore the view'],
-        ['part-look-at', 'Look At', 'F6', 'lookat', 'Re-align the view to the sketch plane']
+        ['part-look-at', 'Look At', 'F6', 'lookat', 'Re-align the view to the sketch plane'],
+        /* Canonical core commands (spec item #5). */
+        ['sketch.start', 'Start Sketch', 'SKETCH.START', 'sketch', 'Start a sketch on the selected plane or face'],
+        ['sketch.finish', 'Finish Sketch', 'SKETCH.FINISH', 'finish', 'Finish the active sketch and rebuild dependents'],
+        ['sketch.edit', 'Edit Sketch', 'SKETCH.EDIT', 'sketch', 'Edit an existing sketch and rebuild on finish']
     ];
 
     function installPartSketchMode(App) {
@@ -289,9 +303,19 @@
 
         proto.sketchMode = function () { return this._sketchMode || (this._sketchMode = new SketchMode(this)); };
 
+        if (typeof document !== 'undefined') document.addEventListener('click', event => {
+            const target = event.target && event.target.closest && event.target.closest('[data-sketch-edit]');
+            if (!target || !target.dataset || !target.dataset.sketchEdit) return;
+            const app = root.axion || root;
+            event.preventDefault(); event.stopPropagation();
+            if (app && app.sketchMode) app.sketchMode().edit(target.dataset.sketchEdit);
+        });
+
         const run = proto.run;
         proto.run = async function (id, ...args) {
             const mode = this.sketchMode();
+            if (id === 'sketch.finish' || id === 'part-finish-sketch') { mode.finish(); return; }
+            if (id === 'sketch.edit') { const id2 = args[0] || mode.sketchId; mode.edit(id2, { animate: args[1] !== false }); return; }
             if (id === 'part-create-sketch') {
                 this.cancel(false);
                 /* immediate plane selection precedence */
@@ -310,7 +334,7 @@
                 this.toast && this.toast('Sketch created.'); return sketchId;
             }
             if (id === 'part-edit-sketch') { const id2 = args[0] || mode.sketchId; mode.edit(id2, { animate: args[1] !== false }); return; }
-            if (id === 'part-finish-sketch') { mode.finish(); return; }
+            if (id === 'sketch.start') { this.cancel(false); if (args[0]) return mode.createSketch(args[0], args[1], { animate: args[2] !== false }); return mode.requestPlanePick(); }
             if (id === 'part-look-at') { return mode.lookAt(); }
             return run.call(this, id, ...args);
         };

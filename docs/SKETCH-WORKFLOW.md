@@ -10,11 +10,23 @@ part modeling `docs/PART-MODELING.md`.
 
 ## Modes
 
-- **Model idle** vs **sketch mode** (`K.PartSketchMode.SketchMode`). Create
-  Sketch → pick plane → **Look At** → draw → **Finish Sketch**. **Edit Sketch**
-  re-enters + restores view. **ESC** cancels command / clears selection /
-  (sketch-mode) cancels current sketch command. Not-sketch geometry dimmed /
-  non-pickable except projected reference (`pickable`). 
+- **Model idle** vs **sketch mode** (`K.PartSketchMode.SketchMode`; mirrored in
+  `axion.core.sketch.SketchSession`). Canonical commands: **`sketch.start`**
+  (a.k.a. `part-create-sketch`, Start Sketch / Create Sketch) → pick plane /
+  planar face → **Look At** → draw → **`sketch.finish`** (a.k.a.
+  `part-finish-sketch`, **Finish Sketch**, ribbon + right-click menu + F6). 
+  **`sketch.edit`** (a.k.a. `part-edit-sketch`, Edit Sketch, double-click a
+  sketch in Browser/Timeline) re-enters + restores view. **ESC** cancels
+  command / clears selection / (sketch-mode) cancels current sketch command.
+  Not-sketch geometry dimmed / non-pickable except projected reference
+  (`pickable`). 
+- **Sketch is a feature**: creating a sketch adds a `{type:'sketch'}` 
+  construction feature to `part.features` in the same undo step; it appears in
+  Browser + Timeline and can be suppressed/reordered-within-limits/edited/
+  deleted. **Consumed sketches stay visible** and consumers reference them by
+  id (`params.sketch`); nothing is silently nested. **Finish Sketch** runs
+  `finishSketchRecompute`, which rebuilds dependent features and marks a lost
+  profile `error` instead of deleting it.
 - **Contextual `PART SKETCH` ribbon**: Create / Modify / Constrain / Pattern /
   Format + **Finish Sketch** (green check); `FINISH SKETCH` unchanged for 2D.
 - **Model browser** `renderBrowserTree` + `partitionBrowser`: **Origin**,

@@ -8459,6 +8459,12 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
             const apply = () => {
                 const snapshot = doc.snapshot ? doc.snapshot() : null; /* app uses doc.transaction below */
                 sketchId = part.addSketch(stored, label);
+                /* Sketch is a normal construction feature in history, in the same
+                   undo step. Consumed sketches stay visible; consumers reference
+                   them by id. */
+                if (typeof part.add === 'function') {
+                    try { part.add('sketch', { sketch: sketchId, sketchId }, label); } catch { }
+                }
                 doc.part = part.serialize();
                 return { sketchId, snapshot };
             };
@@ -8487,15 +8493,19 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
             return this;
         }
 
-        /* Finish Sketch: leave mode, restore view, NO undo change. */
+        /* Finish Sketch: leave mode, restore view, rebuild dependents. */
         finish() {
+            const app = this.app, id = this.sketchId;
             this.active = false; this.sketchId = null; this.plane = null;
-            if (this.app.camera && this.previousCamera) { this.app.camera.restore(this.previousCamera); }
+            if (app.camera && this.previousCamera) { app.camera.restore(this.previousCamera); }
             this.previousCamera = null;
-            if (this.app.camera) this.app.camera.rightOverride = null, this.app.camera.update();
-            if (this.app.setRibbon) this.app.setRibbon('PART');
-            if (this.app.invalidate) this.app.invalidate();
-            if (this.app.refresh) this.app.refresh();
+            if (app.camera) app.camera.rightOverride = null, app.camera.update();
+            if (app.setRibbon) app.setRibbon('PART');
+            if (id && K.PartSketchFeatures && typeof app.partRebuild === 'function') {
+                try { const r = K.PartSketchFeatures.finishSketchRecompute(app, id, 'Finish sketch'); if (r && typeof r.catch === 'function') r.catch(() => { }); } catch { }
+            }
+            if (app.invalidate) app.invalidate();
+            if (app.refresh) app.refresh();
             return this;
         }
 
@@ -8554,7 +8564,11 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         ['part-create-sketch', 'Create Sketch', 'S', 'sketch', 'Create a sketch on an origin plane, work plane or planar face'],
         ['part-edit-sketch', 'Edit Sketch', 'PARTEDITSKETCH', 'sketch', 'Re-enter a part sketch in sketch mode'],
         ['part-finish-sketch', 'Finish Sketch', 'FINISHSKETCH', 'finish', 'Finish the active part sketch and restore the view'],
-        ['part-look-at', 'Look At', 'F6', 'lookat', 'Re-align the view to the sketch plane']
+        ['part-look-at', 'Look At', 'F6', 'lookat', 'Re-align the view to the sketch plane'],
+        /* Canonical core commands (spec item #5). */
+        ['sketch.start', 'Start Sketch', 'SKETCH.START', 'sketch', 'Start a sketch on the selected plane or face'],
+        ['sketch.finish', 'Finish Sketch', 'SKETCH.FINISH', 'finish', 'Finish the active sketch and rebuild dependents'],
+        ['sketch.edit', 'Edit Sketch', 'SKETCH.EDIT', 'sketch', 'Edit an existing sketch and rebuild on finish']
     ];
 
     function installPartSketchMode(App) {
@@ -8569,9 +8583,19 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
 
         proto.sketchMode = function () { return this._sketchMode || (this._sketchMode = new SketchMode(this)); };
 
+        if (typeof document !== 'undefined') document.addEventListener('click', event => {
+            const target = event.target && event.target.closest && event.target.closest('[data-sketch-edit]');
+            if (!target || !target.dataset || !target.dataset.sketchEdit) return;
+            const app = root.axion || root;
+            event.preventDefault(); event.stopPropagation();
+            if (app && app.sketchMode) app.sketchMode().edit(target.dataset.sketchEdit);
+        });
+
         const run = proto.run;
         proto.run = async function (id, ...args) {
             const mode = this.sketchMode();
+            if (id === 'sketch.finish' || id === 'part-finish-sketch') { mode.finish(); return; }
+            if (id === 'sketch.edit') { const id2 = args[0] || mode.sketchId; mode.edit(id2, { animate: args[1] !== false }); return; }
             if (id === 'part-create-sketch') {
                 this.cancel(false);
                 /* immediate plane selection precedence */
@@ -8590,7 +8614,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
                 this.toast && this.toast('Sketch created.'); return sketchId;
             }
             if (id === 'part-edit-sketch') { const id2 = args[0] || mode.sketchId; mode.edit(id2, { animate: args[1] !== false }); return; }
-            if (id === 'part-finish-sketch') { mode.finish(); return; }
+            if (id === 'sketch.start') { this.cancel(false); if (args[0]) return mode.createSketch(args[0], args[1], { animate: args[2] !== false }); return mode.requestPlanePick(); }
             if (id === 'part-look-at') { return mode.lookAt(); }
             return run.call(this, id, ...args);
         };
@@ -9288,14 +9312,22 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
     /* editing a sketch + finish recomputes dependent features in ONE undo. */
     function finishSketchRecompute(app, sketchId, label) {
         const doc = app.doc; const part = app.ensurePart ? app.ensurePart() : app.part;
-        const apply = () => { if (app.partRebuild) return app.partRebuild(false, part); return null; };
-        /* partRebuild itself wraps doc.transaction; ensure outer sketch edit + rebuild = one undo.
-           Caller should have applied sketch edits inside the same transaction; here recompute. */
-        return apply();
+        const deps = dependents(part, sketchId);
+        for (const featureId of deps) {
+            const feature = part.feature(featureId);
+            if (!feature) continue;
+            const params = feature.params || {};
+            if ((params.sketch === sketchId || params.sketchId === sketchId) && params.profile != null) {
+                if (!profileExists(part, sketchId, params.profile)) markProfileMissing(part, featureId, sketchId, params.profile);
+            }
+        }
+        if (doc) doc.part = part.serialize ? part.serialize() : doc.part;
+        if (app.partRebuild) { try { return app.partRebuild(false, part); } catch { return null; } }
+        return null;
     }
     /* dependent features referencing this sketch (params.sketch / profile / sections / projected). */
     function dependents(part, sketchId) {
-        return (part.features || []).filter(f => !f.suppressed && (JSON.stringify(f.params || {}).includes('"' + sketchId + '"') || (f.params && (f.params.sketch === sketchId || f.params.pathSketch === sketchId)))).map(f => f.id);
+        return (part.features || []).filter(f => !f.suppressed && f.type !== 'sketch' && (JSON.stringify(f.params || {}).includes('"' + sketchId + '"') || (f.params && (f.params.sketch === sketchId || f.params.sketchId === sketchId || f.params.pathSketch === sketchId)))).map(f => f.id);
     }
     /* profile no longer exists after edit -> mark error, not silently delete. */
     function profileExists(part, sketchId, profileIndex) {
@@ -10878,7 +10910,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         const FEATURE_KIND = { extrude: 'part-extrude', revolve: 'part-revolve', hole: 'part-hole',
             fillet: 'part-fillet', chamfer: 'part-chamfer', shell: 'part-shell', pattern: 'part-pattern',
             mirror: 'part-mirror', workplane: 'part-workplane', workaxis: 'part-workplane',
-            sweep: 'part-sweep', loft: 'part-loft' };
+            sweep: 'part-sweep', loft: 'part-loft', sketch: 'sketch.edit' };
         proto.partSnapshot = function () {
             const part = this.ensurePart();
             this.partHistory ||= { undo: [], redo: [] };
@@ -10946,6 +10978,11 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             const feature = this.ensurePart().feature(item.dataset.feature);
             if (!feature) return;
             const kind = FEATURE_KIND[feature.type];
+            if (feature.type === 'sketch') {
+                const sketchId = (feature.params && (feature.params.sketch || feature.params.sketchId)) || feature.id;
+                if (this.sketchMode) this.sketchMode().edit(sketchId);
+                return;
+            }
             if (kind && U.commands.some(command => command.id === kind)) this.partFeaturePanel(kind, feature.id);
         };
         proto.renderBrowserTree = function (query = '') {
@@ -10958,7 +10995,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 return `<div class="browser-section ${open ? 'open' : ''}"><button class="browser-section-head" data-browser-toggle="${id}" aria-expanded="${!!open}">${icon(open ? 'chevron-down' : 'chevron-right')}<span>${label}</span>${count != null ? `<small>${count}</small>` : ''}</button><div class="browser-children" ${open ? '' : 'hidden'}>${children}</div></div>`;
             };
             const bodies = (part.result?.bodies || []).map((body, index) => `<button class="browser-row browser-view" data-action="part-rebuild" title="Native part body">${icon('solid')}<span>${escHtml(body.name || 'Body ' + (index + 1))}</span></button>`).join('') || '<div class="empty-explorer">No rebuilt bodies.</div>';
-            const sketches = part.sketches.map(sketch => `<button class="browser-row browser-view" data-action="part-sketch">${icon('sketch')}<span>${escHtml(sketch.name || sketch.id)}</span><small>${escHtml(sketch.plane?.type || 'plane')}</small></button>`).join('') || '<div class="empty-explorer">No sketches.</div>';
+            const sketches = part.sketches.map(sketch => `<button class="browser-row browser-view" data-sketch-edit="${escHtml(sketch.id)}" title="Edit sketch">${icon('sketch')}<span>${escHtml(sketch.name || sketch.id)}</span><small>${escHtml(sketch.plane?.type || 'plane')}</small></button>`).join('') || '<div class="empty-explorer">No sketches.</div>';
             const planes = part.features.filter(f => ['workplane', 'workaxis'].includes(f.type)).map(f => `<button class="browser-row browser-view" data-part-feature-action="edit" data-feature="${escHtml(f.id)}">${icon('surface')}<span>${escHtml(f.name || f.id)}</span></button>`).join('') || '<div class="empty-explorer">No work geometry.</div>';
             const parameters = part.parameters.map(p => `<button class="browser-row browser-view" data-action="part-parameters">${icon('units')}<span>${escHtml(p.name)}</span><small>${escHtml(p.expression)}</small></button>`).join('') || '<div class="empty-explorer">No parameters.</div>';
             const extra = section('part-bodies', 'Bodies', part.result?.bodies?.length || 0, bodies)
@@ -10972,7 +11009,10 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             if (!this.doc?.part) return;
             const menu = document.querySelector('#context-menu');
             if (!menu) return;
-            const items = [['part-sketch', 'New sketch'], ['part-workplane', 'Work plane from face'],
+            const inSketch = this.sketchMode && this.sketchMode().active;
+            const items = [
+                ...(inSketch ? [['sketch.finish', 'Finish Sketch'], ['part-look-at', 'Look At'], ['sketch.edit', 'Edit Sketch']] : [['part-sketch', 'New sketch']]),
+                ['part-workplane', 'Work plane from face'],
                 ['part-extrude', 'Extrude'], ['part-hole', 'Hole'], ['part-fillet', 'Fillet'],
                 ['part-select-face', 'Filter: face'], ['part-select-edge', 'Filter: edge']];
             menu.insertAdjacentHTML('afterbegin', items.map(([id, label]) => `<button class="menu-item" data-action="${id}">${U.icon(U.get(id).icon)}<span>${label}</span></button>`).join(''));
