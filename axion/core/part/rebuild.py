@@ -103,7 +103,7 @@ def rebuild(part: object, tolerance: float = 0.1, use_cache: bool = True) -> Reb
         sketches=output.get("sketches", []),
         work_features=list(request["workFeatures"]),
         parameters=output.get("parameters", {}),
-        rollback_index=output.get("rollbackIndex", rollback),
+        rollback_index=output.get("rollbackIndex") if output.get("rollbackIndex") is not None else rollback,
         cached_from=output.get("cachedFrom", 0),
     )
 

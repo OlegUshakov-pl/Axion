@@ -53,6 +53,7 @@ class PartDocument(Document):
         self.parameters = list(parameters or [])
         self.bodies = list(bodies or [])
         self.work_features = list(work_features or [])
+        self.rollback_index: int | None = None   # End of Part; None = all features
         self.source_document = source_document
         self.camera = camera
         self.legacy = legacy or {}
@@ -64,6 +65,7 @@ class PartDocument(Document):
             "parameters": list(self.parameters),
             "bodies": list(self.bodies),
             "workFeatures": list(self.work_features),
+            "rollbackIndex": self.rollback_index,
             "sourceDocument": self.source_document,
             "camera": self.camera,
             "legacy": self.legacy,
@@ -75,9 +77,22 @@ class PartDocument(Document):
         self.parameters = list_field(data, "parameters")
         self.bodies = list_field(data, "bodies")
         self.work_features = list_field(data, "workFeatures")
+        rb = data.get("rollbackIndex", data.get("rollback_index"))
+        self.rollback_index = int(rb) if isinstance(rb, (int, float)) and not isinstance(rb, bool) else None
         self.source_document = dict_field(data, "sourceDocument") or None
         self.camera = dict_field(data, "camera") or None
         self.legacy = dict_field(data, "legacy")
+
+    def set_rollback(self, index: int | None):
+        """Set End-of-Part rollback; model shows state up to that feature.
+
+        ``None`` = all features. Validated against history (section 4.3);
+        illegal rollback rejected. Rebuild applies it. Returns self.
+        """
+        from axion.core.part.features import validate_history
+        validate_history(self.features, index)
+        self.rollback_index = index
+        return self
 
     def rebuild(self, tolerance: float = 0.1, use_cache: bool = True):
         """Rebuild all bodies from this document (Sprint 2, section 4.1).
