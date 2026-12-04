@@ -5,7 +5,7 @@ otherwise this loads the standalone document via set_content (Canvas fallback).
 No browser security settings or administrator policies are changed.
 """
 from pathlib import Path
-import json, math, os, sys, time, traceback
+import json, math, os, sys, time, traceback, zipfile
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -503,8 +503,22 @@ with sync_playwright() as p:
         # so compare against the live document instead of a hard-coded count.
         expected=state('axion.doc.entities.length')
         with page.expect_download(timeout=15000) as d:page.locator('#quick-access [data-action="save"]').click()
-        d.value.save_as(OUT/'browser-export.kcad');data=json.loads((OUT/'browser-export.kcad').read_text(encoding='utf-8'));eq(data['format'],'kestrel-cad');eq(len(data['entities']),expected)
+        download=d.value;assert download.suggested_filename.endswith('.axdrw'),download.suggested_filename
+        download.save_as(OUT/'browser-export.axdrw')
+        with zipfile.ZipFile(OUT/'browser-export.axdrw') as archive:
+            manifest=json.loads(archive.read('manifest.json'))
+            document=json.loads(archive.read('document.json'))
+        eq(manifest['format'],'axion');eq(manifest['type'],'drawing')
+        eq(len(document['data']['legacy']['entities']),expected)
     test('Save project produces a valid native browser download',native_export)
+    def legacy_export():
+        expected=state('axion.doc.entities.length')
+        with page.expect_download(timeout=15000) as d:page.evaluate("axion.run('save-legacy')")
+        download=d.value;assert download.suggested_filename.endswith('.kcad'),download.suggested_filename
+        download.save_as(OUT/'browser-export.kcad')
+        data=json.loads((OUT/'browser-export.kcad').read_text(encoding='utf-8'))
+        eq(data['format'],'kestrel-cad');eq(len(data['entities']),expected)
+    test('Legacy .kcad export remains available on demand',legacy_export)
     def png_export():
         with page.expect_download(timeout=15000) as d:page.evaluate("axion.run('export-png')")
         d.value.save_as(OUT/'browser-export.png');eq((OUT/'browser-export.png').read_bytes()[:8],b'\x89PNG\r\n\x1a\n');assert (OUT/'browser-export.png').stat().st_size>30000

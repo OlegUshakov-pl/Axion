@@ -176,7 +176,7 @@
                 case 'insert':
                     if (id === 'open' && window.isSecureContext && typeof window.showOpenFilePicker === 'function') {
                         try {
-                            const [handle] = await window.showOpenFilePicker({ multiple: false, types: [{ description: 'CAD drawings', accept: { 'application/dxf': ['.dxf'], 'application/json': ['.kcad', '.json'], 'application/octet-stream': ['.dwg', '.kst'] } }] });
+                            const [handle] = await window.showOpenFilePicker({ multiple: false, types: [{ description: 'Axion documents and CAD drawings', accept: { 'application/octet-stream': ['.axprt', '.axasm', '.axdrw', '.dwg', '.kst'], 'application/dxf': ['.dxf'], 'application/json': ['.kcad', '.json'] } }] });
                             this.openFile(await handle.getFile(), 'open', handle).catch(x => this.fail(x));
                             break;
                         }
@@ -193,6 +193,9 @@
                     break;
                 case 'save':
                     await this.saveNative();
+                    break;
+                case 'save-legacy':
+                    await this.saveLegacy();
                     break;
                 case 'export-dxf':
                     await this.exportDXF();

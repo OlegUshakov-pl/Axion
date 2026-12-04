@@ -969,15 +969,13 @@
         } this.savePreferences(); }
         openFileNew() { const menu = $('file-menu'); if (menu) { menu.hidden = false; document.querySelectorAll('.has-submenu').forEach(el => el.classList.add('open')); } }
         makeFileMenu() {
-            const items = ['new', 'open', 'save', 'insert', '-', 'export-dxf', 'export-dwg', 'export-svg', 'export-png', 'print', '-', 'demo-2d', 'demo-3d', '-', 'settings', 'help'];
+            const items = ['new', 'open', 'save', 'save-legacy', 'insert', '-', 'export-dxf', 'export-dwg', 'export-svg', 'export-png', 'print', '-', 'demo-2d', 'demo-3d', '-', 'settings', 'help'];
             const sub = '<div class="menu-submenu">' +
+                `<button class="menu-item" data-action="new-drawing">${U.icon('drawing')}<span>Drawing</span><span class="menu-shortcut">Ctrl+N,D</span></button>` +
                 `<button class="menu-item" data-action="new-part">${U.icon('solid')}<span>Part</span><span class="menu-shortcut">Ctrl+N,P</span></button>` +
                 `<button class="menu-item" data-action="new-assembly">${U.icon('assembly')}<span>Assembly</span></button>` +
-                `<button class="menu-item" data-action="new-drawing">${U.icon('drawing')}<span>Drawing</span></button>` +
-                `<button class="menu-item" data-action="new-drawing2d">${U.icon('new')}<span>2D Drawing (legacy)</span></button>` +
-                `<button class="menu-item" data-action="new">${U.icon('new')}<span>${esc(U.get('new').label)}</span></button>` +
                 '</div>';
-            $('file-menu').innerHTML = '<div class="popover-title">DRAWING & EXCHANGE</div>' + items.map(id => id === '-' ? '<div class="menu-separator"></div>' : id === 'new' ? `<div class="menu-item menu-submenu-parent has-submenu" data-action="new">${U.icon(U.get('new').icon)}<span>New</span><span class="menu-shortcut">Ctrl+N</span><span class="submenu-arrow">▸</span>${sub}</div>` : `<button class="menu-item" data-action="${id}">${U.icon(U.get(id).icon)}<span>${esc(U.get(id).label)}</span><span class="menu-shortcut">${id === 'open' ? 'Ctrl+O' : id === 'save' ? 'Ctrl+S' : ''}</span></button>`).join('');
+            $('file-menu').innerHTML = '<div class="popover-title">DRAWING & EXCHANGE</div>' + items.map(id => id === '-' ? '<div class="menu-separator"></div>' : id === 'new' ? `<div class="menu-item menu-submenu-parent has-submenu">${U.icon(U.get('new').icon)}<span>New</span><span class="menu-shortcut">Ctrl+N</span><span class="submenu-arrow">▸</span>${sub}</div>` : `<button class="menu-item" data-action="${id}">${U.icon(U.get(id).icon)}<span>${esc(U.get(id).label)}</span><span class="menu-shortcut">${id === 'open' ? 'Ctrl+O' : id === 'save' ? 'Ctrl+S' : ''}</span></button>`).join('');
         }
         dialog({ title, html, submit = 'Apply', wide = false, onSubmit = () => { }, onOpen, closeOnly = false, nonModal = false }) { this.closeDialog(); $('modal-title').textContent = title; $('modal-body').innerHTML = html; $('modal-submit').textContent = submit; $('modal-cancel').hidden = closeOnly; $('modal-error').hidden = true; $('modal-submit').disabled = false; $('modal').classList.toggle('wide', wide); $('modal-form').onsubmit = async (event) => { event.preventDefault(); $('modal-submit').disabled = true; $('modal-error').hidden = true; try {
             const result = await onSubmit(Object.fromEntries(new FormData($('modal-form'))));
@@ -4641,14 +4639,32 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
         }
         async saveNative() {
             this.doc.camera = this.camera.serialize();
+            const type = W.docTypeOf(this.doc), extension = K.NativeFormat.extensionFor(type);
+            if (!this.doc.coreUuid)
+                this.doc.coreUuid = K.NativeFormat.newUuid();
+            const bytes = K.NativeFormat.pack(this.doc.serialize(), {
+                type, uuid: this.doc.coreUuid, name: this.doc.name, units: this.doc.units
+            });
+            const saved = await this.writeOut(bytes, this.filename(extension.slice(1)), 'application/octet-stream', true);
+            if (!saved)
+                return;
+            if (!saved.reused && !saved.fallback)
+                this.doc.fileHandle = saved.handle;
+            this.doc.dirty = false; this.refreshTabs(); this.autosave();
+            const target = saved.fallback ? 'the download folder' : (saved.handle?.name || 'file');
+            this.toast(saved.reused ? 'Saved in place as ' + extension + '.' : saved.fallback ? 'Native file downloaded.' : 'Saved as ' + extension + '.');
+            this.log('Save', 'Native ' + W.typeLabel(type) + ' document (' + extension + ') written to ' + target + '.');
+        }
+        async saveLegacy() {
+            this.doc.camera = this.camera.serialize();
             const saved = await this.writeOut(JSON.stringify(this.doc.serialize(), null, 2), this.filename('kcad'), 'application/json', true);
             if (!saved)
                 return;
             if (!saved.reused && !saved.fallback)
                 this.doc.fileHandle = saved.handle;
             this.doc.dirty = false; this.refreshTabs(); this.autosave();
-            this.toast(saved.reused ? 'Project saved in place.' : saved.fallback ? 'Editable project downloaded.' : 'Project saved.');
-            this.log('Save', saved.reused ? 'Wrote the project back to the opened file: ' + saved.handle.name + '.' : saved.fallback ? 'Browser download used (no file-system access in this context).' : 'Project written to ' + saved.handle.name + '.');
+            this.toast(saved.reused ? 'Legacy project saved in place.' : saved.fallback ? 'Legacy project downloaded.' : 'Legacy project saved.');
+            this.log('Save', 'Legacy .kcad export written; native formats are used by default.');
         }
         async exportDXF() {
             this.log('DXF', 'Writing supported entities to ASCII DXF…');
@@ -4659,8 +4675,12 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             this.log('DXF', 'Exported ' + this.doc.entities.length + ' native entities; meshes are faceted 3DFACEs.');
             this.toast(saved.fallback ? 'DXF downloaded to the browser download folder.' : 'DXF saved. Meshes are faceted; unsupported application metadata is not included.');
         }
-        async openFile(file, mode = 'open', handle = null) { if (file.size > (/\.(kcad|json)$/i.test(file.name) ? 256 : 64) * 1024 * 1024)
-            throw Error('File size exceeds the import limit (64 MiB exchange, 256 MiB archived native project).'); this.cancel(false); const ext = file.name.split('.').at(-1).toLowerCase(), name = file.name.replace(/\.[^.]+$/, ''), target = this.doc; this.log('Open', file.name + ' (' + (file.size / 1024).toFixed(1) + ' KiB)'); let data, report = null; if (ext === 'kcad' || ext === 'json') {
+        async openFile(file, mode = 'open', handle = null) { if (file.size > (/\.(axprt|axasm|axdrw|kcad|json)$/i.test(file.name) ? 256 : 64) * 1024 * 1024)
+            throw Error('File size exceeds the import limit (64 MiB exchange, 256 MiB archived native project).'); this.cancel(false); const ext = file.name.split('.').at(-1).toLowerCase(), name = file.name.replace(/\.[^.]+$/, ''), target = this.doc; this.log('Open', file.name + ' (' + (file.size / 1024).toFixed(1) + ' KiB)'); let data, report = null, nativeInfo = null; if (K.NativeFormat.isNative(file.name)) {
+            const result = await K.NativeFormat.unpack(await file.arrayBuffer());
+            data = result.legacy; nativeInfo = result.info;
+        }
+        else if (ext === 'kcad' || ext === 'json') {
             data = JSON.parse(await file.text());
             K.validateProject(data);
         }
@@ -4696,14 +4716,21 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             report.warnings.unshift('DWG was converted to DXF by the local codec. The original DWG and converted DXF are retained separately; this does not establish lossless DWG editing.');
         }
         else
-            throw Error('Open a .kcad project, ASCII/binary .dxf file, or .dwg file with the optional local codec.'); if (mode === 'insert') {
+            throw Error('Open a native .axprt / .axasm / .axdrw document, a legacy .kcad project, a DXF file, or a DWG file with the optional local codec.'); if (mode === 'insert') {
             if (data.sourceDocument && report) { report.sourceRetained = false; report.warnings.push('Insert imports editable content only. Open the source as its own drawing to retain its original bytes.'); }
             if (this.doc !== target)
                 this.switchDocument(target.id);
             this.insertData(data);
         }
-        else
-            this.addDocument(K.Drawing.from(data)); if (handle && this.doc.fileHandle !== handle) this.doc.fileHandle = handle; this.fit(); this.saveSoon(); if (report) {
+        else {
+            const opened = K.Drawing.from(data);
+            if (nativeInfo) {
+                opened.coreUuid = nativeInfo.uuid;
+                opened.dirty = false;
+                if (nativeInfo.applicationVersion) this.log('Open', 'Producer: Axion ' + nativeInfo.applicationVersion + '.');
+            }
+            this.addDocument(opened);
+        } if (handle && this.doc.fileHandle !== handle) this.doc.fileHandle = handle; this.fit(); this.saveSoon(); if (report) {
             this.lastImportReport = report;
             this.showImportReport(report);
         }

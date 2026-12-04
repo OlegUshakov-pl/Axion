@@ -76,9 +76,23 @@ constraints. Drawing documents add sheets, views and annotations.
 The extension is a hint, not the source of truth: `manifest.type` decides how
 a file is opened.
 
-## 2. Legacy `.kcad` documents
+## 2. Editor save/load behaviour
 
-The current editor writes native `.kcad` JSON documents (versions 1–4) with
+The editor saves native formats by default. A new Part is written as `.axprt`,
+an Assembly as `.axasm`, and a Drawing as `.axdrw`. The ZIP container is built
+by `web/src/native-format.js`, which mirrors `axion.core.formats.common`; the
+Python core remains the authority for the schema, and files written by either
+side are readable by the other (see `tests/native-format.test.js` and
+`tests/core/test_native_frontend.py`).
+
+Opening `.kcad` files is still supported through `migrate_kcad()`. Saving an
+opened legacy document uses the matching native extension. A legacy `.kcad`
+export remains available as an explicit `Save legacy .kcad` command during the
+transition; it is never the default.
+
+## 3. Legacy `.kcad` documents
+
+The editor's original format is `.kcad` JSON (versions 1–4) with
 `format: "kestrel-cad"`. This identifier is part of the on-disk contract and
 **must remain unchanged** so existing files keep loading during the migration.
 

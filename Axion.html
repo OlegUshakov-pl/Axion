@@ -216,7 +216,7 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 <div id="file-menu" class="popover" hidden></div><div id="context-menu" class="popover" hidden></div><div id="marking-menu" hidden></div><div id="ribbon-tooltip" hidden></div><div id="toast-stack" aria-live="polite"></div>
 <dialog id="modal"><form id="modal-form"><div class="modal-header"><div><span id="modal-eyebrow" class="eyebrow">Axion</span><h2 id="modal-title">Settings</h2></div><button type="button" class="icon-button" id="modal-close" aria-label="Close dialog"><span data-icon="close"></span></button></div><div id="modal-body"></div><div id="modal-error" role="alert" hidden></div><div id="modal-footer"><button type="button" class="button secondary" id="modal-cancel">Cancel</button><button type="submit" class="button primary" id="modal-submit">Apply</button></div></form></dialog>
 <dialog id="command-palette"><div class="palette-input"><span data-icon="search"></span><input id="palette-search" placeholder="Find a command, tool, or view…" aria-label="Find command"><kbd>ESC</kbd></div><div id="palette-results"></div><div class="palette-footer"><span>↑ ↓ to navigate</span><span>↵ to run</span><span>Axion</span></div></dialog>
-<input id="file-input" type="file" accept=".dxf,.dwg,.kcad,.kst,.json" hidden>
+<input id="file-input" type="file" accept=".dxf,.dwg,.axprt,.axasm,.axdrw,.kcad,.kst,.json" hidden>
 <noscript><div class="noscript">Axion requires JavaScript. Enable JavaScript and reload this page.</div></noscript>
 <script>
 /* Axion — numerical utilities. No runtime dependencies. */
@@ -3088,6 +3088,276 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
             return post('/api/view/section', { origin, normal });
         }
     };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script><script>
+/* Axion — client-side container for the native .axprt / .axasm / .axdrw files.
+ *
+ * This module only packages and unpacks the ZIP container described in
+ * docs/FORMATS.md. It contains no geometry, feature or solver logic: the
+ * payload is the editor's ordinary serializable document, and the Python core
+ * is the authority for the schema. The layout below deliberately mirrors
+ * axion/core/formats/common.py so standalone Axion.html can save and open
+ * native files without the local server.
+ */
+(function (root) {
+    'use strict';
+    const K = root.Axion = root.Axion || {};
+
+    const FORMAT = 'axion';
+    const APPLICATION = 'Axion';
+    const SCHEMA_VERSION = 1;
+    const MANIFEST_ENTRY = 'manifest.json';
+    const DOCUMENT_ENTRY = 'document.json';
+    const MAX_PAYLOAD_BYTES = 256 * 1024 * 1024;
+    const TYPE_TO_EXTENSION = { part: '.axprt', assembly: '.axasm', drawing: '.axdrw' };
+    const EXTENSION_TO_TYPE = { '.axprt': 'part', '.axasm': 'assembly', '.axdrw': 'drawing' };
+    const ANNOTATION_TYPES = new Set(['TEXT', 'MTEXT', 'DIMENSION', 'DIMALIGNED', 'HATCH',
+        'LEADER', 'POSITION', 'TABLE', 'ATTDEF', 'ATTRIB']);
+
+    /* CRC-32 (IEEE 802.3), built once. */
+    const CRC_TABLE = (() => {
+        const table = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+            let c = n;
+            for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+            table[n] = c >>> 0;
+        }
+        return table;
+    })();
+    function crc32(bytes) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder('utf-8');
+    const u16 = value => value & 0xFFFF;
+    function write16(view, offset, value) { view.setUint16(offset, value, true); }
+    function write32(view, offset, value) { view.setUint32(offset, value >>> 0, true); }
+
+    function dosDateTime(date) {
+        const time = (date.getHours() & 31) << 11 | (date.getMinutes() & 63) << 5 | (date.getSeconds() / 2 & 31);
+        const day = ((date.getFullYear() - 1980) & 127) << 9 | ((date.getMonth() + 1) & 15) << 5 | (date.getDate() & 31);
+        return { time: time & 0xFFFF, date: Math.max(day, 0x21) & 0xFFFF };
+    }
+
+    function concat(parts) {
+        let length = 0;
+        for (const part of parts) length += part.length;
+        const result = new Uint8Array(length);
+        let offset = 0;
+        for (const part of parts) { result.set(part, offset); offset += part.length; }
+        return result;
+    }
+
+    /* Minimal ZIP writer using stored (uncompressed) entries. Native payloads
+       are JSON, and browsers can write a 64 MiB archive without a compressor. */
+    function zip(entries, when) {
+        const { time, date } = dosDateTime(when);
+        const locals = [], centrals = [];
+        let offset = 0;
+        for (const entry of entries) {
+            const name = encoder.encode(entry.name);
+            const data = entry.data;
+            const crc = crc32(data);
+            const local = new Uint8Array(30 + name.length + data.length);
+            const lv = new DataView(local.buffer);
+            write32(lv, 0, 0x04034B50); write16(lv, 4, 20); write16(lv, 6, 0x0800);
+            write16(lv, 8, 0); write16(lv, 10, time); write16(lv, 12, date);
+            write32(lv, 14, crc); write32(lv, 18, data.length); write32(lv, 22, data.length);
+            write16(lv, 26, name.length); write16(lv, 28, 0);
+            local.set(name, 30); local.set(data, 30 + name.length);
+            locals.push(local);
+
+            const central = new Uint8Array(46 + name.length);
+            const cv = new DataView(central.buffer);
+            write32(cv, 0, 0x02014B50); write16(cv, 4, 20); write16(cv, 6, 20);
+            write16(cv, 8, 0x0800); write16(cv, 10, 0); write16(cv, 12, time); write16(cv, 14, date);
+            write32(cv, 16, crc); write32(cv, 20, data.length); write32(cv, 24, data.length);
+            write16(cv, 28, name.length); write16(cv, 30, 0); write16(cv, 32, 0);
+            write16(cv, 34, 0); write16(cv, 36, 0); write32(cv, 38, 0); write32(cv, 42, offset);
+            central.set(name, 46);
+            centrals.push(central);
+            offset += local.length;
+        }
+        const centralSize = centrals.reduce((n, c) => n + c.length, 0);
+        const end = new Uint8Array(22);
+        const ev = new DataView(end.buffer);
+        write32(ev, 0, 0x06054B50); write16(ev, 4, 0); write16(ev, 6, 0);
+        write16(ev, 8, entries.length); write16(ev, 10, entries.length);
+        write32(ev, 12, centralSize); write32(ev, 16, offset); write16(ev, 20, 0);
+        return concat([...locals, ...centrals, end]);
+    }
+
+    async function inflateRaw(bytes) {
+        if (typeof DecompressionStream === 'undefined')
+            throw Error('Opening compressed Axion files requires a browser with DecompressionStream support.');
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+
+    async function unzip(bytes) {
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        let eocd = -1;
+        for (let i = bytes.length - 22; i >= 0; i--) {
+            if (view.getUint32(i, true) === 0x06054B50) { eocd = i; break; }
+        }
+        if (eocd < 0) throw Error('The file is not a valid Axion ZIP document.');
+        const count = view.getUint16(eocd + 10, true);
+        let cursor = view.getUint32(eocd + 16, true);
+        const entries = new Map();
+        for (let index = 0; index < count; index++) {
+            if (cursor + 46 > bytes.length || view.getUint32(cursor, true) !== 0x02014B50)
+                throw Error('The Axion document has a damaged central directory.');
+            const method = view.getUint16(cursor + 10, true);
+            const compressedSize = view.getUint32(cursor + 20, true);
+            const nameLength = view.getUint16(cursor + 28, true);
+            const extraLength = view.getUint16(cursor + 30, true);
+            const commentLength = view.getUint16(cursor + 32, true);
+            const localOffset = view.getUint32(cursor + 42, true);
+            const name = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
+            if (localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034B50)
+                throw Error('The Axion document has a damaged file entry: ' + name + '.');
+            const localNameLength = view.getUint16(localOffset + 26, true);
+            const localExtraLength = view.getUint16(localOffset + 28, true);
+            const start = localOffset + 30 + localNameLength + localExtraLength;
+            const raw = bytes.subarray(start, start + compressedSize);
+            entries.set(name, method === 0 ? raw : await inflateRaw(raw));
+            cursor += 46 + nameLength + extraLength + commentLength;
+        }
+        return entries;
+    }
+
+    function uuid() {
+        if (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function')
+            return globalThis.crypto.randomUUID();
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+            const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+            return v.toString(16);
+        });
+    }
+
+    function normalizedType(type, legacy) {
+        const declared = legacy && legacy.documentType;
+        const value = type || declared || 'drawing2d';
+        if (value === 'drawing2d' || value === 'drawing') return 'drawing';
+        if (value === 'part' || value === 'assembly') return value;
+        throw Error('Unsupported document type for a native file: ' + value + '.');
+    }
+
+    /* Build the `data` payload expected by axion.core. `legacy` keeps the full
+       editor document so every field survives a round trip. */
+    function payloadFor(legacy, type) {
+        const production = legacy.production || {};
+        const spatial = production.spatial || {};
+        const part = legacy.part || {};
+        const entities = Array.isArray(legacy.entities) ? legacy.entities : [];
+        const data = {
+            sheets: Array.isArray(production.sheets || production.layouts) ? (production.sheets || production.layouts) : [],
+            views: Array.isArray(production.views) ? production.views : [],
+            entities,
+            layers: Array.isArray(legacy.layers) ? legacy.layers : [],
+            annotations: entities.filter(e => e && ANNOTATION_TYPES.has(e.type)),
+            production,
+            camera: legacy.camera || null,
+            sourceDocument: legacy.sourceDocument || null,
+            features: Array.isArray(part.features) ? part.features : [],
+            sketches: Array.isArray(part.sketches) ? part.sketches : [],
+            parameters: Array.isArray(part.parameters) ? part.parameters : [],
+            bodies: entities.filter(e => e && e.solid != null),
+            workFeatures: Array.isArray(part.workFeatures) ? part.workFeatures : [],
+            components: entities.filter(e => e && (e.type === 'INSERT' || e.part != null)),
+            constraints: Array.isArray(spatial.constraints) ? spatial.constraints : [],
+            legacy
+        };
+        if (type === 'part') {
+            delete data.components; delete data.constraints;
+        } else if (type === 'assembly') {
+            delete data.features; delete data.sketches; delete data.workFeatures;
+        }
+        return data;
+    }
+
+    function jsonBytes(value) { return encoder.encode(JSON.stringify(value, null, 2) + '\n'); }
+
+    function pack(legacy, options = {}) {
+        if (!legacy || typeof legacy !== 'object') throw Error('A native file needs a serialized document.');
+        const type = normalizedType(options.type, legacy);
+        const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+        const id = options.uuid || legacy.uuid || uuid();
+        const name = String(options.name || legacy.name || 'Untitled');
+        const units = String(options.units || legacy.units || 'mm');
+        const manifest = {
+            format: FORMAT, type, schemaVersion: SCHEMA_VERSION, uuid: id, units,
+            created: options.created || now, modified: options.modified || now,
+            application: APPLICATION, applicationVersion: root.AXION_VERSION || '0.1.0'
+        };
+        const document = {
+            uuid: id, name, units, metadata: legacy.metadata || { title: '', author: '', description: '', custom: {} },
+            schemaVersion: SCHEMA_VERSION, created: manifest.created, modified: manifest.modified,
+            documentType: type, data: payloadFor(legacy, type)
+        };
+        const bytes = zip([
+            { name: MANIFEST_ENTRY, data: jsonBytes(manifest) },
+            { name: DOCUMENT_ENTRY, data: jsonBytes(document) }
+        ], new Date(manifest.modified));
+        if (bytes.length > MAX_PAYLOAD_BYTES) throw Error('The native document exceeds the 256 MiB safety limit.');
+        return bytes;
+    }
+
+    async function unpack(bytes) {
+        if (!(bytes instanceof Uint8Array) && !(bytes instanceof ArrayBuffer))
+            throw Error('openNative expects the bytes of an Axion document.');
+        const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+        if (data.length > MAX_PAYLOAD_BYTES) throw Error('The native document exceeds the 256 MiB safety limit.');
+        const entries = await unzip(data);
+        const manifestEntry = entries.get(MANIFEST_ENTRY), documentEntry = entries.get(DOCUMENT_ENTRY);
+        if (!manifestEntry || !documentEntry) throw Error('The file is missing manifest.json or document.json.');
+        let manifest, document;
+        try {
+            manifest = JSON.parse(decoder.decode(manifestEntry));
+            document = JSON.parse(decoder.decode(documentEntry));
+        } catch (error) {
+            throw Error('Invalid JSON in the Axion document: ' + error.message);
+        }
+        if (!manifest || manifest.format !== FORMAT) throw Error('This is not an Axion document (missing axion format).');
+        if (!TYPE_TO_EXTENSION[manifest.type]) throw Error('Unknown document type: ' + manifest.type + '.');
+        if (manifest.schemaVersion > SCHEMA_VERSION)
+            throw Error('Document schema version ' + manifest.schemaVersion + ' is newer than this application supports.');
+        if (document.documentType && document.documentType !== manifest.type)
+            throw Error('manifest.type does not match document.json.');
+        const payload = document.data || {};
+        const legacy = payload.legacy;
+        if (!legacy || typeof legacy !== 'object') throw Error('The document has no editable Axion record.');
+        return {
+            legacy: {
+                ...legacy,
+                format: 'kestrel-cad', version: 4,
+                documentType: manifest.type === 'drawing' ? (legacy.documentType || 'drawing') : manifest.type,
+                name: document.name || legacy.name || 'Untitled',
+                units: document.units || legacy.units || 'mm'
+            },
+            info: {
+                type: manifest.type, uuid: manifest.uuid, name: document.name || legacy.name,
+                units: document.units || legacy.units, applicationVersion: manifest.applicationVersion || null
+            }
+        };
+    }
+
+    function extensionFor(type) { return TYPE_TO_EXTENSION[type === 'drawing2d' ? 'drawing' : type] || '.axdrw'; }
+    function isNative(name) { return !!EXTENSION_TO_TYPE[String(name || '').toLowerCase().match(/\.[^.]+$/)?.[0]]; }
+    function typeForExtension(name) {
+        const match = String(name || '').toLowerCase().match(/\.[^.]+$/);
+        return match ? EXTENSION_TO_TYPE[match[0]] || null : null;
+    }
+
+    K.NativeFormat = {
+        FORMAT, SCHEMA_VERSION, TYPE_TO_EXTENSION, EXTENSION_TO_TYPE,
+        extensionFor, isNative, typeForExtension, pack, unpack, zip, unzip, crc32, newUuid: uuid
+    };
+    if (typeof module !== 'undefined' && module.exports) module.exports = K.NativeFormat;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script><script>
@@ -7772,7 +8042,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         ['roughness-settings', 'Surface finish settings', 'ROUGHNESSSET', 'Edit the selected roughness symbol', 'roughness'],
         ['position-settings', 'Callout settings', 'POSITIONSET', 'Edit the selected position callout', 'position'],
         ['box', 'Box', 'BOX', 'Create a closed rectangular mesh solid', 'box'], ['cylinder', 'Cylinder', 'CYLINDER · CYL', 'Create a cylindrical mesh solid', 'cylinder'], ['sphere', 'Sphere', 'SPHERE', 'Create a spherical mesh solid', 'sphere'], ['cone', 'Cone', 'CONE', 'Create a cone or truncated cone', 'cone'], ['torus', 'Torus', 'TORUS', 'Create a toroidal mesh solid', 'torus'], ['extrude', 'Extrude', 'EXTRUDE · EXT', 'Extrude a selected closed planar profile', 'extrude'], ['revolve', 'Revolve', 'REVOLVE · REV', 'Revolve a closed profile about an axis', 'revolve'], ['union', 'Union', 'UNION · UNI', 'Combine closed mesh solids', 'union'], ['subtract', 'Subtract', 'SUBTRACT · SU', 'Subtract subsequent solids from the first', 'subtract'], ['intersect', 'Intersect', 'INTERSECT · IN', 'Keep the common volume of solids', 'intersect'], ['section', 'Section at Z', 'SECTION · SEC', 'Generate a horizontal mesh section', 'section'], ['transform3d', '3D transform', 'TRANSFORM3D', 'Translate and rotate in 3D', 'move'],
-        ['new', 'New drawing', 'NEW', 'Create an empty local document', 'new'], ['new-part', 'New Part', 'NEWPART', 'Create a new Part document', 'solid'], ['new-assembly', 'New Assembly', 'NEWASSEMBLY', 'Create a new Assembly document', 'assembly'], ['new-drawing', 'New Drawing', 'NEWDRAWING', 'Create a new Drawing document', 'drawing'], ['new-drawing2d', 'New 2D Drawing (legacy)', 'NEWDRAWING2D', 'Create a legacy 2D drawing document', 'new'], ['open', 'Open drawing', 'OPEN', 'Open DXF, DWG or Axion project', 'open'], ['insert', 'Insert drawing', 'INSERT', 'Merge a DXF or native project into this drawing', 'import'], ['save', 'Save project', 'SAVE · QSAVE', 'Save editable native geometry as .kcad', 'save'], ['export-dxf', 'Export DXF', 'DXFOUT', 'Write ASCII DXF with analytic entities', 'dxf'], ['export-dwg', 'Export DWG', 'DWGOUT', 'Convert through an installed local DWG codec', 'dwg'], ['export-svg', 'Export SVG', 'SVGOUT', 'Export a vector drawing', 'svg'], ['export-png', 'Export PNG', 'PNGOUT', 'Capture the current viewport', 'image'], ['print', 'Print / plot', 'PLOT', 'Print a fitted A3 drawing sheet', 'print'],
+        ['new', 'New drawing', 'NEW', 'Create an empty local document', 'new'], ['new-part', 'New Part', 'NEWPART', 'Create a new Part document', 'solid'], ['new-assembly', 'New Assembly', 'NEWASSEMBLY', 'Create a new Assembly document', 'assembly'], ['new-drawing', 'New Drawing', 'NEWDRAWING', 'Create a new Drawing document', 'drawing'], ['new-drawing2d', 'New 2D Drawing (legacy)', 'NEWDRAWING2D', 'Create a legacy 2D drawing document', 'new'], ['open', 'Open drawing', 'OPEN', 'Open DXF, DWG or Axion project', 'open'], ['insert', 'Insert drawing', 'INSERT', 'Merge a DXF or native project into this drawing', 'import'], ['save', 'Save project', 'SAVE · QSAVE', 'Save a native .axprt, .axasm or .axdrw document', 'save'], ['save-legacy', 'Save legacy .kcad', 'SAVELEGACY', 'Export the editable drawing as a legacy .kcad project', 'save'], ['export-dxf', 'Export DXF', 'DXFOUT', 'Write ASCII DXF with analytic entities', 'dxf'], ['export-dwg', 'Export DWG', 'DWGOUT', 'Convert through an installed local DWG codec', 'dwg'], ['export-svg', 'Export SVG', 'SVGOUT', 'Export a vector drawing', 'svg'], ['export-png', 'Export PNG', 'PNGOUT', 'Capture the current viewport', 'image'], ['print', 'Print / plot', 'PLOT', 'Print a fitted A3 drawing sheet', 'print'],
         ['undo', 'Undo', 'UNDO · U', 'Undo the last edit', 'undo'], ['redo', 'Redo', 'REDO', 'Redo an undone edit', 'redo'], ['fit', 'Zoom extents', 'ZOOM · Z', 'Fit visible geometry to the viewport', 'fit'], ['zoomin', 'Zoom in', 'ZOOMIN', 'Zoom toward the viewport center', 'zoomin'], ['zoomout', 'Zoom out', 'ZOOMOUT', 'Zoom away from the viewport center', 'zoomout'], ['pan', 'Pan', 'PAN · P', 'Drag to pan the drawing', 'pan'], ['orbit', 'Orbit', '3DORBIT', 'Drag to orbit the model', 'orbit'], ['view-top', 'Top view', 'TOP', 'Orthographic top view', 'top'], ['view-front', 'Front view', 'FRONT', 'Orthographic front view', 'front'], ['view-right', 'Right view', 'RIGHT', 'Orthographic right view', 'right'], ['view-left', 'Left view', 'LEFT', 'Orthographic left view', 'right'], ['view-back', 'Back view', 'BACK', 'Orthographic rear view', 'front'], ['view-iso', 'Isometric view', 'ISO', 'South-east isometric view', 'box'], ['view-home', 'Home view', 'HOME', 'Isometric view fitted to the model', 'home'], ['wireframe', 'Wireframe', 'WIREFRAME', 'Line-only visual style', 'wireframe'], ['shaded-edges', 'Shaded with edges', 'SHADEDGES', 'Lit meshes with edge outlines', 'shaded'], ['shaded', 'Shaded', 'SHADED', 'Lit surfaces without edges', 'sphere'], ['xray', 'X-ray', 'XRAY', 'Transparent mesh preview', 'box'], ['perspective', 'Perspective', 'PERSPECTIVE', 'Toggle perspective projection', 'perspective'],
         ['grid', 'Grid display', 'GRID · F7', 'Toggle the adaptive construction grid', 'grid'], ['snap', 'Grid snap', 'SNAP · F9', 'Snap drafting points to the grid', 'snap'], ['osnap', 'Object snap', 'OSNAP · F3', 'Endpoints, midpoints, centers and intersections', 'osnap'], ['ortho', 'Ortho', 'ORTHO · F8', 'Constrain lines to X or Y', 'ortho'], ['polar', 'Polar tracking', 'POLAR · F10', 'Constrain to 15-degree angular increments', 'polar'], ['lineweights', 'Lineweights', 'LWEIGHT', 'Toggle screen lineweights', 'lineweight'], ['theme', 'Switch theme', 'THEME', 'Switch between dark and light', 'sun'], ['toggle-explorer', 'Drawing explorer', 'EXPLORER', 'Show or hide the left panel', 'layers'], ['toggle-properties', 'Properties', 'PROPERTIES', 'Show or hide the right panel', 'sidebar'], ['layers', 'Layer manager', 'LAYER · LA', 'Manage layer names, colors and visibility', 'layers'], ['new-layer', 'New layer', 'NEWLAYER', 'Create a named drawing layer', 'plus'], ['all-layers-on', 'Show all layers', 'LAYON', 'Restore visibility of every layer', 'eye'], ['units', 'Drawing units', 'UNITS · UN', 'Set units metadata and drafting defaults', 'units'], ['audit', 'Audit drawing', 'AUDIT', 'Validate native entity data', 'audit'], ['purge', 'Purge unused layers', 'PURGE', 'Remove unused non-current layers', 'purge'], ['filter', 'Select by filter', 'FILTER', 'Select entities by layer and type', 'filter'], ['selectall', 'Select all', 'SELECTALL', 'Select visible, unlocked entities', 'selectall'], ['clear-selection', 'Clear selection', 'DESELECT', 'Deselect all entities', 'deselect'], ['repeat-last', 'Repeat last command', 'REPEAT · RPT', 'Repeat the last command with the same options', 'copy'], ['demo-2d', 'Courtyard House example', 'DEMO2D', 'Open the editable architectural plan', 'drawing'], ['demo-3d', 'Precision fixture example', 'DEMO3D', 'Open the editable mechanical assembly', 'box'], ['benchmark', 'Rendering stress scene', 'BENCHMARK', 'Generate a dense grid of line entities', 'bench'], ['diagnostics', 'Renderer diagnostics', 'DIAGNOSTICS', 'Inspect the active renderer and geometry counts', 'speed'], ['dwg-setup', 'DWG codec status', 'DWGSETUP', 'Check the optional local conversion bridge', 'dwg'], ['help', 'Help & shortcuts', 'HELP · F1', 'Usage, supported formats and keyboard controls', 'help'], ['palette', 'Command palette', 'Ctrl+K', 'Find and run any available command', 'search'], ['settings', 'Settings', 'SETTINGS · OPTIONS', 'Appearance and application preferences', 'settings']
     ].map(([id, label, alias, description, icon]) => ({ id, label, alias, description, icon }));
@@ -7785,7 +8055,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         View: [{ name: 'Standard views', large: ['view-iso', 'view-home'], columns: [['view-top', 'view-front', 'view-right'], ['view-left', 'view-back', 'perspective']] }, { name: 'Visual styles', large: ['wireframe', 'shaded-edges'], columns: [['shaded', 'xray', 'lineweights']] }, { name: 'Navigation', large: ['fit', 'orbit'], columns: [['zoomin', 'zoomout', 'pan']] }, { name: 'Workspace', columns: [['toggle-explorer', 'toggle-properties', 'theme'], ['grid', 'osnap', 'units']] }, { name: 'Capture', large: ['export-png', 'print'] }, { name: 'Views from model', large: ['view-base', 'view-top', 'view-front', 'view-right', 'view-left', 'view-back', 'view-iso', 'view-section', 'view-detail', 'update-view'], columns: [['view-projected', 'view-hidden', 'view-centerline'], ['view-section-detail', 'update-view']] }],
         Manage: [{ name: 'Drawing', large: ['layers', 'units'], columns: [['new-layer', 'all-layers-on', 'filter']] }, { name: 'Maintenance', large: ['audit', 'purge'], columns: [['save', 'undo', 'redo']] }, { name: 'Performance', large: ['diagnostics', 'benchmark'] }, { name: 'Interoperability', large: ['dwg-setup', 'export-dxf'] }, { name: 'Learn', large: ['help', 'palette', 'settings'], columns: [['demo-2d', 'demo-3d', 'theme']] }]
     };
-    const shortLabels = { 'dimension': 'Dimension', 'dim-vertical': 'Vertical', 'dim-horizontal': 'Horizontal', 'dim-angular': 'Angular', 'dim-radius': 'Radius', 'dim-diameter': 'Diameter', 'centerline': 'Axis', 'centermark': 'Center', 'polyline': 'Polyline', 'rectangle': 'Rectangle', 'fillet': 'Fillet', 'chamfer': 'Chamfer', 'array': 'Array', 'trim': 'Trim', 'extend': 'Extend', 'selectall': 'Select all', 'match': 'Match properties', 'group': 'Group', 'ungroup': 'Ungroup', 'demo-2d': '2D example', 'demo-3d': '3D example', 'export-dxf': 'DXF', 'export-dwg': 'DWG', 'export-svg': 'SVG', 'export-png': 'Image', 'dwg-setup': 'DWG codec', 'transform3d': '3D transform', 'shaded-edges': 'Shaded edges', 'view-iso': 'Isometric', 'view-top': 'Top', 'view-front': 'Front', 'view-right': 'Right', 'view-left': 'Left', 'view-back': 'Back', 'toggle-explorer': 'Explorer', 'toggle-properties': 'Properties', 'new-layer': 'New layer', 'all-layers-on': 'All layers on', 'filter': 'Select by filter', 'audit': 'Audit', 'purge': 'Purge', 'diagnostics': 'Diagnostics', 'benchmark': 'Stress scene', 'palette': 'Commands', 'help': 'Help', 'measure': 'Distance', 'insert': 'Insert', 'open': 'Open', 'save': 'Save', 'new': 'New' };
+    const shortLabels = { 'dimension': 'Dimension', 'dim-vertical': 'Vertical', 'dim-horizontal': 'Horizontal', 'dim-angular': 'Angular', 'dim-radius': 'Radius', 'dim-diameter': 'Diameter', 'centerline': 'Axis', 'centermark': 'Center', 'polyline': 'Polyline', 'rectangle': 'Rectangle', 'fillet': 'Fillet', 'chamfer': 'Chamfer', 'array': 'Array', 'trim': 'Trim', 'extend': 'Extend', 'selectall': 'Select all', 'match': 'Match properties', 'group': 'Group', 'ungroup': 'Ungroup', 'demo-2d': '2D example', 'demo-3d': '3D example', 'export-dxf': 'DXF', 'export-dwg': 'DWG', 'export-svg': 'SVG', 'export-png': 'Image', 'dwg-setup': 'DWG codec', 'transform3d': '3D transform', 'shaded-edges': 'Shaded edges', 'view-iso': 'Isometric', 'view-top': 'Top', 'view-front': 'Front', 'view-right': 'Right', 'view-left': 'Left', 'view-back': 'Back', 'toggle-explorer': 'Explorer', 'toggle-properties': 'Properties', 'new-layer': 'New layer', 'all-layers-on': 'All layers on', 'filter': 'Select by filter', 'audit': 'Audit', 'purge': 'Purge', 'diagnostics': 'Diagnostics', 'benchmark': 'Stress scene', 'palette': 'Commands', 'help': 'Help', 'measure': 'Distance', 'insert': 'Insert', 'open': 'Open', 'save': 'Save', 'save-legacy': 'Save .kcad', 'new': 'New' };
     const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     function button(id, size = 'small', label = null, attr = 'data-action') { const c = get(id), title = `${c.label} (${c.alias || c.id}) — ${c.description}`; return `<button class="ribbon-${size}" ${attr}="${id}" title="${escape(title)}" data-tip-title="${escape(c.label)}" data-tip-command="${escape((c.alias || c.id).split(' · ')[0])}" data-tip-desc="${escape(c.description)}">${icon(c.icon)}<span class="button-label">${escape(label || shortLabels[id] || c.label)}</span></button>`; }
     function toolButton(id) { const c = get(id); return `<button class="icon-button" data-action="${id}" title="${escape(c.label + ' (' + (c.alias || c.id) + ')')}" aria-label="${escape(c.label)}">${icon(c.icon)}</button>`; }
@@ -11417,7 +11687,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 case 'insert':
                     if (id === 'open' && window.isSecureContext && typeof window.showOpenFilePicker === 'function') {
                         try {
-                            const [handle] = await window.showOpenFilePicker({ multiple: false, types: [{ description: 'CAD drawings', accept: { 'application/dxf': ['.dxf'], 'application/json': ['.kcad', '.json'], 'application/octet-stream': ['.dwg', '.kst'] } }] });
+                            const [handle] = await window.showOpenFilePicker({ multiple: false, types: [{ description: 'Axion documents and CAD drawings', accept: { 'application/octet-stream': ['.axprt', '.axasm', '.axdrw', '.dwg', '.kst'], 'application/dxf': ['.dxf'], 'application/json': ['.kcad', '.json'] } }] });
                             this.openFile(await handle.getFile(), 'open', handle).catch(x => this.fail(x));
                             break;
                         }
@@ -11434,6 +11704,9 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                     break;
                 case 'save':
                     await this.saveNative();
+                    break;
+                case 'save-legacy':
+                    await this.saveLegacy();
                     break;
                 case 'export-dxf':
                     await this.exportDXF();
@@ -13137,15 +13410,13 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         } this.savePreferences(); }
         openFileNew() { const menu = $('file-menu'); if (menu) { menu.hidden = false; document.querySelectorAll('.has-submenu').forEach(el => el.classList.add('open')); } }
         makeFileMenu() {
-            const items = ['new', 'open', 'save', 'insert', '-', 'export-dxf', 'export-dwg', 'export-svg', 'export-png', 'print', '-', 'demo-2d', 'demo-3d', '-', 'settings', 'help'];
+            const items = ['new', 'open', 'save', 'save-legacy', 'insert', '-', 'export-dxf', 'export-dwg', 'export-svg', 'export-png', 'print', '-', 'demo-2d', 'demo-3d', '-', 'settings', 'help'];
             const sub = '<div class="menu-submenu">' +
+                `<button class="menu-item" data-action="new-drawing">${U.icon('drawing')}<span>Drawing</span><span class="menu-shortcut">Ctrl+N,D</span></button>` +
                 `<button class="menu-item" data-action="new-part">${U.icon('solid')}<span>Part</span><span class="menu-shortcut">Ctrl+N,P</span></button>` +
                 `<button class="menu-item" data-action="new-assembly">${U.icon('assembly')}<span>Assembly</span></button>` +
-                `<button class="menu-item" data-action="new-drawing">${U.icon('drawing')}<span>Drawing</span></button>` +
-                `<button class="menu-item" data-action="new-drawing2d">${U.icon('new')}<span>2D Drawing (legacy)</span></button>` +
-                `<button class="menu-item" data-action="new">${U.icon('new')}<span>${esc(U.get('new').label)}</span></button>` +
                 '</div>';
-            $('file-menu').innerHTML = '<div class="popover-title">DRAWING & EXCHANGE</div>' + items.map(id => id === '-' ? '<div class="menu-separator"></div>' : id === 'new' ? `<div class="menu-item menu-submenu-parent has-submenu" data-action="new">${U.icon(U.get('new').icon)}<span>New</span><span class="menu-shortcut">Ctrl+N</span><span class="submenu-arrow">▸</span>${sub}</div>` : `<button class="menu-item" data-action="${id}">${U.icon(U.get(id).icon)}<span>${esc(U.get(id).label)}</span><span class="menu-shortcut">${id === 'open' ? 'Ctrl+O' : id === 'save' ? 'Ctrl+S' : ''}</span></button>`).join('');
+            $('file-menu').innerHTML = '<div class="popover-title">DRAWING & EXCHANGE</div>' + items.map(id => id === '-' ? '<div class="menu-separator"></div>' : id === 'new' ? `<div class="menu-item menu-submenu-parent has-submenu">${U.icon(U.get('new').icon)}<span>New</span><span class="menu-shortcut">Ctrl+N</span><span class="submenu-arrow">▸</span>${sub}</div>` : `<button class="menu-item" data-action="${id}">${U.icon(U.get(id).icon)}<span>${esc(U.get(id).label)}</span><span class="menu-shortcut">${id === 'open' ? 'Ctrl+O' : id === 'save' ? 'Ctrl+S' : ''}</span></button>`).join('');
         }
         dialog({ title, html, submit = 'Apply', wide = false, onSubmit = () => { }, onOpen, closeOnly = false, nonModal = false }) { this.closeDialog(); $('modal-title').textContent = title; $('modal-body').innerHTML = html; $('modal-submit').textContent = submit; $('modal-cancel').hidden = closeOnly; $('modal-error').hidden = true; $('modal-submit').disabled = false; $('modal').classList.toggle('wide', wide); $('modal-form').onsubmit = async (event) => { event.preventDefault(); $('modal-submit').disabled = true; $('modal-error').hidden = true; try {
             const result = await onSubmit(Object.fromEntries(new FormData($('modal-form'))));
@@ -16809,14 +17080,32 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
         }
         async saveNative() {
             this.doc.camera = this.camera.serialize();
+            const type = W.docTypeOf(this.doc), extension = K.NativeFormat.extensionFor(type);
+            if (!this.doc.coreUuid)
+                this.doc.coreUuid = K.NativeFormat.newUuid();
+            const bytes = K.NativeFormat.pack(this.doc.serialize(), {
+                type, uuid: this.doc.coreUuid, name: this.doc.name, units: this.doc.units
+            });
+            const saved = await this.writeOut(bytes, this.filename(extension.slice(1)), 'application/octet-stream', true);
+            if (!saved)
+                return;
+            if (!saved.reused && !saved.fallback)
+                this.doc.fileHandle = saved.handle;
+            this.doc.dirty = false; this.refreshTabs(); this.autosave();
+            const target = saved.fallback ? 'the download folder' : (saved.handle?.name || 'file');
+            this.toast(saved.reused ? 'Saved in place as ' + extension + '.' : saved.fallback ? 'Native file downloaded.' : 'Saved as ' + extension + '.');
+            this.log('Save', 'Native ' + W.typeLabel(type) + ' document (' + extension + ') written to ' + target + '.');
+        }
+        async saveLegacy() {
+            this.doc.camera = this.camera.serialize();
             const saved = await this.writeOut(JSON.stringify(this.doc.serialize(), null, 2), this.filename('kcad'), 'application/json', true);
             if (!saved)
                 return;
             if (!saved.reused && !saved.fallback)
                 this.doc.fileHandle = saved.handle;
             this.doc.dirty = false; this.refreshTabs(); this.autosave();
-            this.toast(saved.reused ? 'Project saved in place.' : saved.fallback ? 'Editable project downloaded.' : 'Project saved.');
-            this.log('Save', saved.reused ? 'Wrote the project back to the opened file: ' + saved.handle.name + '.' : saved.fallback ? 'Browser download used (no file-system access in this context).' : 'Project written to ' + saved.handle.name + '.');
+            this.toast(saved.reused ? 'Legacy project saved in place.' : saved.fallback ? 'Legacy project downloaded.' : 'Legacy project saved.');
+            this.log('Save', 'Legacy .kcad export written; native formats are used by default.');
         }
         async exportDXF() {
             this.log('DXF', 'Writing supported entities to ASCII DXF…');
@@ -16827,8 +17116,12 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             this.log('DXF', 'Exported ' + this.doc.entities.length + ' native entities; meshes are faceted 3DFACEs.');
             this.toast(saved.fallback ? 'DXF downloaded to the browser download folder.' : 'DXF saved. Meshes are faceted; unsupported application metadata is not included.');
         }
-        async openFile(file, mode = 'open', handle = null) { if (file.size > (/\.(kcad|json)$/i.test(file.name) ? 256 : 64) * 1024 * 1024)
-            throw Error('File size exceeds the import limit (64 MiB exchange, 256 MiB archived native project).'); this.cancel(false); const ext = file.name.split('.').at(-1).toLowerCase(), name = file.name.replace(/\.[^.]+$/, ''), target = this.doc; this.log('Open', file.name + ' (' + (file.size / 1024).toFixed(1) + ' KiB)'); let data, report = null; if (ext === 'kcad' || ext === 'json') {
+        async openFile(file, mode = 'open', handle = null) { if (file.size > (/\.(axprt|axasm|axdrw|kcad|json)$/i.test(file.name) ? 256 : 64) * 1024 * 1024)
+            throw Error('File size exceeds the import limit (64 MiB exchange, 256 MiB archived native project).'); this.cancel(false); const ext = file.name.split('.').at(-1).toLowerCase(), name = file.name.replace(/\.[^.]+$/, ''), target = this.doc; this.log('Open', file.name + ' (' + (file.size / 1024).toFixed(1) + ' KiB)'); let data, report = null, nativeInfo = null; if (K.NativeFormat.isNative(file.name)) {
+            const result = await K.NativeFormat.unpack(await file.arrayBuffer());
+            data = result.legacy; nativeInfo = result.info;
+        }
+        else if (ext === 'kcad' || ext === 'json') {
             data = JSON.parse(await file.text());
             K.validateProject(data);
         }
@@ -16864,14 +17157,21 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             report.warnings.unshift('DWG was converted to DXF by the local codec. The original DWG and converted DXF are retained separately; this does not establish lossless DWG editing.');
         }
         else
-            throw Error('Open a .kcad project, ASCII/binary .dxf file, or .dwg file with the optional local codec.'); if (mode === 'insert') {
+            throw Error('Open a native .axprt / .axasm / .axdrw document, a legacy .kcad project, a DXF file, or a DWG file with the optional local codec.'); if (mode === 'insert') {
             if (data.sourceDocument && report) { report.sourceRetained = false; report.warnings.push('Insert imports editable content only. Open the source as its own drawing to retain its original bytes.'); }
             if (this.doc !== target)
                 this.switchDocument(target.id);
             this.insertData(data);
         }
-        else
-            this.addDocument(K.Drawing.from(data)); if (handle && this.doc.fileHandle !== handle) this.doc.fileHandle = handle; this.fit(); this.saveSoon(); if (report) {
+        else {
+            const opened = K.Drawing.from(data);
+            if (nativeInfo) {
+                opened.coreUuid = nativeInfo.uuid;
+                opened.dirty = false;
+                if (nativeInfo.applicationVersion) this.log('Open', 'Producer: Axion ' + nativeInfo.applicationVersion + '.');
+            }
+            this.addDocument(opened);
+        } if (handle && this.doc.fileHandle !== handle) this.doc.fileHandle = handle; this.fit(); this.saveSoon(); if (report) {
             this.lastImportReport = report;
             this.showImportReport(report);
         }

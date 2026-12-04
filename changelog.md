@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- **Native formats are now the default in the editor**: Save writes `.axprt`,
+  `.axasm` or `.axdrw` according to the active document type; native files can
+  be reopened directly. `.kcad` is available only as an explicit legacy export.
+  The client container (`web/src/native-format.js`) is schema-compatible with
+  `axion.core.formats` and covered by round-trip tests on both sides.
 - Project renamed **KestrelCAD → Axion**; `Kestrel CAD`/`KESTREL CAD` UI strings,
   the `Kestrel` JS namespace, `kestrel.*` localStorage keys, `X-Kestrel-Client`,
   `KESTREL_*` env vars and `Kestrel-CAD.html` replaced with `Axion`, `axion.*`,
