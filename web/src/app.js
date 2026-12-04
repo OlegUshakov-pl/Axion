@@ -58,6 +58,7 @@
             this.theme = 'light';
             this.commandLineVisible = false;
             this.timelineLayout = { visible: true, dock: 'bottom', width: 240, collapsed: false };
+            this._appliedTimelineCollapsed = false;
             this.workspace = '2d';
             this.workspaceId = 'DRAWING';
             this.ribbonTab = 'DRAFTING';
@@ -979,14 +980,17 @@
             const tl = $('timeline'), wb = $('workbench');
             if (!tl) return;
             const l = this.timelineLayout || {};
+            const collapsed = !!l.collapsed;
             tl.hidden = !l.visible;
-            tl.classList.toggle('collapsed', !!l.collapsed);
+            tl.classList.toggle('collapsed', collapsed);
             tl.classList.toggle('dock-bottom', l.dock === 'bottom');
             tl.classList.toggle('dock-left', l.dock === 'left');
             tl.classList.toggle('dock-right', l.dock !== 'left' && l.dock !== 'bottom');
-            document.documentElement.style.setProperty('--timeline-width', (l.width || 240) + 'px');
-            document.documentElement.style.setProperty('--timeline-height', (l.height || 180) + 'px');
-            if (wb) { wb.classList.toggle('hide-timeline', !l.visible); wb.classList.toggle('dock-bottom-timeline', l.dock === 'bottom'); }
+            document.documentElement.style.setProperty('--timeline-width', (collapsed ? 36 : (l.width || 240)) + 'px');
+            document.documentElement.style.setProperty('--timeline-height', (collapsed ? 36 : (l.height || 180)) + 'px');
+            if (wb) { wb.classList.toggle('hide-timeline', !l.visible); wb.classList.toggle('dock-bottom-timeline', l.dock === 'bottom'); wb.classList.toggle('dock-right-timeline', l.dock === 'right'); wb.classList.toggle('dock-left-timeline', l.dock === 'left'); }
+            const toggle = tl.querySelector('[data-action="toggle-timeline"]');
+            if (toggle) toggle.setAttribute('aria-pressed', String(collapsed));
         }
         setTimelineLayout(patch) {
             this.timelineLayout = { ...this.timelineLayout, ...patch };
@@ -1563,7 +1567,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             default: return 'Specify point';
         } }
         updateContextTab() { const tab = $('finish-sketch-tab'); if (!tab) return; tab.hidden = !(this.tool && U.sketchTools.has(this.tool.id)); }
-        updateToolPrompt() { this.updateContextTab(); const t = this.tool; $('tool-banner').hidden = !t; $('tool-banner-name').textContent = t ? t.id.toUpperCase() : ''; $('tool-banner-text').textContent = this.prompt(); $('command-prefix').textContent = t ? t.id.toUpperCase() + ': ' + this.prompt() : 'Command:'; $('command-input').placeholder = t ? 'Enter coordinates, a value, or an option…' : 'Type a command or search…'; if (!t)
+        updateToolPrompt() { this.updateContextTab(); const t = this.tool; $('tool-banner').hidden = !t; $('tool-banner-name').textContent = t ? t.id.toUpperCase() : ''; $('tool-banner-text').textContent = this.prompt(); $('command-prefix').textContent = t ? t.id.toUpperCase() + ': ' + this.prompt() : 'Command:'; $('command-input').placeholder = t ? 'Enter coordinates, a value, or an option…' : 'Type a command or search…'; $('viewport').classList.toggle('tool-active', !!t); if (!t)
             $('dynamic-input').hidden = true; $('view-hint').textContent = this.workspace === '3d' ? 'Wheel to zoom · Middle drag to pan · Shift+middle to orbit' : 'Wheel to zoom · Middle drag to pan · Shift to add selection'; }
         cancel(log = true) { if (this.tool && log)
             this.log(this.tool.id.toUpperCase(), 'Cancelled.'); this.tool = null; this.navMode = null; this.snapTarget = null; this.measureResult = null; this.previewEntities = []; $('dynamic-input').hidden = true; $('tool-banner').hidden = true; $('command-input').value = ''; $('command-suggestions').hidden = true; if (this.doc) {
