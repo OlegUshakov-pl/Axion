@@ -37,7 +37,10 @@ from axion.core.sketch.solver import solve as _solve, validate_constraints
 MODEL = "model"
 SKETCH = "sketch"
 
-VALID_PLANE_TYPES = ("xy", "xz", "yz", "workplane", "explicit", "face")
+VALID_PLANE_TYPES = (
+    "xy", "xz", "yz", "workplane", "explicit", "face",
+    "origin_xy", "origin_yz", "origin_xz", "work_plane", "planar_face",
+)
 
 
 @dataclass
@@ -188,8 +191,14 @@ class SketchSession:
         draft = self._require_draft()
         dims = [d for d in draft["dimensions"] if isinstance(d, SketchDimension)]
         constraints = list(draft["constraints"]) + dimension_constraints(list(dims))
-        merged_parameters = list(draft.get("parameters", [])) + dimension_parameters(list(dims))
-        doc = {**draft, "parameters": merged_parameters}
+        # merge user params + model dN params, dedupe by name (model dims win)
+        merged: dict[str, Any] = {}
+        for row in draft.get("parameters", []):
+            if isinstance(row, Mapping) and isinstance(row.get("name"), str):
+                merged[row["name"]] = row
+        for row in dimension_parameters(list(dims)):
+            merged[row["name"]] = row
+        doc = {**draft, "parameters": list(merged.values())}
         # Shallow-copy shares the entities list so ``apply`` commits back in place.
         return _solve(doc, constraints, apply=apply, **kwargs)
 
