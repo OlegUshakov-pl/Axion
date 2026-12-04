@@ -11748,7 +11748,8 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 return;
             }
             if (id === 'insert-component') {
-                this._insertComponent();
+                if (args && (args[0] || args.file)) { await this.insertComponentFromFile(args[0], args.file); return; }
+                await this.insertComponentFromFile();
                 return;
             }
             if (id === 'set-ground') {
@@ -15396,6 +15397,51 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             doc.selection = new Set([insertId]);
             this.log('Assembly', `Component inserted: ${insert.name}`);
             this.invalidate();
+        }
+
+        /* Insert an existing .axprt part by reference. Stores a relative `path`
+           and keeps a last-known solid for offline viewing; constraints can
+           reference the component id. Broken links are reported, not dropped. */
+        async insertComponentFromFile(handle = null, file = null) {
+            const doc = this.doc;
+            if (!doc) return this.log('Assembly', 'No document open');
+            let name = null, bytes = null, nativePath = null;
+            if (file) {
+                name = file.name; bytes = await file.arrayBuffer();
+            } else if (handle) {
+                name = handle.name || 'part.axprt'; bytes = await (await handle.getFile()).arrayBuffer(); nativePath = handle.name || null;
+            } else if (typeof window !== 'undefined' && typeof window.showOpenFilePicker === 'function' && window.isSecureContext) {
+                try {
+                    const [h] = await window.showOpenFilePicker({ multiple: false, types: [{ description: 'Axion part', accept: { 'application/octet-stream': ['.axprt'] } }] });
+                    name = h.name; bytes = await (await h.getFile()).arrayBuffer(); nativePath = h.name || null;
+                } catch (error) { if (error?.name === 'AbortError') return; throw error; }
+            }
+            if (!name || !bytes) { this.toast('Choose a .axprt part to place.', true); return; }
+            if (!K.NativeFormat.isNative(name) || K.NativeFormat.typeForExtension(name) !== 'part')
+                throw Error('Insert Component needs a native .axprt part.');
+            const result = await K.NativeFormat.unpack(new Uint8Array(bytes));
+            const legacy = result.legacy;
+            const part = legacy.part || {};
+            const solid = (legacy.entities || []).find(e => e && e.solid)?.solid
+                || (part.result?.bodies || []).map(b => b && b.solid).find(Boolean)
+                || (Array.isArray(part.bodies) ? part.bodies.map(b => (b && (b.solid || b)) || b).find(Boolean) : null);
+            const layer = doc.layers.find(l => l.name === '0') || doc.layers[0];
+            const insertId = K.uid('component-');
+            const componentPath = nativePath || name;
+            const insert = {
+                id: insertId, type: 'INSERT', name: part.name || name.replace(/\.[^.]+$/, '') || 'Part',
+                partNumber: part.partNumber || '', material: part.material || '', description: part.description || '',
+                layer: layer.id, color: layer.color,
+                transform: M.identity(),
+                /* linked part reference; `solid` is last-known cache for offline viewing */
+                part: componentPath, path: componentPath, solid: solid || null,
+                metadata: { partId: result.info.uuid || part.id || part.name, partPath: componentPath, isComponent: true, linked: true }
+            };
+            this.addGeometry(insert);
+            doc.selection = new Set([insertId]);
+            this.log('Assembly', 'Placed part by reference: ' + componentPath);
+            this.invalidate(); this.refresh();
+            return insertId;
         }
 
         _setGround() {

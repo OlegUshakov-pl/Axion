@@ -89,7 +89,8 @@
                 return;
             }
             if (id === 'insert-component') {
-                this._insertComponent();
+                if (args && (args[0] || args.file)) { await this.insertComponentFromFile(args[0], args.file); return; }
+                await this.insertComponentFromFile();
                 return;
             }
             if (id === 'set-ground') {
