@@ -57,6 +57,7 @@
             this.defaults = { color: 'bylayer', customColor: '#5ac6d2', lineweight: 0, textHeight: 160, dimensionHeight: 10, precision: 2 };
             this.theme = 'light';
             this.commandLineVisible = false;
+            this.timelineLayout = { visible: true, dock: 'bottom', width: 240, collapsed: false };
             this.workspace = '2d';
             this.workspaceId = 'DRAWING';
             this.ribbonTab = 'DRAFTING';
@@ -122,6 +123,7 @@
                     Object.assign(this.settings, preferences.settings || {});
                     Object.assign(this.defaults, preferences.defaults || {});
                     if (typeof preferences.commandLineVisible === 'boolean') this.commandLineVisible = preferences.commandLineVisible;
+                    if (preferences.timelineLayout && typeof preferences.timelineLayout === 'object') Object.assign(this.timelineLayout, preferences.timelineLayout);
                     if (W.config[preferences.workspace]) savedWorkspace = preferences.workspace;
                 }
                 // Migrate stale 1mm dimension default to 10mm (old default leaked into saved prefs).
@@ -133,6 +135,7 @@
             catch { }
             this.applyTheme();
             this.applyCommandLine();
+            this.applyTimelineLayout();
             this.setRibbon('SKETCH');
             const params = new URLSearchParams(location.search);
             let loaded = false;
@@ -953,7 +956,7 @@
             $('toast-stack').firstChild.remove(); setTimeout(() => t.remove(), error ? 6500 : 3500); }
         fail(error) { const message = error?.message || String(error); this.log('Error', message, 'error'); this.toast(message, true); }
         savePreferences() { try {
-            localStorage.setItem('axion.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults, workspace: this.workspaceId, commandLineVisible: this.commandLineVisible }));
+            localStorage.setItem('axion.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults, workspace: this.workspaceId, commandLineVisible: this.commandLineVisible, timelineLayout: this.timelineLayout }));
         }
         catch { } }
         /* Command line is an optional power-user panel; hidden by default. */
@@ -970,6 +973,21 @@
             this.applyCommandLine();
             this.savePreferences();
             this.log('Command line', this.commandLineVisible ? 'Shown.' : 'Hidden.');
+        }
+        /* Timeline: separate movable vertical panel; layout persisted. */
+        applyTimelineLayout() {
+            const tl = $('timeline');
+            if (!tl) return;
+            const l = this.timelineLayout || {};
+            tl.hidden = !l.visible;
+            tl.classList.toggle('collapsed', !!l.collapsed);
+            tl.classList.toggle('dock-bottom', l.dock === 'bottom');
+            document.documentElement.style.setProperty('--timeline-width', (l.width || 240) + 'px');
+        }
+        setTimelineLayout(patch) {
+            this.timelineLayout = { ...this.timelineLayout, ...patch };
+            this.applyTimelineLayout();
+            this.savePreferences();
         }
         saveSoon() { clearTimeout(this.autoSaveTimer); $('save-state').textContent = 'Saving locally…'; this.autoSaveTimer = setTimeout(() => this.autosave(), 800); }
         autosave() { if (!this.doc)

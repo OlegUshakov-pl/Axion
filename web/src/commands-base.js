@@ -289,6 +289,9 @@
                 case 'toggle-command-line':
                     this.setCommandLineVisible(!this.commandLineVisible);
                     break;
+                case 'toggle-timeline':
+                    this.setTimelineLayout({ collapsed: !this.timelineLayout?.collapsed });
+                    break;
                 case 'command-history': {
                     if (!this.commandLineVisible) this.setCommandLineVisible(true);
                     const h = $('command-dock').offsetHeight;

@@ -164,3 +164,14 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
 
 .selection-filters { display:flex; align-items:center; gap:8px; padding:3px 8px; background:var(--panel,#1e2329); border:1px solid var(--border,#2a3138); border-radius:6px; font-size:11px; }
 .sel-filter { display:inline-flex; align-items:center; gap:3px; cursor:pointer; }
+
+/* Timeline separate vertical panel (spec item #6). */
+#timeline{display:flex;flex-direction:column;align-items:stretch;height:160px;min-height:0;gap:4px;padding:0;border-top:1px solid var(--line)}
+#timeline .timeline-label{font-size:9px;letter-spacing:1px;color:var(--muted);padding:9px}
+#timeline-items{display:flex;flex-direction:column;align-items:stretch;gap:3px;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:8px;scrollbar-width:thin}
+#timeline .timeline-item{width:100%;max-width:none;height:auto;min-height:24px;justify-content:flex-start;white-space:normal;flex-shrink:0}
+#timeline .timeline-connector{height:9px;width:1px;margin:0 auto}
+#timeline .timeline-item span{white-space:normal}
+#timeline-hint{font-size:9px;color:var(--faint);white-space:normal;padding:6px 8px;border-top:1px solid var(--line-soft)}
+#timeline.collapsed{min-height:0}
+#timeline.collapsed #timeline-items,#timeline.collapsed #timeline-hint{display:none}
