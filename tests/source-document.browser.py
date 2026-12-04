@@ -57,7 +57,7 @@ with sync_playwright() as p:
         assert ev('axion.doc.undoStack.every(x=>!x.state.includes("sourceDocument"))')
     test('undo/redo retain provenance without copying archive bytes into history',undo)
     def persistence():
-        native=download('save');assert json.loads(native)['sourceDocument']['format']=='dxf'
+        native=download('save-legacy');assert json.loads(native)['sourceDocument']['format']=='dxf'
         # The saved project name is independent of the chosen file name.
         close();action('new');action('open');page.locator('#file-input').set_input_files({'name':'archived.kcad','mimeType':'application/json','buffer':native})
         page.wait_for_function('axion.doc.name==="preserved" && !!axion.doc.sourceDocument')

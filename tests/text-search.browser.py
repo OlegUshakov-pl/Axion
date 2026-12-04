@@ -69,7 +69,7 @@ with sync_playwright() as p:
     test('zero-result searches disable replacement actions',empty)
     def persist():
         action('FIND');search();page.locator('#replace-all').click();page.evaluate('axion.closeDialog()')
-        with page.expect_download() as dl:action('save')
+        with page.expect_download() as dl:action('save-legacy')
         raw=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));page.evaluate('(d)=>axion.addDocument(Axion.Drawing.from(d))',raw);assert page.evaluate('axion.doc.byId.get("a").text')=='Gate Gate'
     test('saved and reopened project retains replaced native text',persist)
     def shortcut():

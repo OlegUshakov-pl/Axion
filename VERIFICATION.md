@@ -2,7 +2,7 @@
 
 Source commit: `local`
 
-**1839 checks passed; zero failed.**
+**1848 checks passed; zero failed.**
 
 | Suite | Passed | Failed |
 |---|---:|---:|
@@ -13,7 +13,7 @@ Source commit: `local`
 | api-client-results | 6 | 0 |
 | api-results | 9 | 0 |
 | assembly-results | 3 | 0 |
-| browser-results | 73 | 0 |
+| browser-results | 74 | 0 |
 | commands-results | 3 | 0 |
 | constraints-browser-results | 13 | 0 |
 | constraints-results | 70 | 0 |
@@ -59,6 +59,7 @@ Source commit: `local`
 | native-curves-results | 49 | 0 |
 | native-edit-browser-results | 6 | 0 |
 | native-edit-results | 33 | 0 |
+| native-format-results | 5 | 0 |
 | origin-results | 5 | 0 |
 | part-browser-results | 7 | 0 |
 | part-document-results | 8 | 0 |
@@ -107,6 +108,7 @@ Source commit: `local`
 | trim-polyline-results | 11 | 0 |
 | trim-spline-results | 12 | 0 |
 | unicode-results | 1 | 0 |
+| version-results | 3 | 0 |
 
 Browser suites include real UI operations and explicit scripted fixture setup.
 Native kernel tests use the installed OpenCascade engine. Mocked DWG bridge tests do not verify a DWG codec.

@@ -60,7 +60,7 @@ with sync_playwright() as p:
     def columns():
         select();action('mtext-edit');submit({'columnCount':2,'width':55,'columnGutter':8,'text':'Column one\\NColumn two','reverse':True})
         c=ev('axion.doc.geometry(axion.doc.entities[0]).texts[0].composition');assert len(c['quads'])==2;assert c['allLines'][1]['column']==1
-        with page.expect_download() as dl:action('save')
+        with page.expect_download() as dl:action('save-legacy')
         data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['entities'][0]['columns']['reverse'];assert data['entities'][0]['type']=='MTEXT'
         page.evaluate('(data)=>{axion.addDocument(Axion.Drawing.from(data));axion.run("fit")}',data)
         assert ev('axion.doc.entities[0].columns.count')==2

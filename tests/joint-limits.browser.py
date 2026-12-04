@@ -53,7 +53,7 @@ with sync_playwright() as p:
         action('spatial-report');text=page.locator('#modal').inner_text();assert '1 remaining DOF' in text and 'unilateral' in text and 'atMaximum' in text;page.evaluate('axion.closeDialog()')
     test('Disabling the driver restores travel while enabled stops still enforce the bound',disabled)
     def native():
-        with page.expect_download() as dl:action('save')
+        with page.expect_download() as dl:action('save-legacy')
         data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['production']['spatial']['constraints'][0]['limits']['max']=='30'
         page.evaluate('(d)=>axion.addDocument(Axion.Drawing.from(d))',data);action('JOINTLIMITS');assert page.locator('[name="max0"]').input_value()=='30';page.evaluate('axion.closeDialog()')
     test('Native download and reopen retain editable joint travel settings',native)

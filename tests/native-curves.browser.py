@@ -78,7 +78,7 @@ try:
    circles=list(doc.modelspace().query('CIRCLE'));assert len(circles)==1 and abs(circles[0].dxf.radius-4)<1e-10
   test('Actual worker/download DXF contains the extracted native analytic circle',download)
   def reopen():
-   with page.expect_download() as dl:action('save')
+   with page.expect_download() as dl:action('save-legacy')
    data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['entities'][0]['solid']['brep'];assert data['entities'][1]['type']=='CIRCLE'
    page.evaluate('(d)=>axion.addDocument(Axion.Drawing.from(d))',data);assert page.evaluate('axion.doc.entities.length')==2
   test('Native project reopens source BREP and independent drafting curves',reopen)

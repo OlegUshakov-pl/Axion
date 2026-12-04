@@ -79,7 +79,7 @@ with sync_playwright() as p:
     test('clipboard transfers definitions, inverse lookup and editable polar behavior',clipboard)
     def native():
         action('dynamic-lookup');submit({'lookupOut_Size':2,'lookupOut_Finish':True})
-        with page.expect_download() as dl:action('save')
+        with page.expect_download() as dl:action('save-legacy')
         data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['production']['blocks'][0]['dynamic']['actions'][1]['type']=='polar-array'
         page.evaluate('(d)=>axion.addDocument(Axion.Drawing.from(d))',data);assert state('e.parameters.Variant')=='Long'
     test('native browser download reopens all polar and lookup settings',native)

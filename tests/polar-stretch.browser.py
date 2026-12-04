@@ -67,7 +67,7 @@ with sync_playwright() as p:
     test('partial conic deformation reports an error with exact drawing rollback',partial)
     def native():
         properties()
-        with page.expect_download() as dl:action('save')
+        with page.expect_download() as dl:action('save-legacy')
         data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['production']['blocks'][0]['dynamic']['actions'][0]['type']=='polar-stretch'
         page.evaluate('(d)=>axion.addDocument(Axion.Drawing.from(d))',data);near(state('r[0].points[1]'),[0,20,0])
     test('downloaded native project reopens editable polar stretching',native)

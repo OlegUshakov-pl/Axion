@@ -78,7 +78,7 @@ with sync_playwright() as p:
         select();action('dynamic-properties');submit({'db_Width':220});assert abs(expanded('e[0].points[1][0]-e[0].points[0][0]')+220)<1e-6
     test('normal clipboard transfers editable definitions and instance parameters',clipboard)
     def native():
-        with page.expect_download() as dl:action('save')
+        with page.expect_download() as dl:action('save-legacy')
         data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['production']['blocks'][0]['dynamic']['version']==1
         assert data['entities'][0]['parameters']['Width']==220
         assert value('Axion.Drawing.from(axion.doc.serialize()).entities[0].parameters.Width')==220

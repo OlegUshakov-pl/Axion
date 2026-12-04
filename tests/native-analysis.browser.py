@@ -60,7 +60,7 @@ try:
             action('redo');assert page.evaluate('axion.doc.entities.length')==4
         test('Retain overlap creates independent native solids with undo redo',retain)
         def native_save():
-            with page.expect_download() as dl:action('save')
+            with page.expect_download() as dl:action('save-legacy')
             data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['entities'][-1]['solid']['brep']
             page.evaluate('(d)=>axion.addDocument(Axion.Drawing.from(d))',data)
             assert abs(page.evaluate('axion.doc.entities.at(-1).solid.volume')-500)<1e-5

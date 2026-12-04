@@ -49,7 +49,7 @@ with sync_playwright() as p:
     test('unsupported area placement shows explicit diagnostic',unresolved)
     def save():
         field()
-        with page.expect_download() as dl:action('save')
+        with page.expect_download() as dl:action('save-legacy')
         data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));ev('(data)=>axion.addDocument(Axion.Drawing.from(data))',data)
         assert ev('axion.doc.entities.find(e=>e.type==="MTEXT").text')=='Volume 6.00 cm3';assert ev('axion.doc.byId.get("body").solid.brep')==body['brep']
     test('native project download preserves quantity links and authoritative geometry',save)

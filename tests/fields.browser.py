@@ -77,7 +77,7 @@ with sync_playwright() as p:
         action('DWGPROPS');submit({'Title':'Revised pump'});assert ev('axion.doc.entities.at(-1).text')=='Revised pump'
     test('drawing property dialog drives title-block annotations transactionally',props)
     def native():
-        with page.expect_download() as download:action('save')
+        with page.expect_download() as download:action('save-legacy')
         data=json.loads(Path(download.value.path()).read_text(encoding='utf-8'));assert data['entities'][-1]['fieldBindings'];assert data['production']['drawingProperties']
         data['entities'][-1]['text']='obsolete cache'
         page.evaluate('(d)=>axion.addDocument(Axion.Drawing.from(d))',data)

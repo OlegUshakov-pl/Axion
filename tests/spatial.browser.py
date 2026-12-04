@@ -46,7 +46,7 @@ with sync_playwright() as p:
         snap=page.evaluate('axion.doc.snapshot()');action('spatial-parameters');page.locator('[name="parameters"]').fill('[{"name":"Lift","expression":"Other"},{"name":"Other","expression":"Lift"}]');page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal-error").hidden');assert 'cycle' in page.locator('#modal-error').inner_text().lower();assert page.evaluate('axion.doc.snapshot()')==snap;page.evaluate('axion.closeDialog()')
     test('Unsafe cyclic parameter edit rolls back without changing body geometry',cycle)
     def save():
-        with page.expect_download() as dl:action('save')
+        with page.expect_download() as dl:action('save-legacy')
         data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert len(data['production']['spatial']['constraints'])==3;assert data['entities'][1]['constraintFrame'][14]>49.999
         page.evaluate('(d)=>axion.addDocument(Axion.Drawing.from(d))',data)
         assert page.evaluate('Axion.SpatialConstraints.solve(axion.doc,{apply:false}).degreesOfFreedom')==0

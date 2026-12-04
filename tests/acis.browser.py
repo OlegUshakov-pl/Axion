@@ -61,7 +61,7 @@ try:
             action('acis-import');upload(sab,'body.sab');submit({'acknowledge':True});assert page.evaluate('axion.doc.entities.length')==3;action('undo')
         test('SAB upload uses the actual binary decoder and retains undo',import_sab)
         def persistence():
-            with page.expect_download() as dl:action('save')
+            with page.expect_download() as dl:action('save-legacy')
             data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['entities'][0]['solid']['brep']
             page.evaluate('(d)=>axion.addDocument(Axion.Drawing.from(d))',data);assert page.evaluate('axion.doc.entities.length')==2
         test('Native save and reopening retain imported authoritative bodies',persistence)

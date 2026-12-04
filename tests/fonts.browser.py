@@ -76,7 +76,7 @@ with sync_playwright() as p:
         text=Path(dl.value.path()).read_text(encoding='utf-8');assert '<path' in text and '>AAA<' not in text
     test('actual SVG download contains self-contained stroke geometry',svg)
     def native():
-        with page.expect_download() as dl:action('save')
+        with page.expect_download() as dl:action('save-legacy')
         data=json.loads(Path(dl.value.path()).read_text(encoding='utf-8'));assert data['production']['textstyles'][1]['font']=='synthetic.shx';assert 'glyphs' not in json.dumps(data)
     test('native download preserves style references without embedding font bytes',native)
     def copy():
