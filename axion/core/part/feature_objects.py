@@ -291,6 +291,93 @@ class ShellFeature(Feature):
         return {"id": self.id, "type": "shell", "name": self.name, "suppressed": self.suppressed, "params": params}
 
 
+
+@dataclass
+class PatternFeature(Feature):
+    """Feature-level linear (rectangular) or circular pattern (section 4.2)."""
+
+    type: str = "pattern"
+    pattern_type: str = "rectangular"
+    source: str | None = None
+    feature: str | None = None
+    count_x: int = 2
+    count_y: int = 1
+    spacing_x: float = 10.0
+    spacing_y: float = 10.0
+    count: int = 2
+    angle: float = 360.0
+    axis_start: list = field(default_factory=lambda: [0.0, 0.0, 0.0])
+    axis_end: list = field(default_factory=lambda: [0.0, 0.0, 1.0])
+    operation: str = "new"
+
+    def validate(self) -> None:
+        super().validate()
+        if self.pattern_type not in ("rectangular", "circular"):
+            raise ValidationError(f"Unknown pattern type: {self.pattern_type!r}.")
+        if self.operation not in BOOLEAN_OPERATIONS:
+            raise ValidationError(f"operation must be one of {sorted(BOOLEAN_OPERATIONS)}.")
+        if self.source is None and self.feature is None:
+            raise ValidationError("Pattern needs a source body or feature id.")
+        if self.pattern_type == "rectangular":
+            for value, label in ((self.count_x, "countX"), (self.count_y, "countY")):
+                if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 64:
+                    raise ValidationError(f"{label} must be an integer from 1 to 64.")
+            if self.count_x * self.count_y > 256:
+                raise ValidationError("Pattern is limited to 256 instances.")
+            _vector([self.spacing_x, self.spacing_y, 0.0], "pattern spacing")
+        else:
+            if isinstance(self.count, bool) or not isinstance(self.count, int) or not 2 <= self.count <= 256:
+                raise ValidationError("count must be an integer from 2 to 256.")
+            if not isinstance(self.angle, (int, float)) or isinstance(self.angle, bool) or not -1e7 <= float(self.angle) <= 1e7:
+                raise ValidationError("pattern sweep angle must be finite.")
+            _vector(self.axis_start, "pattern axisStart")
+            _vector(self.axis_end, "pattern axisEnd")
+            if self.axis_start == self.axis_end:
+                raise ValidationError("Pattern axis must be nonzero.")
+
+    def to_dict(self) -> dict:
+        if self.pattern_type == "rectangular":
+            params = {"type": "rectangular", "countX": self.count_x, "countY": self.count_y,
+                      "spacingX": self.spacing_x, "spacingY": self.spacing_y}
+        else:
+            params = {"type": "circular", "count": self.count, "angle": self.angle,
+                      "axisStart": list(self.axis_start), "axisEnd": list(self.axis_end)}
+        params["operation"] = self.operation
+        if self.source is not None:
+            params["source"] = self.source
+        if self.feature is not None:
+            params["feature"] = self.feature
+        return {"id": self.id, "type": "pattern", "name": self.name,
+                "suppressed": self.suppressed, "params": params}
+
+
+@dataclass
+class MirrorFeature(Feature):
+    """Feature-level mirror about a work plane or planar face (section 4.2)."""
+
+    type: str = "mirror"
+    source: str | None = None
+    plane: str = "XY"
+    origin: list = field(default_factory=lambda: [0.0, 0.0, 0.0])
+    operation: str = "new"
+
+    def validate(self) -> None:
+        super().validate()
+        if self.operation not in BOOLEAN_OPERATIONS:
+            raise ValidationError(f"operation must be one of {sorted(BOOLEAN_OPERATIONS)}.")
+        if self.source is None:
+            raise ValidationError("Mirror needs a source body id.")
+        _vector(self.origin, "mirror origin")
+        if not isinstance(self.plane, str) or not self.plane:
+            raise ValidationError("mirror plane must be a named plane, work plane id or face reference.")
+
+    def to_dict(self) -> dict:
+        params = {"plane": self.plane, "origin": list(self.origin), "operation": self.operation}
+        if self.source is not None:
+            params["source"] = self.source
+        return {"id": self.id, "type": "mirror", "name": self.name,
+                "suppressed": self.suppressed, "params": params}
+
 def feature_from_dict(data: object) -> Feature:
     """Build a typed feature object from a legacy feature dict."""
     if isinstance(data, Feature):
@@ -343,6 +430,21 @@ def feature_from_dict(data: object) -> Feature:
     elif kind == "shell":
         feature = ShellFeature(**base, thickness=float(params.get("thickness", 1)),
                                faces=list(params.get("faces", [])), body=params.get("body"))
+    elif kind == "pattern":
+        feature = PatternFeature(
+            **base, pattern_type=str(params.get("type", "rectangular")),
+            source=params.get("source"), feature=params.get("feature"),
+            count_x=int(params.get("countX", 2)), count_y=int(params.get("countY", 1)),
+            spacing_x=float(params.get("spacingX", 10)), spacing_y=float(params.get("spacingY", 10)),
+            count=int(params.get("count", 2)), angle=float(params.get("angle", 360)),
+            axis_start=list(params.get("axisStart", [0, 0, 0])),
+            axis_end=list(params.get("axisEnd", [0, 0, 1])),
+            operation=params.get("operation", "new"))
+    elif kind == "mirror":
+        feature = MirrorFeature(
+            **base, source=params.get("source"), plane=str(params.get("plane", "XY")),
+            origin=list(params.get("origin", [0, 0, 0])),
+            operation=params.get("operation", "new"))
     else:
         feature = Feature(**base, type=kind, params=dict(params))
     feature.validate()
