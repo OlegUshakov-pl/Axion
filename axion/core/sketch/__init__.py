@@ -9,6 +9,7 @@ from axion.core.sketch.dimensions import (
     next_dimension_name,
 )
 from axion.core.sketch.entities import Sketch, SketchEntity
+from axion.core.sketch.offset import offset_circle, offset_line, offset_polyline
 from axion.core.sketch.profile import (
     ProfileError,
     ProfileLoop,
@@ -22,4 +23,5 @@ __all__ = [
     "ProfileError", "ProfileLoop", "ProfileValidation", "validate_profile",
     "SketchDimension", "DIMENSION_TYPES", "next_dimension_name",
     "dimension_parameters", "dimension_constraints",
+    "offset_line", "offset_circle", "offset_polyline",
 ]
