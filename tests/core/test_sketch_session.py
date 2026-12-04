@@ -148,6 +148,29 @@ def test_cancel_restores_snapshot_and_discards_edits() -> None:
     assert session.sketch["entities"] == snapshot["entities"]   # restored pre-start snapshot
 
 
+def test_set_construction_toggles_and_keeps_out_of_profile() -> None:
+    session = _session_with_line()
+    session.set_construction("l", True)
+    assert session.sketch["entities"][0]["construction"] is True
+    session.set_construction("l", False)
+    assert session.sketch["entities"][0]["construction"] is False
+    with pytest.raises(ValidationError):
+        session.set_construction("nope", True)
+    with pytest.raises(ValidationError):
+        session.set_construction("l", "yes")  # type: ignore[arg-type]
+
+
+def test_construction_entity_is_not_profile() -> None:
+    from axion.core.sketch import validate_profile
+    session = _session_with_line()
+    session.add_entity({"id": "cl", "type": "LINE", "points": [[0, 0], [3, 3]], "construction": True})
+    # construction line does not affect profile validation of the real line
+    result = validate_profile(session.sketch["entities"])
+    assert not result.ok  # real line alone is open; construction ignored, not counted
+    ids = [eid for loop in result.loops for eid in loop.entity_ids]
+    assert "cl" not in ids
+
+
 def test_edit_reenters_existing_sketch_with_draft() -> None:
     session = SketchSession()
     session.edit("s1", {"type": "xy"}, sketch={"entities": [{"id": "l", "type": "LINE", "points": [[0, 0], [1, 1]]}]})

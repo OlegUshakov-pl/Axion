@@ -165,6 +165,24 @@ class SketchSession:
         draft["dimensions"].append(dim)
         return dim
 
+    def set_construction(self, entity_id: str, construction: bool) -> "SketchSession":
+        """Toggle ``construction`` on an entity.
+
+        Construction geometry is never part of a profile (section 3.5 /
+        ``profile_entities`` / ``validate_profile``), but it can still be
+        referenced by constraints. Deleting profile entities removes dependent
+        constraints per the solver; construction flagging does not.
+        """
+        draft = self._require_draft()
+        if not isinstance(construction, bool):
+            raise ValidationError("construction must be a boolean.")
+        for entity in draft["entities"]:
+            if isinstance(entity, Mapping) and entity.get("id") == entity_id:
+                self._push_undo()
+                entity["construction"] = construction
+                return self
+        raise ValidationError(f"Unknown entity: {entity_id!r}.")
+
     def solve(self, apply: bool = True, **kwargs: Any):
         """Solve the owned draft (constraints + driving dimensions + parameters)."""
         draft = self._require_draft()
