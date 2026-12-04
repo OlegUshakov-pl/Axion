@@ -103,7 +103,9 @@ class ExtrudeFeature(Feature):
     def to_dict(self) -> dict:
         symmetric = self.symmetric or self.midplane
         direction = self.direction
-        if not symmetric and self.two_sided and direction == "one":
+        if symmetric:
+            direction = "symmetric"
+        elif self.two_sided and direction == "one":
             direction = "both"
         params = {"vector": list(self.vector), "distance": self.distance, "taper": self.taper,
                   "direction": direction, "operation": self.operation, "holes": list(self.holes),

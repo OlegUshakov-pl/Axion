@@ -15,7 +15,7 @@ def test_extrude_midplane_alias_and_two_sided() -> None:
     assert t.to_dict()["params"]["direction"] == "both"   # two-sided
     # symmetric wins over two-sided
     s = ExtrudeFeature(id="e3", symmetric=True, two_sided=True, distance=5)
-    assert s.to_dict()["params"]["symmetric"] is True and s.to_dict()["params"]["direction"] == "one"
+    assert s.to_dict()["params"]["symmetric"] is True and s.to_dict()["params"]["direction"] == "symmetric"
     # round-trip
     assert feature_from_dict(e.to_dict()).to_dict() == e.to_dict()
 
