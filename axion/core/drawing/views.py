@@ -104,7 +104,7 @@ def _read_solids(solids: list):
 
     if not kernel.available():
         raise KernelUnavailable("Optional OpenCascade engine is not installed.")
-    kmod = kernel._tool("kernel")
+    from axion.core.kernel import geometry as kmod
     shapes = []
     for solid in solids:
         if not isinstance(solid, Mapping) or solid.get("provider") != "OCCT":

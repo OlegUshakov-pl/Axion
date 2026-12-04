@@ -8,6 +8,7 @@ from pathlib import Path
 import json, sys, traceback
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
 OUT = ROOT / 'tests/results'
 OUT.mkdir(exist_ok=True)
