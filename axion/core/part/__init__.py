@@ -13,6 +13,12 @@ from axion.core.part.feature_objects import (
     feature_from_dict,
 )
 from axion.core.part.features import FEATURE_TYPES, validate_feature, validate_history
+from axion.core.part.part_parameters import (
+    add_parameter,
+    rename_parameter,
+    resolve_part_parameters,
+    set_parameter,
+)
 from axion.core.part.rebuild import RebuildResult, rebuild
 from axion.core.part.work_features import (
     CENTER_POINT,
@@ -33,4 +39,5 @@ __all__ = [
     "RebuildResult", "RevolveFeature", "ShellFeature", "WorkAxis", "WorkAxisFeature",
     "WorkPlane", "WorkPlaneFeature", "explicit_frame", "feature_from_dict",
     "origin_frames", "plane_from_face", "rebuild", "validate_feature", "validate_history",
+    "resolve_part_parameters", "add_parameter", "set_parameter", "rename_parameter",
 ]
