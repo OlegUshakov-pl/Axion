@@ -387,6 +387,75 @@ def body_index(bodies, target):
     return index
 
 
+
+def extent_vector(params, state, profiles, resolve):
+    """Resolve section 4.2 extrusion termination against the target body.
+
+    Returns the extrusion vector (tuple) whose length reaches the selected
+    face / vertex. Plain ``distance`` extents are left untouched.
+    """
+    extent = str(params.get('extent', 'distance') or 'distance').lower()
+    if extent == 'distance':
+        return N.vector(params.get('vector', [0, 0, 10]), 'extrusion vector')
+    bodies = state.get('bodies') or []
+    if not bodies:
+        raise ValueError('A ' + extent + ' extent requires an existing target body.')
+    target = params.get('target')
+    index = body_index(bodies, target)
+    body = bodies[index if index is not None else len(bodies) - 1]
+    direction = N.vector(params.get('vector', [0, 0, 10]), 'extrusion vector')
+    length = math.sqrt(sum(v * v for v in direction))
+    if length < 1e-12:
+        raise ValueError('Extrusion vector must be nonzero.')
+    unit = [v / length for v in direction]
+    origin = profiles[0].Center().toTuple()
+    start = sum(origin[i] * unit[i] for i in range(3))
+
+    def projection(point):
+        return sum(point[i] * unit[i] for i in range(3)) - start
+
+    if extent == 'through-all':
+        reach = max(projection(point.toTuple()) for point in body['shape'].Vertices()) + 1e-6
+    elif extent == 'up-to-vertex':
+        vertices = body['shape'].Vertices()
+        reference = params.get('toVertex')
+        if reference is None:
+            indices = list(range(len(vertices)))
+        else:
+            index = reference if isinstance(reference, (int, float)) and not isinstance(reference, bool) else (
+                reference.get('index') if isinstance(reference, dict) else None)
+            if isinstance(index, float) and index.is_integer():
+                index = int(index)
+            if not isinstance(index, int) or isinstance(index, bool):
+                raise ValueError('up-to-vertex needs a vertex index or {index: n}.')
+            if not 0 <= index < len(vertices):
+                raise ValueError('Vertex index is out of range.')
+            indices = [index]
+        reach = max(projection(vertices[i].toTuple()) for i in indices)
+    elif extent == 'to-face':
+        reference = params.get('toFace')
+        if reference is None:
+            raise ValueError('to-face requires a toFace reference.')
+        if isinstance(reference, int) and not isinstance(reference, bool):
+            selected = [reference]
+        else:
+            selected = resolve_refs(body['shape'].Faces(), [reference],
+                                    body['faceIds'], body['faceFps'], 'face')
+        face = body['shape'].Faces()[selected[0]]
+        reach = projection(face.Center().toTuple())
+    elif extent == 'to-next':
+        candidates = [projection(face.Center().toTuple())
+                      for face in body['shape'].Faces()]
+        candidates = [value for value in candidates if value > 1e-6]
+        if not candidates:
+            raise ValueError('No face found in the extrusion direction.')
+        reach = min(candidates)
+    else:
+        raise ValueError('Unknown extrude extent: ' + extent)
+    if reach <= 1e-6:
+        raise ValueError('The termination reference is not in the extrusion direction.')
+    return tuple(unit[i] * reach for i in range(3))
+
 def build_tool(kind, params, sketches=(), state=None, scope=None):
     import cadquery as cq
     if kind == 'box':
@@ -402,7 +471,7 @@ def build_tool(kind, params, sketches=(), state=None, scope=None):
         raise ValueError(f'At most {MAX_PROFILES} inner profiles are allowed.')
     profiles = [N.wire(params.get('profile'))] + [N.wire(hole) for hole in holes]
     if kind in ('extrude', 'cut'):
-        delta = N.vector(params.get('vector', [0, 0, 10]), 'extrusion vector')
+        delta = extent_vector(params, state, profiles, resolve)
         if sum(v * v for v in delta) < 1e-12:
             raise ValueError('Extrusion vector must be nonzero.')
         taper = N.num(params.get('taper', 0), 'taper', -80, 80)

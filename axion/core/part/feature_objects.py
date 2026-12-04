@@ -82,6 +82,11 @@ class ExtrudeFeature(Feature):
     # Section 4.2 explicit aliases (kernel reads symmetric/direction; no new kernel modes):
     midplane: bool = False        # alias of symmetric
     two_sided: bool = False       # two-sided; maps to direction 'both' when not symmetric
+    # Section 4.2 termination options:
+    extent: str = "distance"      # distance | to-face | up-to-vertex | through-all | to-next
+    to_face: object = None        # face reference {id} / {fingerprint} on target body
+    to_vertex: object = None      # vertex reference {id} / {fingerprint} on target body
+    target: str | None = None     # target body id/name (defaults to last body)
 
     def validate(self) -> None:
         super().validate()
@@ -99,6 +104,12 @@ class ExtrudeFeature(Feature):
             _positive(self.distance2, "second extrude distance")
         if not isinstance(self.holes, list):
             raise ValidationError("holes must be a list.")
+        if self.extent not in ("distance", "to-face", "up-to-vertex", "through-all", "to-next"):
+            raise ValidationError(f"Unknown extrude extent: {self.extent!r}.")
+        if self.extent in ("to-face", "up-to-vertex"):
+            reference = self.to_face if self.extent == "to-face" else self.to_vertex
+            if reference is not None and not isinstance(reference, (Mapping, int)):
+                raise ValidationError("toFace/toVertex must be a topology reference or index.")
 
     def to_dict(self) -> dict:
         symmetric = self.symmetric or self.midplane
@@ -118,6 +129,14 @@ class ExtrudeFeature(Feature):
             params["origin"] = list(self.origin)
         if self.distance2 is not None:
             params["distance2"] = self.distance2
+        if self.extent != "distance":
+            params["extent"] = self.extent
+        if self.to_face is not None:
+            params["toFace"] = dict(self.to_face) if isinstance(self.to_face, Mapping) else self.to_face
+        if self.to_vertex is not None:
+            params["toVertex"] = dict(self.to_vertex) if isinstance(self.to_vertex, Mapping) else self.to_vertex
+        if self.target is not None:
+            params["target"] = self.target
         return {"id": self.id, "type": "extrude", "name": self.name, "suppressed": self.suppressed, "params": params}
 
 
@@ -398,7 +417,7 @@ def feature_from_dict(data: object) -> Feature:
             distance2=params.get("distance2"), direction=str(params.get("direction", "one") or "one").lower(),
             taper=float(params.get("taper", 0)), operation=operation,
             origin=params.get("origin"), symmetric=bool(params.get("symmetric", False)),
-            midplane=bool(params.get("midplane", False)), two_sided=bool(params.get("two_sided", params.get("two-sided", False))),
+            midplane=bool(params.get("midplane", False)), two_sided=bool(params.get("two_sided", params.get("two-sided", False))), extent=str(params.get("extent", "distance")), to_face=params.get("toFace", params.get("to_face")), to_vertex=params.get("toVertex", params.get("to_vertex")), target=params.get("target")
         )
     elif kind == "revolve":
         feature = RevolveFeature(
