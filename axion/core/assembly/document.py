@@ -1,10 +1,20 @@
 """Assembly documents: component instances and assembly constraints."""
 from __future__ import annotations
 
+import os
 from collections.abc import Mapping
+from pathlib import Path
 
 from axion.core.document import Document, check_records, dict_field, list_field
 from axion.core.errors import ValidationError
+
+def _check_relative_path(path: str, index: int) -> None:
+    p = Path(path)
+    if p.is_absolute() or path.startswith(("/", "\\\\")):
+        raise ValidationError(f"data.components[{index}].path must be relative: {path!r}.")
+    if ".." in p.parts:
+        raise ValidationError(f"data.components[{index}].path must not escape the assembly folder: {path!r}.")
+
 
 MAX_COMPONENTS = 1024
 MAX_CONSTRAINTS = 1024
@@ -71,3 +81,70 @@ class AssemblyDocument(Document):
         check_records(self.entities, "entities", ("id", "type"), 200_000)
         if self.camera is not None and not isinstance(self.camera, Mapping):
             raise ValidationError("data.camera must be an object.")
+        self._validate_components()
+
+    def _validate_components(self) -> None:
+        ids: set[str] = set()
+        for index, component in enumerate(self.components):
+            if not isinstance(component, Mapping):
+                raise ValidationError(f"data.components[{index}] must be an object.")
+            cid = component.get("id")
+            if cid in ids:
+                raise ValidationError(f"Duplicate component id: {cid!r}.")
+            ids.add(cid)
+            path = component.get("path")
+            if path is not None:
+                if not isinstance(path, str) or not path.strip():
+                    raise ValidationError(f"data.components[{index}].path must be a non-empty string.")
+                _check_relative_path(path, index)
+        # Constraint references must point at known component ids or world.
+        for index, constraint in enumerate(self.constraints):
+            if not isinstance(constraint, Mapping):
+                continue
+            for key in ("a", "b"):
+                ref = constraint.get(key)
+                if isinstance(ref, Mapping):
+                    target = ref.get("component", ref.get("componentId", ref.get("entity")))
+                    if isinstance(target, str) and target not in ids and target not in ("world", "WORLD"):
+                        raise ValidationError(
+                            f"data.constraints[{index}].{key} references unknown component {target!r}."
+                        )
+
+    def resolve_paths(self, base_dir: str | Path) -> dict[str, dict]:
+        """Resolve component ``path`` values relative to ``base_dir``.
+
+        Returns ``{component_id: {path, resolved, exists, broken}}``; missing
+        linked parts are reported, never silently dropped.
+        """
+        base = Path(base_dir).expanduser()
+        report: dict[str, dict] = {}
+        for component in self.components:
+            if not isinstance(component, Mapping):
+                continue
+            cid = component.get("id")
+            path = component.get("path")
+            if not isinstance(path, str) or not path.strip():
+                report[cid] = {"path": path, "resolved": None, "exists": True, "broken": False, "embedded": True}
+                continue
+            resolved = (base / path).resolve() if not Path(path).is_absolute() else Path(path).resolve()
+            exists = resolved.is_file()
+            report[cid] = {
+                "path": path, "resolved": str(resolved), "exists": exists, "broken": not exists, "embedded": False,
+            }
+        return report
+
+    def normalize_paths(self, base_dir: str | Path) -> None:
+        """Rewrite component ``path`` values as POSIX paths relative to ``base_dir``."""
+        base = Path(base_dir).expanduser().resolve()
+        for component in self.components:
+            if not isinstance(component, Mapping):
+                continue
+            path = component.get("path")
+            if not isinstance(path, str) or not path.strip():
+                continue
+            target = Path(path).resolve() if Path(path).is_absolute() else (base / path).resolve()
+            try:
+                relative = target.relative_to(base)
+            except ValueError:
+                relative = Path(os.path.relpath(target, base))
+            component["path"] = relative.as_posix()

@@ -57,7 +57,8 @@
         'transform3d', 'PARTEXT', 'PARTREV'
     ]);
     const ASSEMBLY_COMMANDS = new Set([
-        '3dmate', '3dconstraint', '3ddim', '3dfix', '3dsolve', 'drivejoint', 'jointlimits', 'spatial-manage'
+        '3dmate', '3dconstraint', '3ddim', '3dfix', '3dsolve', 'drivejoint', 'jointlimits', 'spatial-manage',
+        'assembly-mate', 'assembly-flush', 'assembly-coincident', 'assembly-concentric', 'assembly-angle', 'assembly-ground', 'insert-component'
     ]);
     function commandAllowed(docType, id) {
         const type = normalizeDocType(docType);
