@@ -34,6 +34,21 @@ def test_unsafe_or_invalid_expressions_rejected(bad: str) -> None:
         evaluate(bad, lookup=lambda name: 0)
 
 
+@pytest.mark.parametrize("bad", [
+    "1/0",            # ZeroDivisionError -> ValidationError
+    "0^-1",           # ZeroDivisionError -> ValidationError
+    "2^99999",        # OverflowError -> ValidationError
+    "pow(0,-1)",      # pow ZeroDivisionError -> ValidationError
+    "pow(2,99999)",   # pow OverflowError -> ValidationError
+    "sqrt(-1)",       # ValueError -> ValidationError
+])
+def test_arithmetic_domain_errors_raise_validation_error(bad: str) -> None:
+    # Contract: evaluate() only ever raises ValidationError, never raw
+    # ZeroDivisionError / OverflowError / ValueError.
+    with pytest.raises(ValidationError):
+        evaluate(bad, lookup=lambda name: 0)
+
+
 def test_parameter_resolution_with_cycle_detection() -> None:
     values = resolve_parameters([{"name": "w", "expression": 60}, {"name": "h", "expression": "w * 0.6"}])
     assert values == {"w": 60.0, "h": 36.0}

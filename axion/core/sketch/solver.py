@@ -83,7 +83,13 @@ class SolveResult:
 
 # ---------------------------------------------------------------- expressions
 def _finite(value: float, label: str = "value") -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or abs(value) > 1e12:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValidationError("Invalid " + label)
+    try:
+        finite = math.isfinite(value)
+    except (OverflowError, ValueError):
+        finite = False
+    if not finite or abs(value) > 1e12:
         raise ValidationError("Invalid " + label)
     return float(value)
 
@@ -155,7 +161,10 @@ def evaluate(source, lookup=lambda name: (_ for _ in ()).throw(ValidationError("
                 arity = 2 if token in ("atan2", "pow") else None if token in ("min", "max", "hypot") else 1
                 if (arity is not None and len(args) != arity) or not args:
                     raise ValidationError("Wrong argument count for " + token)
-                value = FUNCTIONS[token](*args)
+                try:
+                    value = FUNCTIONS[token](*args)
+                except (ZeroDivisionError, OverflowError, ValueError) as exc:
+                    raise ValidationError("Invalid expression result in " + token) from exc
             elif token in CONSTANTS:
                 value = CONSTANTS[token]
             else:
@@ -178,9 +187,15 @@ def evaluate(source, lookup=lambda name: (_ for _ in ()).throw(ValidationError("
             elif op == "*":
                 value *= rhs
             elif op == "/":
-                value /= rhs
+                try:
+                    value /= rhs
+                except (ZeroDivisionError, OverflowError, ValueError) as exc:
+                    raise ValidationError("Invalid expression result") from exc
             else:
-                value = value ** rhs
+                try:
+                    value = value ** rhs
+                except (ZeroDivisionError, OverflowError, ValueError) as exc:
+                    raise ValidationError("Invalid expression result") from exc
             _finite(value, "expression result")
         depth -= 1
         return _finite(value, "expression result")
