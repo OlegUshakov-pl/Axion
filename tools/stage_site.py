@@ -43,7 +43,7 @@ def main() -> None:
                 archive.write(path, Path('Axion') / rel)
     info = {
         'application': 'Axion',
-        'repository': os.environ.get('GITHUB_REPOSITORY', 'wieslawsoltes/KestrelCAD'),
+        'repository': os.environ.get('GITHUB_REPOSITORY', 'OlegUshakov-pl/KestrelCAD'),
         'commit': os.environ.get('GITHUB_SHA', 'local'),
         'source_fingerprint': verified['source_fingerprint'],
         'verified_checks': verified['total_passed'],

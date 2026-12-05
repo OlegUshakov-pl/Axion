@@ -66,38 +66,25 @@ examples/               Sample documents
   Browser/Timeline read real document state. A full thin-orchestrator split
   continues in Phase 4.
 
-## 4. Current state (Phase 0)
+## 4. Current state
 
-Phase 0 established the directory layout and branding. Phase 1 added the
-headless document model and the native ZIP formats. The frontend is still the
-existing classic-script application; its modules live in `web/src/` and the
-generated standalone bundle is `Axion.html`. The server API is added in Phase 2
-and the frontend split in Phase 3.
+The frontend is a classic-script application split into modules under
+`web/src/`; `Axion.html` is the generated standalone bundle. The local-only
+HTTP API lives in `axion.server`, and `web/src/api-client.js` is its thin
+client. There is no `app.js` geometry kernel: all geometry, sketch solving,
+feature rebuild, assembly solving, parameters and native formats live in
+`axion.core`; the browser only dispatches commands and displays core results.
 
 `axion.core` provides `Document`, `PartDocument`, `AssemblyDocument`,
-`DrawingDocument`, `save`, `load`, `migrate_kcad` and the optional kernel
-wrapper with headless geometry, projection and rebuild helpers. `axion.server`
-provides the local-only JSON API (`security`, `api`, `app`) and the thin
-browser client is `web/src/api-client.js`. Part feature history is validated in pure Python and rebuilt through
-`axion.core.part.rebuild`; the planar constraint solver is a pure-Python port
-(`axion.core.sketch.solver`). Actual OCCT geometry is still produced by the
-optional kernel wrapped from `tools/` (transitional `TODO: remove after
-migration`); the frontend keeps its own solver until it is wired to the core.
-The core degrades gracefully when the optional kernel is absent.
+`DrawingDocument`, `save`, `load`, `migrate_kcad`, the sketch solver and
+profile validation, the part rebuild pipeline, the assembly solver, the BOM
+and the optional kernel wrapper. OCCT workers were moved from `tools/` into
+`axion.core.kernel`; `tools/*.py` now contains thin compatibility shims for
+legacy command-line entry points only. The core degrades gracefully when the
+optional kernel is absent (cached mesh + clear message).
 
-Phase 5 removed temporary compatibility shims; `docs/MIGRATION.md` lists the
-remaining intentional on-disk legacy support. `install.sh` (POSIX) and
-`install.bat` (Windows) provide one-command developer setup, and
-`python3 tools/verify.py` is the full check.
-
-Phase 3 added a single command dispatcher, extracted `commands`, `document`,
-`document-state`, `browser`, `timeline`, `properties`, `ribbon`, `viewport`
-and `api-client` modules, removed dead code from the audit, and connected the
-Browser tree and Timeline to shared real document state.
-
-Until Phase 5, compatibility aliases are marked with
-`TODO: remove after migration`.
-
+`install.sh` (POSIX) and `install.bat` (Windows) provide one-command setup;
+`python tools/verify.py` and `python -m pytest tests/core` are the full checks.
 ## 5. Development
 
 Start the local application:

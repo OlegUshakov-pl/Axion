@@ -13,8 +13,7 @@ legacy DWG conversion and native worker endpoints needed by the current UI.
 - The server binds to `127.0.0.1` only.
 - `Host` must be `localhost:<port>` or `127.0.0.1:<port>`.
 - Cross-origin `Origin` headers are rejected.
-- POST requests require `X-Axion-Client: 1`. The legacy `X-Kestrel-Client`
-  header is still accepted for transition.
+- POST requests require `X-Axion-Client: 1`. No other client header is accepted.
 - Request bodies are JSON objects limited to 64 MiB.
 - Directory listings and hidden paths are not served.
 

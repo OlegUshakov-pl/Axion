@@ -86,7 +86,7 @@ codebase, now named Axion. `src/` paths are now under `web/src/`.*
 - `POST /api/kernel` — generic OCCT operations. Body: `{op, inputs[], params{}, tolerance}`. `op` examples: `'extrude'`, `'revolve'`, `'sweep'`, `'loft'`, `'boolean'`, `'fillet'`, `'chamfer'`, `'section'`. Inputs are native solid entities. Returns `{result: {provider:'OCCT', valid, brep, volume, area, edges, faces, edgePolylines, solidCount, tolerance, mesh}}` or `{error: string}`.
 
 **JSON conventions:**
-- All server communication uses `Content-Type: application/json`, `X-Axion-Client: 1` header (the legacy `X-Kestrel-Client` header is still accepted for transition).
+- All server communication uses `Content-Type: application/json`, `X-Axion-Client: 1` header (the only accepted client header).
 - Errors: HTTP 429 (single-slot worker collision), HTTP 400+ with JSON `{error: "..."}`. Successful: `200` with `{result: {...}}`.
 - The worker is single-slot: concurrent requests are queued (`this._queue` in `src/app.js`).
 

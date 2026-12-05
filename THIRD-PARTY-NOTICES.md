@@ -44,3 +44,20 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Bundled JavaScript libraries
+
+- `bidi-shaper` — bidirectional text shaping used by the MTEXT renderer.
+  Source: https://github.com/chearon/bidi-shaper. MIT licence.
+- `iso286.js` — ISO 286 tolerance fit tables. Source: project-local implementation;
+  data derived from ISO 286-1/286-2. Licence: MIT for the JavaScript wrapper.
+
+## Optional external tools and engines
+
+- LibreDWG — DWG/DXF converters (`dwg2dxf`, `dxf2dwg`), downloaded separately
+  by `install.bat` / `install.sh`. GPL licence; the app only invokes the
+  executables and does not redistribute binary code.
+- CadQuery 2.8.0 and the OpenCascade (OCCT) bindings (`cadquery-ocp`) — optional
+  local B-rep engine installed from `requirements-kernel.txt`. CadQuery is
+  Apache-2.0; OCCT is LGPL-2.1-or-later with exception. Axion calls them through
+  a subprocess/JSON protocol and does not vendor their source into this repo.
