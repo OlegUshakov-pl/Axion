@@ -6,6 +6,7 @@ from axion.core.sketch.dimensions import (
     SketchDimension,
     dimension_constraints,
     dimension_parameters,
+    dimension_type_for_placement,
     next_dimension_name,
 )
 from axion.core.sketch.diagnostics import (
@@ -45,7 +46,7 @@ __all__ = [
     "Sketch", "SketchEntity", "SketchSession", "MODEL", "SKETCH",
     "ProfileError", "ProfileLoop", "ProfileValidation", "validate_profile",
     "SketchDimension", "DIMENSION_TYPES", "next_dimension_name",
-    "dimension_parameters", "dimension_constraints",
+    "dimension_parameters", "dimension_constraints", "dimension_type_for_placement",
     "offset_line", "offset_circle", "offset_polyline",
     "mirror_point", "mirror_point_about_point", "mirror_entity",
     "SketchPlane", "PLANE_TYPES", "ProjectedEntity", "PROJECTED_KINDS",

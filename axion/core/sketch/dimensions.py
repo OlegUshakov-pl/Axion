@@ -146,6 +146,38 @@ class SketchDimension:
         return {"name": pname, "expression": self.value}
 
 
+def dimension_type_for_placement(
+    a: tuple | list,
+    b: tuple | list,
+    placement: tuple | list | None = None,
+    *,
+    base: str = "distance",
+) -> str:
+    """Dimension type follows placement (BUG-1, rule from AXION-SKETCH-ASSEMBLY.md).
+
+    A plain ``distance`` dimension placed mostly horizontally becomes
+    ``horizontal``; placed mostly vertically becomes ``vertical``. ``placement``
+    is the point where the user drops the dimension; "mostly horizontal" means
+    the dimension line's offset from the segment midpoint has |dx| >= |dy|.
+    Without ``placement`` (or with a zero offset) the base type is returned
+    unchanged. Non-``distance`` bases (angle/radius/diameter/...) always pass
+    through. Users never have to pick H/V manually in the common case, but an
+    explicit type is still honoured by callers.
+    """
+    if base != "distance" or placement is None:
+        return base
+    try:
+        mid_x = (float(a[0]) + float(b[0])) / 2.0
+        mid_y = (float(a[1]) + float(b[1])) / 2.0
+        dx = float(placement[0]) - mid_x
+        dy = float(placement[1]) - mid_y
+    except (TypeError, ValueError, IndexError):
+        return base
+    if dx == 0.0 and dy == 0.0:
+        return base
+    return "horizontal" if abs(dx) >= abs(dy) else "vertical"
+
+
 def next_dimension_name(taken: set[str], prefix: str = _MODEL_PREFIX) -> str:
     """Lowest free ``dN`` (``d1``, ``d2``, ...) not in ``taken``."""
     index = 1
