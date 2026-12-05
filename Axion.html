@@ -9338,6 +9338,28 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         return Math.abs(dx) >= Math.abs(dy) ? 'horizontal' : 'vertical';
     }
 
+    /* Resolve a 2D local point for a dimension reference inside a sketch. */
+    function refPoint2D(sketch, ref, frame) {
+        if (!ref) return null;
+        const e = (sketch && sketch.entities || []).find(x => x.id === (ref.entity || ref.id));
+        if (!e) return null;
+        const pts = (K.PartSketchDraw && K.PartSketchDraw.entityPoints2D)
+            ? K.PartSketchDraw.entityPoints2D(e, frame) : null;
+        if (!pts || !pts.length) return null;
+        const key = ref.point;
+        if (key === 'start') return pts[0];
+        if (key === 'end') return pts[pts.length - 1];
+        if (Number.isInteger(key)) return pts[key] || null;
+        return pts[0];
+    }
+    /* Apply placement-based H/V to a plain `distance` dimension (req 6). */
+    function applyPlacementType(sketch, inferred, placement, frame) {
+        if (!inferred || inferred.type !== 'distance' || !placement) return inferred;
+        const a = refPoint2D(sketch, inferred.a, frame), b = refPoint2D(sketch, inferred.b, frame);
+        if (a && b) inferred.type = dimensionTypeForPlacement(a, b, placement);
+        return inferred;
+    }
+
     /* ---- sketch status ----------------------------------------------- */
     /* Core vocabulary (AXION-FUSION-WORKFLOW BUG-1 req 8):
        under_constrained / fully_constrained / over_constrained / conflicting. */
@@ -9452,8 +9474,13 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
             const mode = this.sketchMode ? this.sketchMode() : null; const part = this.ensurePart ? this.ensurePart() : this.part; const sketchId = args[0] || (mode && mode.sketchId);
             if (id === 'part-dimension') {
                 const sketch = part.sketch(sketchId); const selection = args[1] || [];
-                const inferred = inferDimension(selection, sketch); if (!inferred) { if (this.toast) this.toast('Pick a line, two points, two lines, circle or arc.'); return; }
+                let inferred = inferDimension(selection, sketch); if (!inferred) { if (this.toast) this.toast('Pick a line, two points, two lines, circle or arc.'); return; }
                 const value = args[2]; const opts = args[3] || {};
+                /* BUG-1 req 6 — dimension type follows placement (opts.placement = 2D local point). */
+                if (opts.placement) {
+                    const frame = K.PartSketchMode ? K.PartSketchMode.explicitFrame(sketch.plane) : null;
+                    inferred = applyPlacementType(sketch, inferred, opts.placement, frame);
+                }
                 this.partSnapshot && this.partSnapshot();
                 const doc = this.doc; const apply = () => { const id2 = addDimension(part, sketchId, inferred, value == null ? 0 : value, opts); try { part.solveSketch(sketchId, {}); } catch (e) { /* report conflict, caller checks status */ if (this.toast) this.toast('Dimension conflict: ' + e.message, true); throw e; } if (doc) doc.part = part.serialize(); if (this.invalidate) this.invalidate(); return id2; };
                 if (doc && doc.transaction) return doc.transaction('Dimension', apply); return apply();
@@ -9468,7 +9495,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         };
     }
 
-    K.PartSketchConstrain = { GEOMETRIC, DIMENSIONAL, CONSTRAINT_TYPES, addConstraint, inferDimension, addDimension, dimensionTypeForPlacement, normalizeStatus, sketchStatus, dragPoint, addProjected, projectCutEdges, markStale, glyph, constraintList, deleteConstraint, drivenOnSketch, GLYPHS, COMMANDS, installPartSketchConstrain };
+    K.PartSketchConstrain = { GEOMETRIC, DIMENSIONAL, CONSTRAINT_TYPES, addConstraint, inferDimension, addDimension, dimensionTypeForPlacement, applyPlacementType, normalizeStatus, sketchStatus, dragPoint, addProjected, projectCutEdges, markStale, glyph, constraintList, deleteConstraint, drivenOnSketch, GLYPHS, COMMANDS, installPartSketchConstrain };
     K.installPartSketchConstrain = installPartSketchConstrain;
     if (typeof module !== 'undefined' && module.exports) module.exports = K.PartSketchConstrain;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
