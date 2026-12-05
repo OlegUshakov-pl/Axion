@@ -176,6 +176,20 @@ class DocumentStore:
         except ValidationError as error:
             raise ApiError(422, str(error)) from error
 
+    def assembly_solve(self, args: dict) -> dict:
+        """Solve an assembly constraint system from a request payload."""
+        from axion.core.assembly import solve as solve_assembly
+        assembly = args.get("assembly")
+        if assembly is None:
+            document = self._require()
+            if document.document_type != "assembly":
+                raise ApiError(409, "The current document is not an assembly.")
+            assembly = document
+        try:
+            return solve_assembly(assembly).to_dict()
+        except ValidationError as error:
+            raise ApiError(422, str(error)) from error
+
     def project(self, args: dict) -> dict:
         direction = args.get("direction", "top")
         try:
@@ -227,6 +241,7 @@ class Api:
             "/api/document/open": lambda: store.open(payload),
             "/api/document/save": lambda: store.save(payload),
             "/api/rebuild": lambda: store.rebuild(payload),
+            "/api/assembly/solve": lambda: store.assembly_solve(payload),
             "/api/view/project": lambda: store.project(payload),
             "/api/view/section": lambda: store.section(payload),
         }

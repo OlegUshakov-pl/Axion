@@ -4911,7 +4911,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
     K.installKernelUI?.(App); K.installConstraintsUI?.(App); K.installDynamicUI?.(App);
     K.installFontsUI?.(App); K.installSourceUI?.(App); K.installProductivityUI?.(App); K.installMTextUI?.(App); K.installSpatialUI?.(App); K.installAcisUI?.(App); K.installNativeAnalysisUI?.(App);
     K.installNativeCurvesUI?.(App); K.installFieldsUI?.(App); K.installTextSearchUI?.(App);
-    K.installPartUI?.(App); K.installPartSketchUI?.(App); K.installPartSketchMode?.(App); K.installPartSketchDraw?.(App); K.installPartSketchConstrain?.(App); K.installPartSketchFeatures?.(App);
+    K.installPartUI?.(App); K.installAssemblyCoreUI?.(App); K.installPartSketchUI?.(App); K.installPartSketchMode?.(App); K.installPartSketchDraw?.(App); K.installPartSketchConstrain?.(App); K.installPartSketchFeatures?.(App);
     const app = new App();
     app.init().catch(error => { console.error(error); document.documentElement.dataset.ready = 'error'; const log = $('command-history'); if (log) {
         const row = document.createElement('div');
