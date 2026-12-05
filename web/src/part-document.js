@@ -103,9 +103,45 @@ class PartDocument{
     }
     return this.validate(),this;
   }
-  move(id,index){
+  dependencies(id){
+    const feature=this.feature(id);
+    if(!feature)return [];
+    const keys=new Set(['sketch','sketchId','sketch_id','pathSketch','sourceSketch','body','target','source','feature','workplane','workPlane','axis','plane','toFace','toVertex','to_face','to_vertex']);
+    const refs=new Set();
+    if(typeof feature.sketch_id==='string'&&feature.sketch_id)refs.add(feature.sketch_id);
+    const walk=value=>{
+      if(Array.isArray(value)){value.forEach(walk);return;}
+      if(!value||typeof value!=='object')return;
+      for(const [key,item] of Object.entries(value)){
+        if(keys.has(key)){
+          const ref=item&&typeof item==='object'&&!Array.isArray(item)?item.id:item;
+          if(typeof ref==='string'&&ref)refs.add(ref);
+        }
+        walk(item);
+      }
+    };
+    walk(feature.params||{});
+    return [...refs];
+  }
+  canMove(id,index){
     const from=this.features.findIndex(item=>item.id===id);
-    if(from<0||!Number.isInteger(index)||index<0||index>=this.features.length)throw Error('Invalid feature move.');
+    if(from<0||!Number.isInteger(index)||index<0||index>=this.features.length)return 'Invalid feature move.';
+    if(from===index)return null;
+    const positions=new Map(this.features.map((item,i)=>[item.id,i]));
+    for(const ref of this.dependencies(id)){
+      const position=positions.get(ref);
+      if(position!==undefined&&position>=index)return 'Cannot move '+id+' before '+ref+': the feature depends on it.';
+    }
+    for(let i=0;i<this.features.length;i++){
+      if(i===from)continue;
+      if(this.dependencies(this.features[i].id).includes(id)&&i<=index)return 'Cannot move '+id+' after '+this.features[i].id+': that feature depends on it.';
+    }
+    return null;
+  }
+  move(id,index){
+    const reason=this.canMove(id,index);
+    if(reason)throw Error(reason);
+    const from=this.features.findIndex(item=>item.id===id);
     const [feature]=this.features.splice(from,1);
     this.features.splice(index,0,feature);
     if(this.rollbackIndex!==null){

@@ -83,6 +83,31 @@ class PartDocument(Document):
         self.camera = dict_field(data, "camera") or None
         self.legacy = dict_field(data, "legacy")
 
+    def reordered_features(self, from_index: int, to_index: int) -> list:
+        """Return features reordered legally; raise on dependency violation.
+
+        Pure: this method does not mutate the document (section 4.3).
+        """
+        from axion.core.part.features import validate_reorder
+        return validate_reorder(self.features, from_index, to_index)
+
+    def apply_reorder(self, from_index: int, to_index: int):
+        """Reorder features in-place and keep the End-of-Part marker in place.
+
+        ``rollbackIndex`` counts features, so moving a feature across the
+        marker shifts it by one; moving within a side leaves it unchanged.
+        """
+        limit = self.rollback_index
+        features = self.reordered_features(from_index, to_index)
+        if limit is not None:
+            if from_index < limit <= to_index:
+                limit -= 1
+            elif to_index < limit <= from_index:
+                limit += 1
+        self.features = features
+        self.rollback_index = limit
+        return self
+
     def set_rollback(self, index: int | None):
         """Set End-of-Part rollback; model shows state up to that feature.
 

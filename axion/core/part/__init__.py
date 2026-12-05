@@ -14,7 +14,9 @@ from axion.core.part.feature_objects import (
     ShellFeature,
     feature_from_dict,
 )
-from axion.core.part.features import FEATURE_TYPES, validate_feature, validate_history
+from axion.core.part.features import (
+    FEATURE_TYPES, feature_dependencies, validate_feature, validate_history, validate_reorder,
+)
 from axion.core.part.part_parameters import (
     add_parameter,
     rename_parameter,
@@ -40,6 +42,7 @@ __all__ = [
     "FilletFeature", "HoleFeature", "MirrorFeature", "ORIGIN_AXES", "ORIGIN_PLANES", "PartDocument", "PatternFeature",
     "RebuildResult", "RevolveFeature", "ShellFeature", "WorkAxis", "WorkAxisFeature",
     "WorkPlane", "WorkPlaneFeature", "explicit_frame", "feature_from_dict",
-    "origin_frames", "plane_from_face", "rebuild", "validate_feature", "validate_history",
+    "origin_frames", "plane_from_face", "rebuild", "feature_dependencies",
+    "validate_feature", "validate_history", "validate_reorder",
     "resolve_part_parameters", "add_parameter", "set_parameter", "rename_parameter",
 ]

@@ -296,14 +296,14 @@
                 const actions = `<span class="timeline-part-actions"><button data-part-feature-action="edit" data-feature="${esc(feature.id)}" title="Edit feature">✎</button><button data-part-feature-action="rename" data-feature="${esc(feature.id)}" title="Rename feature">R</button><button data-part-feature-action="suppress" data-feature="${esc(feature.id)}" title="Suppress / enable">${feature.suppressed ? '▶' : '⊘'}</button><button data-part-feature-action="delete" data-feature="${esc(feature.id)}" title="Delete feature">×</button></span>`;
                 return `${index ? '<span class="timeline-connector"></span>' : ''}<div class="timeline-item ${status}" draggable="true" data-timeline="${index}" data-feature="${esc(feature.id)}" data-label="${esc(feature.name || feature.id)}" title="${esc((report.error || feature.type) + ' — double-click to edit')}">${U.icon(kind ? U.get(kind).icon : 'history')}<span>${esc(feature.name || feature.id)}</span>${status === 'error' ? '<b class="timeline-error">!</b>' : ''}${actions}</div>`;
             });
-            const marker = part.rollbackIndex == null ? '' : `${rows.length ? '<span class="timeline-connector"></span>' : ''}<div class="timeline-item rollback" title="End of part — features below are not built">${U.icon('finish')}<span>End of part</span></div>`;
+            const marker = part.rollbackIndex == null ? '' : `${rows.length ? '<span class="timeline-connector"></span>' : ''}<div class="timeline-item rollback" draggable="true" data-rollback="marker" title="Drag to change the end of part — features below are not built">${U.icon('finish')}<span>End of part</span></div>`;
             const host = document.querySelector('#timeline-items');
             if (!host) return;
             const items = rows.slice(0, part.rollbackIndex == null ? rows.length : part.rollbackIndex);
             const rest = rows.slice(items.length);
             host.innerHTML = `<div class="timeline-item start" data-timeline="-1">${U.icon('solid')}<span>Part</span></div>${items.join('')}${marker}${rest.join('')}`;
             const hint = document.querySelector('#timeline-hint');
-            if (hint) hint.textContent = 'Click to select · drag to reorder · ✎ edit · R rename · ⊘ suppress · × delete';
+            if (hint) hint.textContent = 'Click to select · drag to reorder or move End of part · ✎ edit · R rename · ⊘ suppress · × delete';
         };
         proto.timelineEntities = function (index) {
             if (this.doc?.part) return [...(this.partBodyIds || [])];
@@ -347,20 +347,37 @@
             const bodies = (part.result?.bodies || []).map((body, index) => `<button class="browser-row browser-view" data-action="part-rebuild" title="Native part body">${icon('solid')}<span>${escHtml(body.name || 'Body ' + (index + 1))}</span></button>`).join('') || '<div class="empty-explorer">No rebuilt bodies.</div>';
             const sketches = part.sketches.map(sketch => `<button class="browser-row browser-view" data-sketch-edit="${escHtml(sketch.id)}" title="Edit sketch">${icon('sketch')}<span>${escHtml(sketch.name || sketch.id)}</span><small>${escHtml(sketch.plane?.type || 'plane')}</small></button>`).join('') || '<div class="empty-explorer">No sketches.</div>';
             const planes = part.features.filter(f => ['workplane', 'workaxis'].includes(f.type)).map(f => `<button class="browser-row browser-view" data-part-feature-action="edit" data-feature="${escHtml(f.id)}">${icon('surface')}<span>${escHtml(f.name || f.id)}</span></button>`).join('') || '<div class="empty-explorer">No work geometry.</div>';
+            const featureRows = part.features.map(f => {
+                const report = (part.result?.features || []).find(item => item.id === f.id) || {};
+                return `<div class="browser-row browser-view" data-feature="${escHtml(f.id)}"><button class="browser-row-link" data-part-feature-action="edit" data-feature="${escHtml(f.id)}">${icon('history')}<span>${escHtml(f.name || f.id)}</span><small>${escHtml(report.status || (f.suppressed ? 'skipped' : f.type))}</small></button><button class="browser-row-action" data-part-feature-action="suppress" data-feature="${escHtml(f.id)}" title="Suppress / unsuppress">${f.suppressed ? '▶' : '⊘'}</button></div>`;
+            }).join('') || '<div class="empty-explorer">No features.</div>';
             const parameters = part.parameters.map(p => `<button class="browser-row browser-view" data-action="part-parameters">${icon('units')}<span>${escHtml(p.name)}</span><small>${escHtml(p.expression)}</small></button>`).join('') || '<div class="empty-explorer">No parameters.</div>';
             const extra = section('part-bodies', 'Bodies', part.result?.bodies?.length || 0, bodies)
+                + section('part-features', 'Features', part.features.length, featureRows)
                 + section('part-sketches', 'Sketches', part.sketches.length, sketches)
                 + section('part-planes', 'Work planes', planes ? part.features.filter(f => ['workplane', 'workaxis'].includes(f.type)).length : 0, planes)
                 + section('part-parameters', 'Parameters', part.parameters.length, parameters);
             return html.replace(/<\/div>\s*$/, extra + '</div>');
         };
-        proto.showContextMenu = function (x, y) {
-            baseMenu.call(this, x, y);
+        let contextFeature = null;
+        proto.showContextMenu = function (x, y, event = null) {
+            baseMenu.call(this, x, y, event);
             if (!this.doc?.part) return;
             const menu = document.querySelector('#context-menu');
             if (!menu) return;
             const inSketch = this.sketchMode && this.sketchMode().active;
+            const target = event?.target?.closest?.('[data-feature]');
+            const featureId = target?.dataset?.feature;
+            const feature = featureId ? this.ensurePart().feature(featureId) : null;
+            contextFeature = featureId;
+            const featureItems = feature ? [
+                ['part-feature-edit', 'Edit feature'],
+                ['part-feature-suppress', feature.suppressed ? 'Unsuppress feature' : 'Suppress feature'],
+                ['part-feature-rollback', 'End of part here'],
+                ['part-feature-delete', 'Delete feature'],
+            ] : [];
             const items = [
+                ...featureItems,
                 ...(inSketch ? [['sketch.finish', 'Finish Sketch'], ['part-look-at', 'Look At'], ['sketch.edit', 'Edit Sketch']] : [['part-sketch', 'New sketch']]),
                 ['part-workplane', 'Work plane from face'],
                 ['part-extrude', 'Extrude'], ['part-hole', 'Hole'], ['part-fillet', 'Fillet'],
@@ -408,28 +425,55 @@
             }
             app.partRebuild().then(() => app.refresh());
         });
-        let dragged = null;
+        let dragged = null, draggedRollback = false;
         if (typeof document !== 'undefined') document.addEventListener('dragstart', event => {
+            const marker = event.target.closest('[data-rollback]');
+            if (marker && root.axion?.doc?.part?.rollbackIndex != null) {
+                draggedRollback = true; dragged = null; event.dataTransfer.effectAllowed = 'move'; return;
+            }
             const item = event.target.closest('[data-feature]');
-            if (item && root.axion?.doc?.part) { dragged = item.dataset.feature; event.dataTransfer.effectAllowed = 'move'; }
+            if (item && root.axion?.doc?.part) { dragged = item.dataset.feature; draggedRollback = false; event.dataTransfer.effectAllowed = 'move'; }
         });
         if (typeof document !== 'undefined') document.addEventListener('dragover', event => {
-            if (dragged && event.target.closest('#timeline [data-feature]')) event.preventDefault();
+            if ((dragged || draggedRollback) && event.target.closest('#timeline [data-feature]')) event.preventDefault();
         });
         if (typeof document !== 'undefined') document.addEventListener('drop', event => {
             const target = event.target.closest('#timeline [data-feature]');
             const app = root.axion;
-            if (!dragged || !target || !app?.doc?.part) return;
-            event.preventDefault();
+            if (!app?.doc?.part || !target) return;
             const part = app.ensurePart(), index = part.features.findIndex(item => item.id === target.dataset.feature);
+            if (index < 0) return;
+            event.preventDefault();
             app.partSnapshot();
-            try { part.move(dragged, index); } catch (error) { app.toast(error.message); return; }
-            dragged = null;
+            if (draggedRollback) {
+                part.setRollback(index + 1);
+                draggedRollback = false;
+            } else if (dragged) {
+                try { part.move(dragged, index); } catch (error) { app.toast(error.message); return; }
+                dragged = null;
+            } else return;
             app.partRebuild().then(() => app.refresh());
         });
 
         const run = proto.run;
         K.Commands.register(async function (id, ...args) {
+            if (['part-feature-edit', 'part-feature-suppress', 'part-feature-rollback', 'part-feature-delete'].includes(id)) {
+                const item = document.querySelector('#timeline .timeline-item.selected');
+                const featureId = contextFeature || item?.dataset?.feature;
+                contextFeature = null;
+                if (!featureId || !this.doc?.part) return;
+                const part = this.ensurePart(), feature = part.feature(featureId);
+                if (!feature) return;
+                this.partSnapshot();
+                if (id === 'part-feature-rollback') { part.setRollback(part.features.indexOf(feature) + 1); }
+                else if (id === 'part-feature-suppress') { part.setSuppressed(featureId, !feature.suppressed); }
+                else if (id === 'part-feature-delete') { part.remove(featureId); }
+                else {
+                    const kind = FEATURE_KIND[feature.type];
+                    if (kind) return this.partFeaturePanel(kind, featureId);
+                }
+                return this.partRebuild().then(() => this.refresh());
+            }
             if (!commands.some(c => c[0] === id)) return K.Commands.next(this, id, ...args);
             this.cancel(false);
             if (id === 'part-new') {

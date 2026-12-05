@@ -72,3 +72,78 @@ def validate_history(features: object, rollback_index: int | None = None) -> lis
 
 def is_construction(feature: Mapping) -> bool:
     return feature.get("type") in CONSTRUCTION_FEATURES
+
+
+REF_KEYS = frozenset({
+    "sketch", "sketchId", "sketch_id", "pathSketch", "sourceSketch",
+    "body", "target", "source", "feature", "workplane", "workPlane",
+    "axis", "plane", "toFace", "toVertex", "to_face", "to_vertex",
+})
+
+
+def feature_dependencies(feature: Mapping) -> set[str]:
+    """Feature ids referenced by one feature record (best-effort, pure Python)."""
+    if hasattr(feature, "to_dict") and not isinstance(feature, Mapping):
+        feature = feature.to_dict()
+    if not isinstance(feature, Mapping):
+        return set()
+    result: set[str] = set()
+    direct = feature.get("sketch_id")
+    if isinstance(direct, str) and direct:
+        result.add(direct)
+    params = feature.get("params")
+    if not isinstance(params, Mapping):
+        return result
+
+    def collect(value) -> None:
+        if isinstance(value, Mapping):
+            for key, item in value.items():
+                if key in REF_KEYS:
+                    reference = item.get("id") if isinstance(item, Mapping) else item
+                    if isinstance(reference, str) and reference:
+                        result.add(reference)
+                collect(item)
+        elif isinstance(value, list):
+            for item in value:
+                collect(item)
+
+    collect(params)
+    return result
+
+
+def validate_reorder(features: object, from_index: int, to_index: int) -> list:
+    """Return the reordered feature list or raise on an illegal move.
+
+    A feature may not move before any feature it depends on (sketch, body,
+    feature tool, work plane/axis). The caller must not mutate its history on
+    rejection (section 4.3).
+    """
+    records = validate_history(features)
+    count = len(records)
+    if isinstance(from_index, bool) or not isinstance(from_index, int) or not 0 <= from_index < count:
+        raise ValidationError("fromIndex is out of range.")
+    if isinstance(to_index, bool) or not isinstance(to_index, int) or not 0 <= to_index < count:
+        raise ValidationError("toIndex is out of range.")
+    if from_index == to_index:
+        return records
+    moved = records[from_index]
+    ids = [item["id"] for item in records]
+    positions = {identifier: index for index, identifier in enumerate(ids)}
+    for dependency in sorted(feature_dependencies(moved)):
+        if dependency not in positions:
+            continue
+        if positions[dependency] >= to_index:
+            raise ValidationError(
+                f"Cannot move {moved['id']} before {dependency}: the feature depends on it."
+            )
+    # A feature that later features depend on may not move after them.
+    for index, item in enumerate(records):
+        if index == from_index:
+            continue
+        if moved["id"] in feature_dependencies(item) and index <= to_index:
+            raise ValidationError(
+                f"Cannot move {moved['id']} after {item['id']}: that feature depends on it."
+            )
+    result = list(records)
+    result.insert(to_index, result.pop(from_index))
+    return result
