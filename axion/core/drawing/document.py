@@ -35,6 +35,8 @@ class DrawingDocument(Document):
         layers: list | None = None,
         annotations: list | None = None,
         production: dict | None = None,
+        bom: dict | None = None,
+        balloons: list | None = None,
         camera: dict | None = None,
         source_document: dict | None = None,
         legacy: dict | None = None,
@@ -50,6 +52,8 @@ class DrawingDocument(Document):
         self.layers = list(layers or [])
         self.annotations = list(annotations or [])
         self.production = production if production is not None else {}
+        self.bom = dict(bom) if isinstance(bom, Mapping) else None
+        self.balloons = list(balloons or [])
         self.camera = camera
         self.source_document = source_document
         self.legacy = legacy or {}
@@ -62,6 +66,8 @@ class DrawingDocument(Document):
             "layers": list(self.layers),
             "annotations": list(self.annotations),
             "production": self.production,
+            "bom": self.bom,
+            "balloons": list(self.balloons),
             "camera": self.camera,
             "sourceDocument": self.source_document,
             "legacy": self.legacy,
@@ -74,6 +80,8 @@ class DrawingDocument(Document):
         self.layers = list_field(data, "layers")
         self.annotations = list_field(data, "annotations")
         self.production = dict_field(data, "production")
+        self.bom = dict_field(data, "bom") or None
+        self.balloons = list_field(data, "balloons")
         self.camera = dict_field(data, "camera") or None
         self.source_document = dict_field(data, "sourceDocument") or None
         self.legacy = dict_field(data, "legacy")

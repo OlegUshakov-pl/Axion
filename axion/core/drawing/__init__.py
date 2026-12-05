@@ -30,3 +30,4 @@ __all__ = [
     "Tolerance", "VIEW_TYPES", "annotation_from_dict", "auto_number", "bom_to_balloons",
     "build_bom", "hlr_project", "section_view",
 ]
+from axion.core.drawing.bom import bom_csv, build_assembly_bom, sync_drawing_bom

@@ -24,6 +24,7 @@ class BOMEntry:
     material: str | None = None
     description: str | None = None
     unit: str = "pcs"
+    mass: float | str | None = None
 
     def validate(self) -> None:
         if not isinstance(self.id, str) or not self.id:
@@ -37,6 +38,8 @@ class BOMEntry:
         data = {"id": self.id, "name": self.name, "quantity": self.quantity, "unit": self.unit}
         if self.part is not None:
             data["part"] = self.part
+        if self.mass is not None:
+            data["mass"] = self.mass
         if self.material is not None:
             data["material"] = self.material
         if self.description is not None:
@@ -80,7 +83,7 @@ class BOM:
 
 
 def _entry_kwargs(entry: Mapping) -> dict:
-    return {key: entry[key] for key in ("id", "name", "quantity", "part", "material", "description", "unit")
+    return {key: entry[key] for key in ("id", "name", "quantity", "part", "material", "description", "unit", "mass")
             if key in entry}
 
 
@@ -184,3 +187,87 @@ def bom_to_balloons(bom: BOM) -> list:
                          "label": entry.name if isinstance(entry, BOMEntry) else entry["name"],
                          "bomEntry": entry.id if isinstance(entry, BOMEntry) else entry["id"]}
                         for entry in bom.entries])
+
+
+def build_assembly_bom(assembly: object, load_part=None, density: float = 1.0) -> BOM:
+    """Build a BOM from an assembly with quantity, material and optional mass.
+
+    ``load_part(path)`` may return a :class:`PartDocument` or a mapping with
+    ``metadata`` and ``bodies``; when omitted, material and mass are blank.
+    """
+    from axion.core.assembly import AssemblyDocument
+    if not isinstance(assembly, AssemblyDocument):
+        raise ValidationError("build_assembly_bom() expects an AssemblyDocument.")
+    counts: dict = {}
+    for index, component in enumerate(assembly.components):
+        if not isinstance(component, Mapping):
+            continue
+        source = component.get("source") if isinstance(component.get("source"), Mapping) else {}
+        key = str(source.get("path") or source.get("uuid") or component.get("name") or component.get("id") or f"item-{index}")
+        entry = counts.get(key)
+        metadata = {}
+        mass: float | str = "-"
+        if load_part is not None and source.get("path"):
+            try:
+                part = load_part(str(source["path"]))
+            except Exception:
+                part = None
+            if part is not None:
+                data = part.to_dict()["data"] if hasattr(part, "to_dict") else part
+                metadata = data.get("metadata") or {}
+                bodies = data.get("bodies") or []
+                if bodies and isinstance(bodies[0], Mapping) and isinstance(bodies[0].get("volume"), (int, float)):
+                    mass = round(float(bodies[0]["volume"]) * float(density), 6)
+        if entry is None:
+            entry = BOMEntry(
+                id=f"bom-{len(counts) + 1}",
+                name=str(component.get("name") or key),
+                quantity=0,
+                part=key,
+                material=metadata.get("material"),
+                description=metadata.get("description"),
+                mass=mass,
+            )
+            counts[key] = entry
+        entry.quantity += 1
+    bom = BOM(title="Bill of Materials", entries=list(counts.values()), source=assembly.name)
+    bom.validate()
+    return bom
+
+
+def bom_csv(bom: BOM) -> str:
+    """Export a BOM as simple CSV (section 5.3)."""
+    import csv
+    import io
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(["item", "name", "quantity", "part", "material", "mass", "description"])
+    for index, entry in enumerate(bom.entries, start=1):
+        data = entry if isinstance(entry, Mapping) else entry.to_dict()
+        writer.writerow([data.get("id", f"bom-{index}"), data.get("name", ""),
+                         data.get("quantity", 0), data.get("part", ""),
+                         data.get("material", ""), data.get("mass", "-"),
+                         data.get("description", "")])
+    return stream.getvalue()
+
+
+def sync_drawing_bom(drawing: object, bom: BOM) -> list:
+    """Refresh a drawing's BOM balloons so numbers match BOM rows.
+
+    Balloons keep their entity targets; only numbering, labels and BOM links
+    change. Returns the refreshed balloon list.
+    """
+    balloons = []
+    for index, entry in enumerate(bom.entries, start=1):
+        data = entry if isinstance(entry, Mapping) else entry.to_dict()
+        identifier = str(data.get("id", f"bom-{index}"))
+        balloons.append({
+            "id": f"balloon-{index}", "number": index,
+            "entity": identifier, "label": data.get("name", ""),
+            "bomEntry": identifier,
+        })
+    if hasattr(drawing, "bom"):
+        drawing.bom = bom.to_dict()
+    if hasattr(drawing, "balloons"):
+        drawing.balloons = balloons
+    return balloons
