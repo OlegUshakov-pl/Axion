@@ -15,3 +15,4 @@ __all__ = [
     "ASSEMBLY_CONSTRAINT_TYPES", "AssemblyConstraint", "AssemblyDocument",
     "ConstraintRef", "DIMENSIONAL_TYPES", "JOINT_TYPES", "SpatialConstraints",
 ]
+from axion.core.assembly.solver import SolveResult, solve
