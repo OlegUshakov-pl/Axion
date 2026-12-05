@@ -9324,7 +9324,30 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         return part.addSketchConstraint(sketchId, c);
     }
 
+    /* BUG-1 req 6 — dimension type follows placement (mirrors Python core
+       axion.core.sketch.dimension_type_for_placement; no new geometry here,
+       it only classifies). A plain `distance` dimension placed mostly
+       horizontally becomes `horizontal`, mostly vertically `vertical`.
+       `a`,`b`,`placement` are 2D points; non-`distance` `base` passes through. */
+    function dimensionTypeForPlacement(a, b, placement, base = 'distance') {
+        if (base !== 'distance' || !placement || !a || !b) return base;
+        const midX = (a[0] + b[0]) / 2, midY = (a[1] + b[1]) / 2;
+        const dx = placement[0] - midX, dy = placement[1] - midY;
+        if (!Number.isFinite(dx) || !Number.isFinite(dy)) return base;
+        if (dx === 0 && dy === 0) return base;
+        return Math.abs(dx) >= Math.abs(dy) ? 'horizontal' : 'vertical';
+    }
+
     /* ---- sketch status ----------------------------------------------- */
+    /* Core vocabulary (AXION-FUSION-WORKFLOW BUG-1 req 8):
+       under_constrained / fully_constrained / over_constrained / conflicting. */
+    function normalizeStatus(report, dof) {
+        if (!report || !report.converged || (report.conflicts || []).length) return 'conflicting';
+        if ((report.redundantEquations || 0) > 0) return 'over_constrained';
+        if (report.status === 'inactive') return dof === 0 ? 'under_constrained' : 'under_constrained';
+        if (dof === 0) return 'fully_constrained';
+        return 'under_constrained';
+    }
     function sketchStatus(part, sketchId) {
         const sketch = part.sketch(sketchId); if (!sketch) throw Error('Sketch not found: ' + sketchId);
         let report;
@@ -9333,10 +9356,13 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         /* unconstrained sketch: report real DOF (scalar count), not 'inactive'+0 */
         const dof = inactive ? scalarCount(sketch) : (report.degreesOfFreedom == null ? null : report.degreesOfFreedom);
         const fully = report.converged && !inactive && dof === 0;
+        /* BUG-1 req 8: expose core status vocabulary + keep solver-native one. */
+        const status = inactive ? (dof === 0 ? 'under_constrained' : 'under_constrained') : normalizeStatus(report, dof);
         const message = !report.converged ? 'Over-constrained / conflicting: ' + report.status
+            : status === 'over_constrained' ? 'Over-constrained: ' + (report.redundantEquations || 0) + ' redundant'
             : fully ? 'Fully constrained'
             : 'Under-constrained: ' + (dof == null ? '' : dof + ' degree' + (dof === 1 ? '' : 's') + ' of freedom');
-        return { status: report.status, converged: report.converged, degreesOfFreedom: dof, redundantEquations: report.redundantEquations, conflicts: report.conflicts || [], fullyConstrained: fully, message, constraints: (sketch.constraints || []).length, driven: drivenDims(part, sketchId) };
+        return { status, solverStatus: report.status, converged: report.converged, degreesOfFreedom: dof, dof, redundantEquations: report.redundantEquations, conflicting: (report.conflicts || []).length > 0 || !report.converged, conflicts: report.conflicts || [], fullyConstrained: fully, message, constraints: (sketch.constraints || []).length, driven: drivenDims(part, sketchId) };
     }
     function scalarCount(sketch) { let n = 0; for (const e of (sketch.entities || [])) { const t = String(e.type || '').toUpperCase(); if (t === 'POINT') n += 2; else if (t === 'CIRCLE') n += 3; else if (t === 'ARC') n += 5; else if (t === 'LINE' || t === 'POLYLINE') n += 2 * ((e.points || []).length); } return n; }
     function drivenDims(part, sketchId) { /* driven(reference) list from solver view */ try { return drivenOnSketch(part, sketchId); } catch (e) { return []; } }
@@ -9442,7 +9468,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         };
     }
 
-    K.PartSketchConstrain = { GEOMETRIC, DIMENSIONAL, CONSTRAINT_TYPES, addConstraint, inferDimension, addDimension, sketchStatus, dragPoint, addProjected, projectCutEdges, markStale, glyph, constraintList, deleteConstraint, drivenOnSketch, GLYPHS, COMMANDS, installPartSketchConstrain };
+    K.PartSketchConstrain = { GEOMETRIC, DIMENSIONAL, CONSTRAINT_TYPES, addConstraint, inferDimension, addDimension, dimensionTypeForPlacement, normalizeStatus, sketchStatus, dragPoint, addProjected, projectCutEdges, markStale, glyph, constraintList, deleteConstraint, drivenOnSketch, GLYPHS, COMMANDS, installPartSketchConstrain };
     K.installPartSketchConstrain = installPartSketchConstrain;
     if (typeof module !== 'undefined' && module.exports) module.exports = K.PartSketchConstrain;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
