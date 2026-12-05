@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from axion.server.api import Api
-from axion.server.security import RequestError, read_json, reject_reason, resolve_file
+from axion.server.security import RequestError, decode_request_path, read_json, reject_reason, resolve_file
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -47,7 +47,7 @@ class AxionHandler(SimpleHTTPRequestHandler):
 
     def web_path(self) -> str:
         """Map the site root onto ``web/`` with stable static aliases."""
-        path = urlsplit(self.path).path
+        path = decode_request_path(urlsplit(self.path).path)
         if path in ("/", "/index.html"):
             self.path = "/web/index.html"
         elif path.startswith(("/src/", "/styles/")):

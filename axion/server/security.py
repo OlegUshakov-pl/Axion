@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from urllib.parse import unquote
 
 MAX_BYTES = 64 * 1024 * 1024
 LOCAL_HEADER = "X-Axion-Client"
@@ -57,10 +58,25 @@ def read_json(headers, stream) -> dict:
     return payload
 
 
+def decode_request_path(path: str) -> str:
+    """Percent-decode a request path up to three times (bounded).
+
+    Checking only the raw path lets a client smuggle ``.git`` through
+    ``/%2egit/config`` or ``/%2Egit%2fconfig`` (audit P1).
+    """
+    decoded = path
+    for _ in range(3):
+        next_value = unquote(decoded)
+        if next_value == decoded:
+            break
+        decoded = next_value
+    return decoded
+
+
 def resolve_file(root: Path, relative: str) -> Path:
     """Resolve a path inside ``root``; reject traversal and hidden entries."""
     root = root.resolve()
-    candidate = (root / relative).resolve()
+    candidate = (root / decode_request_path(relative)).resolve()
     if not candidate.is_relative_to(root):
         raise RequestError(403, "Path outside application root.")
     if any(part.startswith(".") for part in candidate.relative_to(root).parts):

@@ -183,6 +183,10 @@ def part_rebuild_protocol():
 
 def no_internal_files():
     eq(request('/.git/config')[0], 403)
+    for encoded in ('/%2egit/config', '/%2Egit%2fconfig', '/%252egit/config', '/%2evenv/pyvenv.cfg'):
+        status = request(encoded)[0]
+        assert status == 403, (encoded, status)
+        eq(status, 403)
     eq(request('/%2egit/config')[0], 403)
     eq(request('/.github/workflows/verify.yml', 'HEAD')[0], 403)
     eq(request('/.transfer/manifest.json')[0], 403)

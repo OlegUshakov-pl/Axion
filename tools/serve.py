@@ -27,7 +27,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from axion.server.api import Api
-from axion.server.security import RequestError, read_json, reject_reason
+from axion.server.security import RequestError, decode_request_path, read_json, reject_reason, resolve_file
 
 MAX_BYTES = 64 * 1024 * 1024
 CONVERT_LOCK = threading.BoundedSemaphore(1)
@@ -96,7 +96,7 @@ class Handler(SimpleHTTPRequestHandler):
         ``/src/...`` is kept as a stable alias for existing diagnostics pages;
         the canonical location is ``/web/src/...``.
         """
-        path = urlsplit(self.path).path
+        path = decode_request_path(urlsplit(self.path).path)
         if path in ('/', '/index.html'):
             self.path = '/web/index.html'
         elif path.startswith(('/src/', '/styles/')):
@@ -118,19 +118,22 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_response(204)
             self.end_headers()
         else:
-            # Disallow symbolic links escaping the package directory.
-            translated = Path(self.translate_path(self.path)).resolve()
-            if not translated.is_relative_to(ROOT) or any(part.startswith('.') for part in translated.relative_to(ROOT).parts):
-                self.send_error(403, 'Path outside application root')
+            # Reuse the shared security boundary: percent-decoded hidden paths
+            # and traversal are rejected before the static handler sees them.
+            try:
+                resolve_file(ROOT, urlsplit(self.path).path.lstrip('/'))
+            except RequestError as error:
+                self.send_error(error.status, error.message)
                 return
             super().do_GET()
 
     def do_HEAD(self):
         if self.local_request():
             self.web_path()
-            translated = Path(self.translate_path(self.path)).resolve()
-            if not translated.is_relative_to(ROOT) or any(part.startswith('.') for part in translated.relative_to(ROOT).parts):
-                self.send_error(403)
+            try:
+                resolve_file(ROOT, urlsplit(self.path).path.lstrip('/'))
+            except RequestError as error:
+                self.send_error(error.status, error.message)
             else:
                 super().do_HEAD()
 
