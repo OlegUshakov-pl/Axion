@@ -110,6 +110,48 @@ class AssemblyDocument(Document):
                             f"data.constraints[{index}].{key} references unknown component {target!r}."
                         )
 
+    # -- Operations (section 5.2) ---------------------------------------
+    def insert_component(self, identifier: str, path: str | None = None,
+                         name: str | None = None, transform: list | None = None,
+                         source_type: str = "part", uuid: str | None = None,
+                         grounded: bool | None = None) -> dict:
+        from axion.core.assembly.operations import insert_component
+        return insert_component(self, identifier, path, name, transform, source_type, uuid, grounded)
+
+    def set_ground(self, identifier: str, grounded: bool = True) -> None:
+        from axion.core.assembly.operations import set_ground
+        set_ground(self, identifier, grounded)
+
+    def solve(self, **options) -> dict:
+        from axion.core.assembly.operations import solve_assembly
+        return solve_assembly(self, **options)
+
+    def move_component(self, identifier: str, transform: list, force: bool = False) -> None:
+        from axion.core.assembly.operations import move_component
+        move_component(self, identifier, transform, force)
+
+    def rotate_component(self, identifier: str, axis: list, angle: float,
+                         force: bool = False) -> None:
+        from axion.core.assembly.operations import rotate_component
+        rotate_component(self, identifier, axis, angle, force)
+
+    def replace_component(self, identifier: str, path: str,
+                          name: str | None = None, source_type: str = "part") -> dict:
+        from axion.core.assembly.operations import replace_component
+        return replace_component(self, identifier, path, name, source_type)
+
+    def broken_links(self, base_dir: str | Path) -> list:
+        from axion.core.assembly.operations import broken_links
+        return broken_links(self, base_dir)
+
+    def find_file(self, identifier: str, path: str, base_dir: str | Path) -> None:
+        from axion.core.assembly.operations import find_file
+        find_file(self, identifier, path, base_dir)
+
+    def subassemblies(self) -> list:
+        from axion.core.assembly.operations import subassemblies
+        return subassemblies(self)
+
     def resolve_paths(self, base_dir: str | Path) -> dict[str, dict]:
         """Resolve component ``path`` values relative to ``base_dir``.
 

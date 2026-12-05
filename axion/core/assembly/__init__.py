@@ -16,3 +16,7 @@ __all__ = [
     "ConstraintRef", "DIMENSIONAL_TYPES", "JOINT_TYPES", "SpatialConstraints",
 ]
 from axion.core.assembly.solver import SolveResult, solve
+from axion.core.assembly.operations import (
+    broken_links, find_file, insert_component, move_component,
+    replace_component, rotate_component, set_ground, solve_assembly, subassemblies,
+)
