@@ -19,7 +19,9 @@ test('PART EXTRUDE maps to part-extrude dialog; legacy extrude kept', () => {
 });
 
 test('right-click face menu: New Sketch on Face / Work Plane / Extrude / Hide / Properties', () => {
-    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'web', 'src', 'app.js'), 'utf8');
+    const fs = require('node:fs'), path = require('node:path');
+    /* BUG-5a — the single context-menu builder lives in part-picking.js. */
+    const src = ['app.js', 'part-picking.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'web', 'src', f), 'utf8')).join('\n');
     for (const s of ['New Sketch on this Face', 'Work Plane from this Face', 'Extrude from this Face']) assert.ok(src.includes(s), s);
     assert.ok(src.includes('part-create-sketch') && src.includes('part-workplane') && src.includes('part-extrude'));
 });

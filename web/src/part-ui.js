@@ -66,7 +66,6 @@
         const proto = App.prototype;
         const baseTimeline = proto.refreshTimeline, baseEntities = proto.timelineEntities;
         const baseDouble = proto.timelineDoubleClick, baseTree = proto.renderBrowserTree, baseClick = proto.timelineClick;
-        const baseMenu = proto.showContextMenu;
         proto.ensurePart = function () {
             if (this.partDoc !== this.doc || !this.part) {
                 if (!this.doc.part) this.doc.part = new K.PartDocument({ name: this.doc.name }).serialize();
@@ -382,30 +381,8 @@
             return html.replace(/<\/div>\s*$/, extra + '</div>');
         };
         let contextFeature = null;
-        proto.showContextMenu = function (x, y, event = null) {
-            baseMenu.call(this, x, y, event);
-            if (!this.doc?.part) return;
-            const menu = document.querySelector('#context-menu');
-            if (!menu) return;
-            const inSketch = this.sketchMode && this.sketchMode().active;
-            const target = event?.target?.closest?.('[data-feature]');
-            const featureId = target?.dataset?.feature;
-            const feature = featureId ? this.ensurePart().feature(featureId) : null;
-            contextFeature = featureId;
-            const featureItems = feature ? [
-                ['part-feature-edit', 'Edit feature'],
-                ['part-feature-suppress', feature.suppressed ? 'Unsuppress feature' : 'Suppress feature'],
-                ['part-feature-rollback', 'End of part here'],
-                ['part-feature-delete', 'Delete feature'],
-            ] : [];
-            const items = [
-                ...featureItems,
-                ...(inSketch ? [['sketch.finish', 'Finish Sketch'], ['part-look-at', 'Look At'], ['sketch.edit', 'Edit Sketch']] : [['part-sketch', 'New sketch']]),
-                ['part-workplane', 'Work plane from face'],
-                ['part-extrude', 'Extrude'], ['part-hole', 'Hole'], ['part-fillet', 'Fillet'],
-                ['part-select-face', 'Filter: face'], ['part-select-edge', 'Filter: edge']];
-            menu.insertAdjacentHTML('afterbegin', items.map(([id, label]) => `<button class="menu-item" data-action="${id}">${U.icon(U.get(id).icon)}<span>${label}</span></button>`).join(''));
-        };
+        /* BUG-5a — part features are part of the single context-menu dispatcher
+           (web/src/part-picking.js); no second menu is appended here. */
         if (typeof document !== 'undefined') document.addEventListener('click', event => {
             const button = event.target.closest('[data-part-feature-action]');
             const app = root.axion;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light"><meta name="description" content="Axion — a local-first 2D and 3D CAD editor with a custom WebGPU engine.">
-<title>Axion</title><meta name="axion-version" content="0.1.0"><meta name="axion-repository" content="https://github.com/OlegUshakov-pl/KestrelCAD"><script>window.AXION_VERSION="0.1.0";window.AXION_REPOSITORY="https://github.com/OlegUshakov-pl/KestrelCAD";</script><style>
+<title>Axion</title><meta name="axion-version" content="0.1.1"><meta name="axion-repository" content="https://github.com/OlegUshakov-pl/KestrelCAD"><script>window.AXION_VERSION="0.1.1";window.AXION_REPOSITORY="https://github.com/OlegUshakov-pl/KestrelCAD";</script><style>
 
 :root{color-scheme:light;--bg:#e8edf3;--title:#f7f9fb;--panel:#f5f7fa;--panel2:#edf1f6;--ribbon:#f3f6f9;--canvas:#e6ecf2;--hover:#e3ebf3;--active:#d6eef2;--accent:#0e7c8f;--accent-dim:#b9dce4;--text:#23374a;--muted:#66798b;--faint:#8b99a8;--line:#ccd6e0;--line-soft:#e1e7ee;--input:#fff;--shadow:0 12px 32px #203b5524;--shadow-sm:0 1px 2px #203b551c;--success:#2c8464;--danger:#bd4951;--space-1:2px;--space-2:4px;--space-3:6px;--space-4:8px;--radius-sm:2px;--radius:3px;--radius-md:4px;--font-ui:system-ui,"Segoe UI",Roboto,Arial,sans-serif;--left-width:222px;--right-width:252px;--command-height:103px;font-family:var(--font-ui);font-size:12px;font-synthesis:none}
 :root[data-theme=dark]{color-scheme:dark;--bg:#18212d;--title:#131b26;--panel:#1b2532;--panel2:#202c3a;--ribbon:#212c3a;--canvas:#121c29;--hover:#2c3b4d;--active:#244852;--accent:#5ac6d2;--accent-dim:#304d58;--text:#dce4ed;--muted:#8b9aab;--faint:#63768b;--line:#344151;--line-soft:#2a3645;--input:#17212e;--shadow:0 15px 40px #0005;--shadow-sm:0 1px 3px #0004;--success:#78c4a6;--danger:#ed8d92}
@@ -8164,7 +8164,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
     function icon(name, cls = '') { return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] || paths.drawing}"/></svg>`; }
     const commands = [
         ['line', 'Line', 'LINE · L', 'Draw connected line segments', 'line'], ['polyline', 'Polyline', 'PLINE · PL', 'Draw an editable polyline', 'polyline'], ['rectangle', 'Rectangle', 'RECTANG · REC', 'Draw a rectangle from opposite corners', 'rectangle'], ['circle', 'Circle', 'CIRCLE · C', 'Center and radius', 'circle'], ['arc', '3-point arc', 'ARC · A', 'Create an arc through three points', 'arc'], ['ellipse', 'Ellipse', 'ELLIPSE · EL', 'Center, major radius and minor radius', 'ellipse'], ['spline', 'Spline', 'SPLINE · SPL', 'Create a cubic B-spline by control points', 'spline'], ['polygon', 'Polygon', 'POLYGON · POL', 'Create a regular closed polygon', 'polygon'], ['point', 'Point', 'POINT · PO', 'Place a point marker', 'point'],
-        ['move', 'Move', 'MOVE · M', 'Move selected entities from a base point', 'move'], ['copy', 'Copy', 'COPY · CO', 'Copy selected entities', 'copy'], ['rotate', 'Rotate', 'ROTATE · RO', 'Rotate a selection around a point', 'rotate'], ['scale', 'Scale', 'SCALE · SC', 'Uniformly scale a selection', 'scale'], ['mirror', 'Mirror', 'MIRROR · MI', 'Mirror a selection about a line, keeping the originals', 'mirror'], ['offset', 'Offset', 'OFFSET · O', 'Parallel offset of a line, polyline or circle', 'offset'], ['trim', 'Trim', 'TRIM · TR', 'Remove a curve interval between cutting edges (line, polyline, spline, circle, arc)', 'trim'], ['extend', 'Extend line', 'EXTEND · EX', 'Extend a line to the nearest boundary', 'extend'], ['fillet', 'Fillet lines', 'FILLET · F', 'Join two lines with a tangent arc', 'fillet'], ['chamfer', 'Chamfer lines', 'CHAMFER · CHA', 'Bevel the intersection of two lines', 'chamfer'], ['erase', 'Erase', 'ERASE · E', 'Delete editable selected entities', 'erase'], ['array', 'Rectangular / polar array', 'ARRAY · AR', 'Create repeated copies of selected entities', 'array'], ['join', 'Join', 'JOIN · J', 'Join connected lines and polylines', 'join'], ['explode', 'Explode', 'EXPLODE · X', 'Split polylines, dimensions or meshes', 'explode'], ['group', 'Group', 'GROUP · G', 'Select related entities together', 'group'], ['ungroup', 'Ungroup', 'UNGROUP', 'Remove the selection group', 'ungroup'], ['match', 'Match properties', 'MATCHPROP · MA', 'Copy layer, color and lineweight', 'match'],
+        ['move', 'Move', 'MOVE · M', 'Move selected entities from a base point', 'move'], ['copy', 'Copy', 'COPY · CO', 'Copy selected entities', 'copy'], ['rotate', 'Rotate', 'ROTATE · RO', 'Rotate a selection around a point', 'rotate'], ['scale', 'Scale', 'SCALE · SC', 'Uniformly scale a selection', 'scale'], ['mirror', 'Mirror', 'MIRROR · MI', 'Mirror a selection about a line, keeping the originals', 'mirror'], ['offset', 'Offset', 'OFFSET · O', 'Parallel offset of a line, polyline or circle', 'offset'], ['trim', 'Trim', 'TRIM · TR', 'Remove a curve interval between cutting edges (line, polyline, spline, circle, arc)', 'trim'], ['extend', 'Extend line', 'EXTEND · EX', 'Extend a line to the nearest boundary', 'extend'], ['fillet', 'Fillet lines', 'FILLET · F', 'Join two lines with a tangent arc', 'fillet'], ['chamfer', 'Chamfer lines', 'CHAMFER · CHA', 'Bevel the intersection of two lines', 'chamfer'], ['erase', 'Erase', 'ERASE · E', 'Delete editable selected entities', 'erase'], ['hide', 'Hide', 'HIDE', 'Hide selected objects without deleting', 'eyeoff'], ['array', 'Rectangular / polar array', 'ARRAY · AR', 'Create repeated copies of selected entities', 'array'], ['join', 'Join', 'JOIN · J', 'Join connected lines and polylines', 'join'], ['explode', 'Explode', 'EXPLODE · X', 'Split polylines, dimensions or meshes', 'explode'], ['group', 'Group', 'GROUP · G', 'Select related entities together', 'group'], ['ungroup', 'Ungroup', 'UNGROUP', 'Remove the selection group', 'ungroup'], ['match', 'Match properties', 'MATCHPROP · MA', 'Copy layer, color and lineweight', 'match'],
         ['text', 'Text', 'TEXT · T', 'Place single-line or multiline text', 'text'], ['dimension', 'Aligned dimension', 'DIMALIGNED · DAL', 'Dimension between two points', 'dimension'], ['dim-vertical', 'Vertical dimension', 'DIMVERT · VERTDIM', 'Strictly vertical dimension (Y only)', 'dim-vertical'], ['dim-horizontal', 'Horizontal dimension', 'DIMHOR · HORDIM', 'Strictly horizontal dimension (X only)', 'dim-horizontal'], ['dim-angular', 'Angular dimension', 'DIMANGULAR · DAN', 'Angular dimension between two rays (vertex + two points)', 'dim-angular'], ['dim-radius', 'Radius dimension', 'DIMRADIUS · DR', 'Radius dimension of a circle or arc', 'dim-radius'], ['dim-diameter', 'Diameter dimension', 'DIMDIAMETER · DDIA', 'Diameter dimension of a circle', 'dim-diameter'], ['centerline', 'Centerline', 'CENTERLINE · CL', 'Dash-dot axis through two points', 'centerline'], ['centermark', 'Center mark', 'CENTERMARK · CM', 'Dash-dot center cross for circles', 'centermark'], ['hatch', 'Hatch boundary', 'HATCH · H', 'Hatch a selected closed boundary', 'hatch'], ['measure', 'Distance', 'DIST · DI', 'Measure between two points', 'measure'], ['area', 'Area', 'AREA · AA', 'Area of selected closed boundaries', 'area'],
         ['rotate-reference', 'Rotate by points', 'ROTATEP · RP', 'Rotate a selection from a reference direction to a target point', 'rotate-point'],
         ['roughness', 'Surface finish', 'ROUGHNESS · SURF', 'Place a surface roughness symbol on an edge', 'roughness'],
@@ -8179,7 +8179,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         ['box', 'Box', 'BOX', 'Create a closed rectangular mesh solid', 'box'], ['cylinder', 'Cylinder', 'CYLINDER · CYL', 'Create a cylindrical mesh solid', 'cylinder'], ['sphere', 'Sphere', 'SPHERE', 'Create a spherical mesh solid', 'sphere'], ['cone', 'Cone', 'CONE', 'Create a cone or truncated cone', 'cone'], ['torus', 'Torus', 'TORUS', 'Create a toroidal mesh solid', 'torus'], ['extrude', 'Extrude', 'EXTRUDE · EXT', 'Extrude a selected closed planar profile', 'extrude'], ['revolve', 'Revolve', 'REVOLVE · REV', 'Revolve a closed profile about an axis', 'revolve'], ['union', 'Union', 'UNION · UNI', 'Combine closed mesh solids', 'union'], ['subtract', 'Subtract', 'SUBTRACT · SU', 'Subtract subsequent solids from the first', 'subtract'], ['intersect', 'Intersect', 'INTERSECT · IN', 'Keep the common volume of solids', 'intersect'], ['section', 'Section at Z', 'SECTION · SEC', 'Generate a horizontal mesh section', 'section'], ['transform3d', '3D transform', 'TRANSFORM3D', 'Translate and rotate in 3D', 'move'],
         ['new', 'New drawing', 'NEW', 'Create an empty local document', 'new'], ['new-part', 'New Part', 'NEWPART', 'Create a new Part document', 'solid'], ['new-assembly', 'New Assembly', 'NEWASSEMBLY', 'Create a new Assembly document', 'assembly'], ['new-drawing', 'New Drawing', 'NEWDRAWING', 'Create a new Drawing document', 'drawing'], ['new-drawing2d', 'New 2D Drawing (legacy)', 'NEWDRAWING2D', 'Create a legacy 2D drawing document', 'new'], ['open', 'Open drawing', 'OPEN', 'Open DXF, DWG or Axion project', 'open'], ['insert', 'Insert drawing', 'INSERT', 'Merge a DXF or native project into this drawing', 'import'], ['save', 'Save project', 'SAVE · QSAVE', 'Save a native .axprt, .axasm or .axdrw document', 'save'], ['save-legacy', 'Save legacy .kcad', 'SAVELEGACY', 'Export the editable drawing as a legacy .kcad project', 'save'], ['export-dxf', 'Export DXF', 'DXFOUT', 'Write ASCII DXF with analytic entities', 'dxf'], ['export-dwg', 'Export DWG', 'DWGOUT', 'Convert through an installed local DWG codec', 'dwg'], ['export-svg', 'Export SVG', 'SVGOUT', 'Export a vector drawing', 'svg'], ['export-png', 'Export PNG', 'PNGOUT', 'Capture the current viewport', 'image'], ['print', 'Print / plot', 'PLOT', 'Print a fitted A3 drawing sheet', 'print'],
         ['undo', 'Undo', 'UNDO · U', 'Undo the last edit', 'undo'], ['redo', 'Redo', 'REDO', 'Redo an undone edit', 'redo'], ['fit', 'Zoom extents', 'ZOOM · Z', 'Fit visible geometry to the viewport', 'fit'], ['zoomin', 'Zoom in', 'ZOOMIN', 'Zoom toward the viewport center', 'zoomin'], ['zoomout', 'Zoom out', 'ZOOMOUT', 'Zoom away from the viewport center', 'zoomout'], ['pan', 'Pan', 'PAN · P', 'Drag to pan the drawing', 'pan'], ['orbit', 'Orbit', '3DORBIT', 'Drag to orbit the model', 'orbit'], ['view-top', 'Top view', 'TOP', 'Orthographic top view', 'top'], ['view-front', 'Front view', 'FRONT', 'Orthographic front view', 'front'], ['view-right', 'Right view', 'RIGHT', 'Orthographic right view', 'right'], ['view-left', 'Left view', 'LEFT', 'Orthographic left view', 'right'], ['view-back', 'Back view', 'BACK', 'Orthographic rear view', 'front'], ['view-iso', 'Isometric view', 'ISO', 'South-east isometric view', 'box'], ['view-home', 'Home view', 'HOME', 'Isometric view fitted to the model', 'home'], ['wireframe', 'Wireframe', 'WIREFRAME', 'Line-only visual style', 'wireframe'], ['shaded-edges', 'Shaded with edges', 'SHADEDGES', 'Lit meshes with edge outlines', 'shaded'], ['shaded', 'Shaded', 'SHADED', 'Lit surfaces without edges', 'sphere'], ['xray', 'X-ray', 'XRAY', 'Transparent mesh preview', 'box'], ['perspective', 'Perspective', 'PERSPECTIVE', 'Toggle perspective projection', 'perspective'],
-        ['grid', 'Grid display', 'GRID · F7', 'Toggle the adaptive construction grid', 'grid'], ['snap', 'Grid snap', 'SNAP · F9', 'Snap drafting points to the grid', 'snap'], ['osnap', 'Object snap', 'OSNAP · F3', 'Endpoints, midpoints, centers and intersections', 'osnap'], ['ortho', 'Ortho', 'ORTHO · F8', 'Constrain lines to X or Y', 'ortho'], ['polar', 'Polar tracking', 'POLAR · F10', 'Constrain to 15-degree angular increments', 'polar'], ['lineweights', 'Lineweights', 'LWEIGHT', 'Toggle screen lineweights', 'lineweight'], ['theme', 'Switch theme', 'THEME', 'Switch between dark and light', 'sun'], ['toggle-command-line', 'Show Command Line', 'COMMANDLINE', 'Show or hide the command line', 'terminal'], ['toggle-timeline', 'Toggle Timeline', 'TIMELINE', 'Show or hide the Timeline panel', 'timeline'], ['toggle-explorer', 'Drawing explorer', 'EXPLORER', 'Show or hide the left panel', 'layers'], ['toggle-properties', 'Properties', 'PROPERTIES', 'Show or hide the right panel', 'sidebar'], ['layers', 'Layer manager', 'LAYER · LA', 'Manage layer names, colors and visibility', 'layers'], ['new-layer', 'New layer', 'NEWLAYER', 'Create a named drawing layer', 'plus'], ['all-layers-on', 'Show all layers', 'LAYON', 'Restore visibility of every layer', 'eye'], ['units', 'Drawing units', 'UNITS · UN', 'Set units metadata and drafting defaults', 'units'], ['audit', 'Audit drawing', 'AUDIT', 'Validate native entity data', 'audit'], ['purge', 'Purge unused layers', 'PURGE', 'Remove unused non-current layers', 'purge'], ['filter', 'Select by filter', 'FILTER', 'Select entities by layer and type', 'filter'], ['selectall', 'Select all', 'SELECTALL', 'Select visible, unlocked entities', 'selectall'], ['clear-selection', 'Clear selection', 'DESELECT', 'Deselect all entities', 'deselect'], ['repeat-last', 'Repeat last command', 'REPEAT · RPT', 'Repeat the last command with the same options', 'copy'], ['demo-2d', 'Courtyard House example', 'DEMO2D', 'Open the editable architectural plan', 'drawing'], ['demo-3d', 'Precision fixture example', 'DEMO3D', 'Open the editable mechanical assembly', 'box'], ['benchmark', 'Rendering stress scene', 'BENCHMARK', 'Generate a dense grid of line entities', 'bench'], ['diagnostics', 'Renderer diagnostics', 'DIAGNOSTICS', 'Inspect the active renderer and geometry counts', 'speed'], ['dwg-setup', 'DWG codec status', 'DWGSETUP', 'Check the optional local conversion bridge', 'dwg'], ['help', 'Help & shortcuts', 'HELP · F1', 'Usage, supported formats and keyboard controls', 'help'], ['about', 'About', 'ABOUT', 'About Axion and version information', 'info'], ['palette', 'Command palette', 'Ctrl+K', 'Find and run any available command', 'search'], ['settings', 'Settings', 'SETTINGS · OPTIONS', 'Appearance and application preferences', 'settings']
+        ['grid', 'Grid display', 'GRID · F7', 'Toggle the adaptive construction grid', 'grid'], ['snap', 'Grid snap', 'SNAP · F9', 'Snap drafting points to the grid', 'snap'], ['osnap', 'Object snap', 'OSNAP · F3', 'Endpoints, midpoints, centers and intersections', 'osnap'], ['ortho', 'Ortho', 'ORTHO · F8', 'Constrain lines to X or Y', 'ortho'], ['polar', 'Polar tracking', 'POLAR · F10', 'Constrain to 15-degree angular increments', 'polar'], ['lineweights', 'Lineweights', 'LWEIGHT', 'Toggle screen lineweights', 'lineweight'], ['theme', 'Switch theme', 'THEME', 'Switch between dark and light', 'sun'], ['toggle-command-line', 'Show Command Line', 'COMMANDLINE', 'Show or hide the command line', 'terminal'], ['toggle-timeline', 'Toggle Timeline', 'TIMELINE', 'Show or hide the Timeline panel', 'timeline'], ['toggle-explorer', 'Drawing explorer', 'EXPLORER', 'Show or hide the left panel', 'layers'], ['toggle-properties', 'Properties', 'PROPERTIES', 'Show or hide the right panel', 'sidebar'], ['properties', 'Properties', 'PROPERTIES', 'Show properties of the selection', 'sidebar'], ['layers', 'Layer manager', 'LAYER · LA', 'Manage layer names, colors and visibility', 'layers'], ['new-layer', 'New layer', 'NEWLAYER', 'Create a named drawing layer', 'plus'], ['all-layers-on', 'Show all layers', 'LAYON', 'Restore visibility of every layer', 'eye'], ['units', 'Drawing units', 'UNITS · UN', 'Set units metadata and drafting defaults', 'units'], ['audit', 'Audit drawing', 'AUDIT', 'Validate native entity data', 'audit'], ['purge', 'Purge unused layers', 'PURGE', 'Remove unused non-current layers', 'purge'], ['filter', 'Select by filter', 'FILTER', 'Select entities by layer and type', 'filter'], ['selectall', 'Select all', 'SELECTALL', 'Select visible, unlocked entities', 'selectall'], ['clear-selection', 'Clear selection', 'DESELECT', 'Deselect all entities', 'deselect'], ['repeat-last', 'Repeat last command', 'REPEAT · RPT', 'Repeat the last command with the same options', 'copy'], ['demo-2d', 'Courtyard House example', 'DEMO2D', 'Open the editable architectural plan', 'drawing'], ['demo-3d', 'Precision fixture example', 'DEMO3D', 'Open the editable mechanical assembly', 'box'], ['benchmark', 'Rendering stress scene', 'BENCHMARK', 'Generate a dense grid of line entities', 'bench'], ['diagnostics', 'Renderer diagnostics', 'DIAGNOSTICS', 'Inspect the active renderer and geometry counts', 'speed'], ['dwg-setup', 'DWG codec status', 'DWGSETUP', 'Check the optional local conversion bridge', 'dwg'], ['help', 'Help & shortcuts', 'HELP · F1', 'Usage, supported formats and keyboard controls', 'help'], ['about', 'About', 'ABOUT', 'About Axion and version information', 'info'], ['palette', 'Command palette', 'Ctrl+K', 'Find and run any available command', 'search'], ['settings', 'Settings', 'SETTINGS · OPTIONS', 'Appearance and application preferences', 'settings']
     ].map(([id, label, alias, description, icon]) => ({ id, label, alias, description, icon }));
     const get = id => commands.find(c => c.id === id) || { id, label: id, description: id, icon: id };
     const groups = {
@@ -10909,7 +10909,6 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         const proto = App.prototype;
         const baseTimeline = proto.refreshTimeline, baseEntities = proto.timelineEntities;
         const baseDouble = proto.timelineDoubleClick, baseTree = proto.renderBrowserTree, baseClick = proto.timelineClick;
-        const baseMenu = proto.showContextMenu;
         proto.ensurePart = function () {
             if (this.partDoc !== this.doc || !this.part) {
                 if (!this.doc.part) this.doc.part = new K.PartDocument({ name: this.doc.name }).serialize();
@@ -11225,30 +11224,8 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             return html.replace(/<\/div>\s*$/, extra + '</div>');
         };
         let contextFeature = null;
-        proto.showContextMenu = function (x, y, event = null) {
-            baseMenu.call(this, x, y, event);
-            if (!this.doc?.part) return;
-            const menu = document.querySelector('#context-menu');
-            if (!menu) return;
-            const inSketch = this.sketchMode && this.sketchMode().active;
-            const target = event?.target?.closest?.('[data-feature]');
-            const featureId = target?.dataset?.feature;
-            const feature = featureId ? this.ensurePart().feature(featureId) : null;
-            contextFeature = featureId;
-            const featureItems = feature ? [
-                ['part-feature-edit', 'Edit feature'],
-                ['part-feature-suppress', feature.suppressed ? 'Unsuppress feature' : 'Suppress feature'],
-                ['part-feature-rollback', 'End of part here'],
-                ['part-feature-delete', 'Delete feature'],
-            ] : [];
-            const items = [
-                ...featureItems,
-                ...(inSketch ? [['sketch.finish', 'Finish Sketch'], ['part-look-at', 'Look At'], ['sketch.edit', 'Edit Sketch']] : [['part-sketch', 'New sketch']]),
-                ['part-workplane', 'Work plane from face'],
-                ['part-extrude', 'Extrude'], ['part-hole', 'Hole'], ['part-fillet', 'Fillet'],
-                ['part-select-face', 'Filter: face'], ['part-select-edge', 'Filter: edge']];
-            menu.insertAdjacentHTML('afterbegin', items.map(([id, label]) => `<button class="menu-item" data-action="${id}">${U.icon(U.get(id).icon)}<span>${label}</span></button>`).join(''));
-        };
+        /* BUG-5a — part features are part of the single context-menu dispatcher
+           (web/src/part-picking.js); no second menu is appended here. */
         if (typeof document !== 'undefined') document.addEventListener('click', event => {
             const button = event.target.closest('[data-part-feature-action]');
             const app = root.axion;
@@ -11389,6 +11366,334 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
     };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+</script><script>
+/* Axion — single selection source for faces, edges and bodies, plus the one
+   context menu dispatcher. Fusion-style workflow, Step 1 (BUG-5a / BUG-5b).
+
+   Additive module. It does not change Drawing behaviour: for non-part
+   documents every helper falls through to the legacy handlers. Face picking
+   maps a display triangle to its B-rep face id, and degrades to the display
+   mesh (face index only) when the native kernel is absent. */
+(function (root) {
+    'use strict';
+    const K = root.Axion || (root.Axion = {});
+
+    const FACE = 'face', EDGE = 'edge', VERTEX = 'vertex', BODY = 'body';
+    const SUBENTITY = new Set([FACE, EDGE, VERTEX]);
+
+    function kindOf(app) { return app.selectionKind || BODY; }
+
+    /* ---- picking ------------------------------------------------------ */
+
+    /* Depth of a projected triangle at a screen point, or null. */
+    function triangleDepth(triangle, point, project) {
+        const face = triangle.points.map(project);
+        if (!K.Math.inside(point, face)) return null;
+        const [a, b, c] = face, den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+        if (Math.abs(den) < 1e-10) return null;
+        const u = ((b[1] - c[1]) * (point[0] - c[0]) + (c[0] - b[0]) * (point[1] - c[1])) / den;
+        const v = ((c[1] - a[1]) * (point[0] - c[0]) + (a[0] - c[0]) * (point[1] - c[1])) / den;
+        const z = u * a[2] + v * b[2] + (1 - u - v) * c[2];
+        return z < 0 || z > 1 ? null : z;
+    }
+
+    /* Resolve the front-most triangle under `point` to a face reference.
+       `hit` comes from App.prototype.hit and carries the display triangles.
+       A camera means a perspective depth test; without one the last drawn
+       triangle wins, which is what a painter's-algorithm display mesh shows. */
+    function pickFace(app, point, hit) {
+        if (!hit || !hit.e || !hit.e.solid) return null;
+        if (app.renderer?.style === 'wireframe') return null;
+        const entity = hit.e, map = entity.solid.triangleFaces;
+        const triangles = hit.triangles || app.doc.geometry(entity).triangles;
+        if (!Array.isArray(map) || map.length !== triangles.length || !triangles.length) return null;
+        let best = null;
+        for (let index = 0; index < triangles.length; index++) {
+            let depth;
+            if (app.camera) {
+                const face = triangles[index].points.map(p => app.camera.project(p));
+                if (!K.Math.inside(point, face)) continue;
+                const [a, b, c] = face, den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+                if (Math.abs(den) < 1e-10) continue;
+                const u = ((b[1] - c[1]) * (point[0] - c[0]) + (c[0] - b[0]) * (point[1] - c[1])) / den;
+                const v = ((c[1] - a[1]) * (point[0] - c[0]) + (a[0] - c[0]) * (point[1] - c[1])) / den;
+                depth = u * a[2] + v * b[2] + (1 - u - v) * c[2];
+                if (depth < 0 || depth > 1) continue;
+                /* Front-most wins: in projected space a nearer surface has
+                   greater depth, so keep the maximum. */
+                if (best && depth <= best.depth) continue;
+            } else {
+                const face = triangles[index].points;
+                if (!K.Math.inside(point, face)) continue;
+                depth = index;
+                if (best && depth <= best.depth) continue;
+            }
+            const faceIndex = map[index], row = entity.solid.faces?.[faceIndex];
+            best = { kind: FACE, entity: entity.id, index: faceIndex, triangle: index, depth,
+                id: row?.id ?? null, fingerprint: row?.fingerprint ?? null, type: row?.type ?? null };
+        }
+        return best;
+    }
+
+    /* ---- one selection state ------------------------------------------ */
+
+    function clearHover(app) { app.hoverFace = null; app.hoverBodyId = null; }
+
+    function updateHover(app, point) {
+        const hit = app.hit(point);
+        app.hoverId = hit?.e.id || null;
+        if (kindOf(app) !== FACE || !hit) { clearHover(app); return null; }
+        const face = pickFace(app, point, hit);
+        app.hoverFace = face ? face.index : null;
+        app.hoverBodyId = face ? hit.e.id : null;
+        return face;
+    }
+
+    /* Hover for a real pointer event (keeps the app's coordinate bookkeeping). */
+    function hoverAt(app, event) {
+        const point = app.eventPoint(event);
+        app.pointer.x = point[0]; app.pointer.y = point[1]; app.pointer.inside = true;
+        app.pointer.world = app.snapPoint(point);
+        const update = updateHover(app, point);
+        app.updateDynamic();
+        app.invalidate();
+        return update;
+    }
+
+    /* Click in the model viewport. Faces/edges keep a sub-entity reference in
+       `partSelectedRef`; the document selection stays the single source of
+       truth every panel reads. */
+    function selectModelRef(app, point, add = false) {
+        if (app.tool) return app.selectAt(point, add);
+        const hit = app.hit(point);
+        if (!hit) {
+            if (!add) { app.doc.selection.clear(); app.partSelectedRef = null; clearHover(app); app.selectionChanged(); }
+            return null;
+        }
+        clearHover(app);
+        const kind = kindOf(app);
+        app.partSelectedRef = null;
+        if (app.doc.part && hit.e.solid && SUBENTITY.has(kind)) {
+            if (kind === FACE) {
+                const face = pickFace(app, point, hit) || (hit.face != null ? { kind: FACE, entity: hit.e.id, index: hit.face } : null);
+                if (face) {
+                    const row = hit.e.solid.faces?.[face.index];
+                    app.partSelectedRef = { kind: FACE, entity: hit.e.id, index: face.index,
+                        id: face.id ?? row?.id ?? null, fingerprint: face.fingerprint ?? row?.fingerprint ?? null };
+                }
+            } else app.partSelectedRef = app.partNearestRef(point, hit.e, kind);
+        }
+        const ids = [hit.e.id];
+        if (add) {
+            if (app.doc.selection.has(hit.e.id)) app.doc.selection.delete(hit.e.id);
+            else app.doc.selection.add(hit.e.id);
+        } else app.doc.selection = new Set(ids);
+        app.selectionChanged();
+        return hit;
+    }
+
+    /* Status text for the current face/edge selection (Browser + status bar). */
+    function selectedFaceLabel(app) {
+        const ref = app.partSelectedRef;
+        if (!ref || !SUBENTITY.has(ref.kind)) return '';
+        if (ref.kind === FACE) {
+            const type = ref.type || ref.fingerprint?.type || 'Planar';
+            const area = ref.fingerprint?.area;
+            /* Name the B-rep face id when the kernel provides one. */
+            const named = ref.id ? ' ' + ref.id : (ref.type || type === 'Planar' ? ' Planar' : '');
+            return 'Face: ' + type + named + (area != null ? ', Area ' + (Math.round(area * 100) / 100) : '') +
+                ' #' + (ref.index != null ? ref.index + 1 : '?') + (ref.id ? '' : ' (mesh only)');
+        }
+        if (ref.kind === EDGE) return 'Edge #' + (ref.index != null ? ref.index + 1 : '?');
+        return 'Vertex #' + (ref.index != null ? ref.index + 1 : '?');
+    }
+
+    /* ---- one context menu --------------------------------------------- */
+
+    /* Build the item list for the current state. `state` is derived from the
+       app, so the viewport, Browser and Timeline always share one menu. */
+    function contextMenuItems(app, state = {}) {
+        const doc = app.doc;
+        const part = state.part ?? !!(doc && doc.part);
+        const sketch = state.sketchMode ?? !!(app.sketchMode && app.sketchMode().active);
+        const feature = state.feature ?? null;
+        const face = state.face ?? app.partSelectedRef ?? null;
+        const idle = state.idle ?? !app.tool;
+        const items = [];
+        const add = (id, label, icon, enabled = true, reason = '') => items.push({ id, label, icon, enabled, reason });
+        /* Menu entries the Part modules register at load time. */
+        const known = new Set(['part-create-sketch', 'part-edit-sketch', 'part-finish-sketch', 'part-look-at',
+            'sketch.start', 'sketch.finish', 'sketch.edit', 'part-feature-edit', 'part-feature-suppress',
+            'part-feature-rollback', 'part-feature-delete']);
+
+        if (feature) {
+            add('part-feature-edit', 'Edit feature', 'history');
+            add('part-feature-suppress', feature.suppressed ? 'Unsuppress feature' : 'Suppress feature', 'eye');
+            add('part-feature-rollback', 'End of part here', 'finish');
+            add('part-feature-delete', 'Delete feature', 'erase');
+            return items;
+        }
+        if (sketch) {
+            add('sketch.finish', 'Finish Sketch', 'check');
+            add('part-look-at', 'Look At', 'lookat');
+            add('sketch.edit', 'Edit Sketch', 'sketch', !!(app.sketchMode && app.sketchMode().sketchId), 'No sketch is being edited.');
+            return items;
+        }
+        if (face && face.kind === FACE) {
+            add('part-create-sketch', 'New Sketch on this Face', 'sketch');
+            add('part-workplane', 'Work Plane from this Face', 'surface');
+            add('part-extrude', 'Extrude from this Face', 'extrude');
+            add('part-revolve', 'Revolve from this Face', 'revolve', false, 'Pick an axis for the revolve first.');
+            add('part-fillet', 'Fillet', 'fillet', false, 'Select the edges to fillet.');
+            add('part-chamfer', 'Chamfer', 'chamfer', false, 'Select the edges to chamfer.');
+            add('part-hole', 'Hole', 'position', false, 'Pick hole centres on a face first.');
+            add('hide', 'Hide', 'eyeoff');
+            add('properties', 'Properties', 'properties');
+            return items;
+        }
+        if (idle) {
+            add('repeat-last', 'Repeat: ' + (app.lastCommand ? app.lastCommand.label : 'last command'), 'copy', !!app.lastCommand, 'No command to repeat yet.');
+            if (part) {
+                if (known.has('part-create-sketch')) add('part-create-sketch', 'Create Sketch', 'sketch');
+                add('new-part', 'New Part', 'solid');
+                add('new-assembly', 'New Assembly', 'assembly');
+                add('new-drawing', 'New Drawing', 'drawing');
+            }
+            add('copy-clipboard', 'Copy to internal clipboard', 'copy');
+            add('paste', 'Paste objects', 'insert', !!(app.clipboard && app.clipboard.length), 'The internal clipboard is empty.');
+            add('move', 'Move', 'move');
+            add('erase', 'Erase', 'erase');
+            add('fit', 'Zoom extents', 'fit');
+            add('palette', 'Command palette', 'search');
+            return items;
+        }
+        add('finish-tool', 'Enter / finish', 'check');
+        add('close-tool', 'Close polyline', 'polyline', app.tool?.id === 'polyline', 'Only a polyline can be closed.');
+        add('cancel-tool', 'Cancel command', 'close');
+        return items;
+    }
+
+    /* Legacy aliases the base command handler does not know; kept for the
+       browser tests that drive the menu by command id. */
+    const ALIASES = { hide: 'erase', properties: 'layers' };
+    /* Ids the menu renders but that no command handler claims. */
+    const VENDORED = new Set(['hide']);
+
+    function menuButton(item) {
+        const tip = item.enabled ? '' : ` data-menu-disabled="1" title="${item.reason}" disabled`;
+        const action = VENDORED.has(item.id) ? item.id : (ALIASES[item.id] || item.id);
+        return `<button class="menu-item" data-action="${action}"${tip}>${K.UI.icon(item.icon)}<span>${item.label}</span></button>`;
+    }
+
+    /* Single right-click entry point for the whole application. */
+    function showContextMenu(app, x, y, event = null) {
+        const doc = root.document;
+        const menu = doc.getElementById ? doc.getElementById('context-menu') : null;
+        if (!menu) return;
+        const featureId = event?.target?.closest?.('[data-feature]')?.dataset?.feature || null;
+        const feature = featureId && app.ensurePart ? app.ensurePart().feature(featureId) : null;
+        app.contextFeature = feature ? featureId : null;
+        const state = { part: !!(app.doc && app.doc.part), sketchMode: !!(app.sketchMode && app.sketchMode().active),
+            feature, face: app.partSelectedRef ?? null, idle: !app.tool };
+        const items = contextMenuItems(app, state);
+        const title = feature ? 'FEATURE' : state.sketchMode ? 'SKETCH' : state.face?.kind === FACE ? 'FACE'
+            : state.idle ? (state.part ? 'MODEL' : 'MODEL SPACE') : String(app.tool?.id || '').toUpperCase();
+        menu.innerHTML = '<div class="popover-title">' + title + '</div>' + items.map(menuButton).join('');
+        menu.hidden = false;
+        const width = root.innerWidth || 1600, height = root.innerHeight || 1000;
+        menu.style.left = Math.max(5, Math.min(x, width - menu.offsetWidth - 5)) + 'px';
+        menu.style.top = Math.max(5, Math.min(y, height - menu.offsetHeight - 5)) + 'px';
+        const wheel = doc.getElementById ? doc.getElementById('marking-menu') : null;
+        if (wheel) wheel.hidden = true;
+    }
+
+    /* One context menu for viewport, Browser and Timeline. The native browser
+       menu is suppressed for the whole application root. The listener closes
+       over the application instance, so only the live app opens the menu. */
+    function installMenuDispatcher(app) {
+        if (!root.document?.addEventListener) return;
+        const doc = root.document;
+        if (doc._axionMenuDispatcher) {
+            doc.removeEventListener?.('contextmenu', doc._axionMenuDispatcher);
+            doc._axionMenuDispatcher = null;
+        }
+        const handler = event => {
+            if (typeof event.preventDefault === 'function') event.preventDefault();
+            if (root.axion !== app) return;
+            const inside = event.target?.closest?.('#shell,#file-menu,#context-menu,#marking-menu,dialog,#toast-stack');
+            if (!inside) return;
+            const host = event.target.closest('#timeline-items,#explorer-list,#viewport') || doc.getElementById('viewport');
+            if (!host) return;
+            const menu = doc.getElementById('context-menu');
+            if (menu) menu.hidden = true;
+            showContextMenu(app, event.clientX, event.clientY, event);
+        };
+        doc._axionMenuDispatcher = handler;
+        doc.addEventListener('contextmenu', handler);
+    }
+
+    /* ---- installation -------------------------------------------------- */
+
+    function install(App) {
+        const proto = App.prototype;
+
+        proto.pickFace = function (point, hit) { return pickFace(this, point, hit); };
+        proto.updateHover = function (point) { return updateHover(this, point); };
+        proto.selectModelRef = function (point, add) { return selectModelRef(this, point, add); };
+        proto.selectedFaceLabel = function () { return selectedFaceLabel(this); };
+        proto.contextMenuItems = function (state) { return contextMenuItems(this, state); };
+        proto.showContextMenu = function (x, y, event) { return showContextMenu(this, x, y, event); };
+        proto.installContextMenu = function () { return installMenuDispatcher(this); };
+
+        /* The document selection is the single source of truth: Browser and
+           Timeline selections drop a stale sub-entity reference. */
+        const baseChanged = proto.selectionChanged;
+        proto.selectionChanged = function () {
+            if (this.doc && !this.doc.selection.size) this.partSelectedRef = null;
+            return baseChanged.call(this);
+        };
+
+        /* Hover highlight, routed through the shared picking helper. */
+        const baseMove = proto.pointerMove;
+        proto.pointerMove = function (event) {
+            const skip = event?.target?.closest?.('#dynamic-input, button, select, input, #viewcube');
+            if (!this.drag && !skip && (!this.tool || this.tool.stage === 'pick' || this.tool.stage === 'selection')) {
+                this.shift = event.shiftKey; this.ctrl = event.ctrlKey || event.metaKey;
+                return hoverAt(this, event);
+            }
+            return baseMove.call(this, event);
+        };
+
+        /* Clicks in the model viewport go through one selection path. */
+        const baseUp = proto.pointerUp;
+        proto.pointerUp = function (event) {
+            const drag = this.drag;
+            if (drag && drag.mode === 'pending' && !drag.moved && !this.tool) {
+                const point = this.eventPoint(event);
+                try { selectModelRef(this, point, drag.shift || drag.ctrl); }
+                catch (error) { this.fail(error); }
+                this.endDrag();
+                this.updateToolPrompt();
+                this.invalidate();
+                return;
+            }
+            return baseUp.call(this, event);
+        };
+
+        /* The app installs the dispatcher during bind(); installing again
+           replaces the previous handler instead of stacking a second menu. */
+        const baseBind = proto.bind;
+        if (typeof baseBind === 'function') proto.bind = function () {
+            const result = baseBind.call(this);
+            this.installContextMenu();
+            return result;
+        };
+        else proto.bind = function () { this.installContextMenu(); };
+    }
+
+    K.PartPicking = { install, pickFace, updateHover, selectModelRef, selectedFaceLabel, contextMenuItems, showContextMenu };
+    K.installPartPicking = install;
+})(typeof window !== 'undefined' ? window : globalThis);
 </script><script>
 /* Axion — assembly Browser, Ground, constraint solve and BOM actions.
    Thin client: geometry/constraint solving happens in axion.core via /api. */
@@ -13100,7 +13405,8 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             $('explorer-search').oninput = () => this.refreshExplorer();
             $('explorer-list').addEventListener('click', e => this.explorerClick(e));
             $('explorer-list').addEventListener('click', e => this.browserClick(e));
-            $('explorer-list').addEventListener('contextmenu', e => this.browserContextMenu(e));
+            /* BUG-5a — Browser right-click is served by the single context-menu
+               dispatcher in part-picking.js; no second handler here. */
             /* Task 2 - hover sync: browser Origin <-> 3D. */
             $('explorer-list').addEventListener('mouseover', e => { const r = e.target.closest('[data-origin-plane],[data-origin-axis]'); const k = r ? (r.dataset.originPlane || r.dataset.originAxis) : null; if (k !== this.hoverOrigin) { this.hoverOrigin = k ? k.toLowerCase() : null; this.invalidate(); } });
             $('explorer-list').addEventListener('mouseout', e => { if (this.hoverOrigin) { this.hoverOrigin = null; this.invalidate(); } });
@@ -13540,36 +13846,6 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             else if (action === 'rename' && (entity || layer)) { const target = entity || layer; this.dialog({ title: 'Rename', html: `<div class="form-grid"><div class="form-field full"><label>Name</label><input name="name" maxlength="80" required value="${esc(target.name || '')}"></div></div>`, submit: 'Rename', onSubmit: f => { const name = f.name.trim(); if (!name) throw Error('A name is required.'); doc.transaction('Rename', () => { if (entity) doc.replace(id, { ...doc.byId.get(id), name }); else layer.name = name; }); this.refresh(); } }); }
             else if (action === 'properties') { if (entity) { doc.selection = new Set([id]); this.selectionChanged(); } else this.run('layers').catch(error => this.fail(error)); $('workbench').classList.remove('hide-properties'); }
         }
-        browserContextMenu(event) {
-            /* Task 2 — right-click Origin: New Sketch / Visible / Edit Plane. */
-            const originRow = event.target.closest('[data-origin-plane],[data-origin-axis],[data-origin-center],[data-origin-toggle]');
-            if (originRow && !event.target.closest('[data-browser-entity]')) {
-                event.preventDefault();
-                const menu = $('context-menu');
-                const plane = originRow.dataset.originPlane || '';
-                const canSketch = !!originRow.dataset.originPlane;
-                const items = [];
-                if (canSketch) items.push(['origin-new-sketch', 'New Sketch', 'sketch', plane]);
-                items.push(['origin-visible', 'Visible', 'eye', plane || 'all']);
-                if (plane) items.push(['origin-edit-plane', 'Edit Plane', 'settings', plane]);
-                menu.innerHTML = '<div class="popover-title">ORIGIN</div>' + items.map(([action, label, iconName, arg]) => `<button class="menu-item" data-origin-action="${action}" data-origin-arg="${arg}">${U.icon(iconName)}${label}</button>`).join('');
-                menu.hidden = false;
-                menu.style.left = clamp(event.clientX, 5, innerWidth - menu.offsetWidth - 5) + 'px';
-                menu.style.top = clamp(event.clientY, 5, innerHeight - menu.offsetHeight - 5) + 'px';
-                return;
-            }
-            const entityRow = event.target.closest('[data-browser-entity]'), layerRow = event.target.closest('[data-browser-layer]');
-            if (!entityRow && !layerRow) return;
-            event.preventDefault();
-            const id = entityRow ? entityRow.dataset.browserEntity : layerRow.dataset.browserLayer;
-            const entity = entityRow ? this.doc.byId.get(id) : null;
-            const items = entity ? [['rename', 'Rename', 'text'], ['delete', 'Delete', 'erase'], ['hide', 'Hide', 'eyeoff'], ['isolate', 'Isolate', 'bulb'], ['properties', 'Properties', 'properties']] : [['rename-layer', 'Rename', 'text'], ['hide-layer', 'Hide', 'eyeoff'], ['isolate-layer', 'Isolate', 'bulb'], ['properties', 'Properties', 'properties']];
-            const menu = $('context-menu');
-            menu.innerHTML = '<div class="popover-title">BROWSER</div>' + items.map(([action, label, iconName]) => `<button class="menu-item" data-browser-action="${action === 'rename-layer' ? 'rename' : action}" data-id="${id}">${U.icon(iconName)}${label}</button>`).join('');
-            menu.hidden = false;
-            menu.style.left = clamp(event.clientX, 5, innerWidth - menu.offsetWidth - 5) + 'px';
-            menu.style.top = clamp(event.clientY, 5, innerHeight - menu.offsetHeight - 5) + 'px';
-        }
         explorerClick(event) { const row = event.target.closest('[data-layer]'); if (row) {
             const id = row.dataset.layer, l = this.doc.layer(id), toggle = event.target.closest('[data-layer-toggle]');
             if (toggle) {
@@ -13765,7 +14041,11 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             return; this.queued = true; requestAnimationFrame(() => { this.queued = false; this.viewcube?.sync(); if (!this.doc || !this.backendReady)
             return; try {
             this.renderer.theme = this.sheet ? 'light' : this.theme;
-            this.renderer.grid = this.settings.grid && !this.sheet;
+            /* BUG-4: no construction grid in Part / Assembly model space (nor in
+               sketch mode inside a Part/Assembly). Grid stays a Drafting
+               (2D drawing) + explicit toggle feature only. */
+            const modelDoc = this.doc && (this.doc.type === 'part' || this.doc.type === 'assembly');
+            this.renderer.grid = this.settings.grid && !this.sheet && !modelDoc;
             this.renderer.lineweights = this.settings.lineweights;
             this.renderer.render(this.doc);
             const s = this.renderer.stats;
@@ -15047,7 +15327,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                     this.doc.transaction('Edit grip', () => this.doc.replace(d.original.id, d.preview));
                 }
                 else if (d.mode === 'right-pending' && !d.moved) {
-                    this.showContextMenu(e.clientX, e.clientY);
+                    /* BUG-5a — the document-level dispatcher opens the menu. */
                 }
                 else if (d.mode === 'pending') {
                     if (d.moved && (!this.tool || this.tool.stage === 'selection'))
@@ -17435,40 +17715,9 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                     this.startTool('position', { form: f.form, end: f.end, number });
             } });
         }
-        showContextMenu(x, y) {
-            /* Task 3 — right-click on a model face. */
-            const ref = this.partSelectedRef;
-            if (ref && ref.kind === 'face' && (this.selectionKind === 'face' || (this.doc && this.doc.part))) {
-                const menu = document.getElementById('context-menu');
-                const items = [['part-create-sketch', 'New Sketch on this Face', 'sketch'], ['part-workplane', 'Work Plane from this Face', 'surface'], ['part-extrude', 'Extrude from this Face', 'extrude'], ['hide', 'Hide / Isolate', 'eyeoff'], ['properties', 'Properties', 'properties']];
-                menu.innerHTML = '<div class="popover-title">FACE</div>' + items.map(([a, l, i]) => `<button class="menu-item" data-action="${a}">${U.icon ? U.icon(i) : ''}${l}</button>`).join('');
-                menu.hidden = false; menu.style.left = clamp(x, 5, innerWidth - menu.offsetWidth - 5) + 'px'; menu.style.top = clamp(y, 5, innerHeight - menu.offsetHeight - 5) + 'px'; return;
-            }
-            const idle = !this.tool;
-            const selected = this.doc?.selected(true) || [], one = selected.length === 1 ? selected[0] : null;
-            const objectItems = !one ? [] : one.type === 'DIMENSION' ? ['dimension-tolerance'] : one.type === 'ROUGHNESS' ? ['roughness-settings'] : one.type === 'POSITION' ? ['position-settings'] : [];
-            const ids = idle ? ['repeat-last', ...objectItems, 'copy-clipboard', 'paste', 'move', 'erase', 'fit', 'palette'] : ['finish-tool', 'close-tool', 'cancel-tool'];
-            const icons = { 'finish-tool': 'check', 'cancel-tool': 'close', 'close-tool': 'polyline', 'copy-clipboard': 'copy', 'paste': 'insert', 'repeat-last': 'copy', 'dimension-tolerance': 'tolerance', 'roughness-settings': 'roughness', 'position-settings': 'position' };
-            const labels = { 'finish-tool': 'Enter / finish', 'cancel-tool': 'Cancel command', 'close-tool': 'Close polyline', 'copy-clipboard': 'Copy to internal clipboard', 'paste': 'Paste objects', 'dimension-tolerance': 'Tolerance…', 'roughness-settings': 'Surface finish settings…', 'position-settings': 'Callout settings…' };
-            const menu = $('context-menu');
-            menu.innerHTML = '<div class="popover-title">' + (idle ? 'MODEL SPACE' : esc(this.tool.id.toUpperCase())) + '</div>' + ids.map(id => {
-                const repeat = id === 'repeat-last';
-                const label = repeat ? 'Repeat: ' + (this.lastCommand ? this.lastCommand.label : 'last command') : (labels[id] || U.get(id).label);
-                return `<button class="menu-item" data-action="${id}"${repeat && !this.lastCommand ? ' disabled' : ''}>${U.icon(icons[id] || U.get(id).icon)}${esc(label)}</button>`;
-            }).join('');
-            menu.hidden = false;
-            menu.style.left = clamp(x + 88, 5, innerWidth - menu.offsetWidth - 5) + 'px';
-            menu.style.top = clamp(y - 12, 5, innerHeight - menu.offsetHeight - 5) + 'px';
-            const wheel = $('marking-menu');
-            const radial = idle ? ['repeat-last', 'undo', 'redo', 'move', 'erase', 'display-settings', 'fit', 'palette'] : ['finish-tool', 'cancel-tool', 'undo', 'repeat-last', 'fit', 'palette'];
-            wheel.innerHTML = '<div class="mark-wheel">' + radial.map((id, i) => {
-                const c = U.get(id), angle = -Math.PI / 2 + i * Math.PI * 2 / radial.length, r = 58;
-                const label = id === 'repeat-last' && this.lastCommand ? 'Repeat: ' + this.lastCommand.label : (labels[id] || c.label);
-                return `<button class="mark-command" data-run="${id}" title="${esc(c.label + ' — ' + c.description)}" style="left:calc(50% + ${Math.cos(angle) * r}px);top:calc(50% + ${Math.sin(angle) * r}px)">${U.icon(icons[id] || c.icon)}<span>${esc(label)}</span></button>`;
-            }).join('') + '</div>';
-            wheel.style.left = clamp(x, 92, innerWidth - 92) + 'px';
-            wheel.style.top = clamp(y, 92, innerHeight - 92) + 'px';
-            wheel.hidden = false;
+        showContextMenu(x, y, event = null) {
+            /* BUG-5a — the single dispatcher lives in part-picking.js. */
+            return K.PartPicking.showContextMenu(this, x, y, event);
         }
         copyClipboard(cut = false) { const selected = this.doc.selected(cut); if (!selected.length) {
             this.toast('Select objects to copy.', true);
@@ -17740,6 +17989,9 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
     K.installFontsUI?.(App); K.installSourceUI?.(App); K.installProductivityUI?.(App); K.installMTextUI?.(App); K.installSpatialUI?.(App); K.installAcisUI?.(App); K.installNativeAnalysisUI?.(App);
     K.installNativeCurvesUI?.(App); K.installFieldsUI?.(App); K.installTextSearchUI?.(App);
     K.installPartUI?.(App); K.installAssemblyCoreUI?.(App); K.installPartSketchUI?.(App); K.installPartSketchMode?.(App); K.installPartSketchDraw?.(App); K.installPartSketchConstrain?.(App); K.installPartSketchFeatures?.(App);
+    /* BUG-5a / BUG-5b — one selection source and one context menu. Installed
+       last so its document dispatcher is the only right-click handler. */
+    K.installPartPicking?.(App);
     const app = new App();
     app.init().catch(error => { console.error(error); document.documentElement.dataset.ready = 'error'; const log = $('command-history'); if (log) {
         const row = document.createElement('div');

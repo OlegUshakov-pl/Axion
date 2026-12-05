@@ -272,7 +272,8 @@
             $('explorer-search').oninput = () => this.refreshExplorer();
             $('explorer-list').addEventListener('click', e => this.explorerClick(e));
             $('explorer-list').addEventListener('click', e => this.browserClick(e));
-            $('explorer-list').addEventListener('contextmenu', e => this.browserContextMenu(e));
+            /* BUG-5a — Browser right-click is served by the single context-menu
+               dispatcher in part-picking.js; no second handler here. */
             /* Task 2 - hover sync: browser Origin <-> 3D. */
             $('explorer-list').addEventListener('mouseover', e => { const r = e.target.closest('[data-origin-plane],[data-origin-axis]'); const k = r ? (r.dataset.originPlane || r.dataset.originAxis) : null; if (k !== this.hoverOrigin) { this.hoverOrigin = k ? k.toLowerCase() : null; this.invalidate(); } });
             $('explorer-list').addEventListener('mouseout', e => { if (this.hoverOrigin) { this.hoverOrigin = null; this.invalidate(); } });
@@ -712,36 +713,6 @@
             else if (action === 'rename' && (entity || layer)) { const target = entity || layer; this.dialog({ title: 'Rename', html: `<div class="form-grid"><div class="form-field full"><label>Name</label><input name="name" maxlength="80" required value="${esc(target.name || '')}"></div></div>`, submit: 'Rename', onSubmit: f => { const name = f.name.trim(); if (!name) throw Error('A name is required.'); doc.transaction('Rename', () => { if (entity) doc.replace(id, { ...doc.byId.get(id), name }); else layer.name = name; }); this.refresh(); } }); }
             else if (action === 'properties') { if (entity) { doc.selection = new Set([id]); this.selectionChanged(); } else this.run('layers').catch(error => this.fail(error)); $('workbench').classList.remove('hide-properties'); }
         }
-        browserContextMenu(event) {
-            /* Task 2 — right-click Origin: New Sketch / Visible / Edit Plane. */
-            const originRow = event.target.closest('[data-origin-plane],[data-origin-axis],[data-origin-center],[data-origin-toggle]');
-            if (originRow && !event.target.closest('[data-browser-entity]')) {
-                event.preventDefault();
-                const menu = $('context-menu');
-                const plane = originRow.dataset.originPlane || '';
-                const canSketch = !!originRow.dataset.originPlane;
-                const items = [];
-                if (canSketch) items.push(['origin-new-sketch', 'New Sketch', 'sketch', plane]);
-                items.push(['origin-visible', 'Visible', 'eye', plane || 'all']);
-                if (plane) items.push(['origin-edit-plane', 'Edit Plane', 'settings', plane]);
-                menu.innerHTML = '<div class="popover-title">ORIGIN</div>' + items.map(([action, label, iconName, arg]) => `<button class="menu-item" data-origin-action="${action}" data-origin-arg="${arg}">${U.icon(iconName)}${label}</button>`).join('');
-                menu.hidden = false;
-                menu.style.left = clamp(event.clientX, 5, innerWidth - menu.offsetWidth - 5) + 'px';
-                menu.style.top = clamp(event.clientY, 5, innerHeight - menu.offsetHeight - 5) + 'px';
-                return;
-            }
-            const entityRow = event.target.closest('[data-browser-entity]'), layerRow = event.target.closest('[data-browser-layer]');
-            if (!entityRow && !layerRow) return;
-            event.preventDefault();
-            const id = entityRow ? entityRow.dataset.browserEntity : layerRow.dataset.browserLayer;
-            const entity = entityRow ? this.doc.byId.get(id) : null;
-            const items = entity ? [['rename', 'Rename', 'text'], ['delete', 'Delete', 'erase'], ['hide', 'Hide', 'eyeoff'], ['isolate', 'Isolate', 'bulb'], ['properties', 'Properties', 'properties']] : [['rename-layer', 'Rename', 'text'], ['hide-layer', 'Hide', 'eyeoff'], ['isolate-layer', 'Isolate', 'bulb'], ['properties', 'Properties', 'properties']];
-            const menu = $('context-menu');
-            menu.innerHTML = '<div class="popover-title">BROWSER</div>' + items.map(([action, label, iconName]) => `<button class="menu-item" data-browser-action="${action === 'rename-layer' ? 'rename' : action}" data-id="${id}">${U.icon(iconName)}${label}</button>`).join('');
-            menu.hidden = false;
-            menu.style.left = clamp(event.clientX, 5, innerWidth - menu.offsetWidth - 5) + 'px';
-            menu.style.top = clamp(event.clientY, 5, innerHeight - menu.offsetHeight - 5) + 'px';
-        }
         explorerClick(event) { const row = event.target.closest('[data-layer]'); if (row) {
             const id = row.dataset.layer, l = this.doc.layer(id), toggle = event.target.closest('[data-layer-toggle]');
             if (toggle) {
@@ -937,7 +908,11 @@
             return; this.queued = true; requestAnimationFrame(() => { this.queued = false; this.viewcube?.sync(); if (!this.doc || !this.backendReady)
             return; try {
             this.renderer.theme = this.sheet ? 'light' : this.theme;
-            this.renderer.grid = this.settings.grid && !this.sheet;
+            /* BUG-4: no construction grid in Part / Assembly model space (nor in
+               sketch mode inside a Part/Assembly). Grid stays a Drafting
+               (2D drawing) + explicit toggle feature only. */
+            const modelDoc = this.doc && (this.doc.type === 'part' || this.doc.type === 'assembly');
+            this.renderer.grid = this.settings.grid && !this.sheet && !modelDoc;
             this.renderer.lineweights = this.settings.lineweights;
             this.renderer.render(this.doc);
             const s = this.renderer.stats;
@@ -2219,7 +2194,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                     this.doc.transaction('Edit grip', () => this.doc.replace(d.original.id, d.preview));
                 }
                 else if (d.mode === 'right-pending' && !d.moved) {
-                    this.showContextMenu(e.clientX, e.clientY);
+                    /* BUG-5a — the document-level dispatcher opens the menu. */
                 }
                 else if (d.mode === 'pending') {
                     if (d.moved && (!this.tool || this.tool.stage === 'selection'))
@@ -4607,40 +4582,9 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                     this.startTool('position', { form: f.form, end: f.end, number });
             } });
         }
-        showContextMenu(x, y) {
-            /* Task 3 — right-click on a model face. */
-            const ref = this.partSelectedRef;
-            if (ref && ref.kind === 'face' && (this.selectionKind === 'face' || (this.doc && this.doc.part))) {
-                const menu = document.getElementById('context-menu');
-                const items = [['part-create-sketch', 'New Sketch on this Face', 'sketch'], ['part-workplane', 'Work Plane from this Face', 'surface'], ['part-extrude', 'Extrude from this Face', 'extrude'], ['hide', 'Hide / Isolate', 'eyeoff'], ['properties', 'Properties', 'properties']];
-                menu.innerHTML = '<div class="popover-title">FACE</div>' + items.map(([a, l, i]) => `<button class="menu-item" data-action="${a}">${U.icon ? U.icon(i) : ''}${l}</button>`).join('');
-                menu.hidden = false; menu.style.left = clamp(x, 5, innerWidth - menu.offsetWidth - 5) + 'px'; menu.style.top = clamp(y, 5, innerHeight - menu.offsetHeight - 5) + 'px'; return;
-            }
-            const idle = !this.tool;
-            const selected = this.doc?.selected(true) || [], one = selected.length === 1 ? selected[0] : null;
-            const objectItems = !one ? [] : one.type === 'DIMENSION' ? ['dimension-tolerance'] : one.type === 'ROUGHNESS' ? ['roughness-settings'] : one.type === 'POSITION' ? ['position-settings'] : [];
-            const ids = idle ? ['repeat-last', ...objectItems, 'copy-clipboard', 'paste', 'move', 'erase', 'fit', 'palette'] : ['finish-tool', 'close-tool', 'cancel-tool'];
-            const icons = { 'finish-tool': 'check', 'cancel-tool': 'close', 'close-tool': 'polyline', 'copy-clipboard': 'copy', 'paste': 'insert', 'repeat-last': 'copy', 'dimension-tolerance': 'tolerance', 'roughness-settings': 'roughness', 'position-settings': 'position' };
-            const labels = { 'finish-tool': 'Enter / finish', 'cancel-tool': 'Cancel command', 'close-tool': 'Close polyline', 'copy-clipboard': 'Copy to internal clipboard', 'paste': 'Paste objects', 'dimension-tolerance': 'Tolerance…', 'roughness-settings': 'Surface finish settings…', 'position-settings': 'Callout settings…' };
-            const menu = $('context-menu');
-            menu.innerHTML = '<div class="popover-title">' + (idle ? 'MODEL SPACE' : esc(this.tool.id.toUpperCase())) + '</div>' + ids.map(id => {
-                const repeat = id === 'repeat-last';
-                const label = repeat ? 'Repeat: ' + (this.lastCommand ? this.lastCommand.label : 'last command') : (labels[id] || U.get(id).label);
-                return `<button class="menu-item" data-action="${id}"${repeat && !this.lastCommand ? ' disabled' : ''}>${U.icon(icons[id] || U.get(id).icon)}${esc(label)}</button>`;
-            }).join('');
-            menu.hidden = false;
-            menu.style.left = clamp(x + 88, 5, innerWidth - menu.offsetWidth - 5) + 'px';
-            menu.style.top = clamp(y - 12, 5, innerHeight - menu.offsetHeight - 5) + 'px';
-            const wheel = $('marking-menu');
-            const radial = idle ? ['repeat-last', 'undo', 'redo', 'move', 'erase', 'display-settings', 'fit', 'palette'] : ['finish-tool', 'cancel-tool', 'undo', 'repeat-last', 'fit', 'palette'];
-            wheel.innerHTML = '<div class="mark-wheel">' + radial.map((id, i) => {
-                const c = U.get(id), angle = -Math.PI / 2 + i * Math.PI * 2 / radial.length, r = 58;
-                const label = id === 'repeat-last' && this.lastCommand ? 'Repeat: ' + this.lastCommand.label : (labels[id] || c.label);
-                return `<button class="mark-command" data-run="${id}" title="${esc(c.label + ' — ' + c.description)}" style="left:calc(50% + ${Math.cos(angle) * r}px);top:calc(50% + ${Math.sin(angle) * r}px)">${U.icon(icons[id] || c.icon)}<span>${esc(label)}</span></button>`;
-            }).join('') + '</div>';
-            wheel.style.left = clamp(x, 92, innerWidth - 92) + 'px';
-            wheel.style.top = clamp(y, 92, innerHeight - 92) + 'px';
-            wheel.hidden = false;
+        showContextMenu(x, y, event = null) {
+            /* BUG-5a — the single dispatcher lives in part-picking.js. */
+            return K.PartPicking.showContextMenu(this, x, y, event);
         }
         copyClipboard(cut = false) { const selected = this.doc.selected(cut); if (!selected.length) {
             this.toast('Select objects to copy.', true);
@@ -4912,6 +4856,9 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
     K.installFontsUI?.(App); K.installSourceUI?.(App); K.installProductivityUI?.(App); K.installMTextUI?.(App); K.installSpatialUI?.(App); K.installAcisUI?.(App); K.installNativeAnalysisUI?.(App);
     K.installNativeCurvesUI?.(App); K.installFieldsUI?.(App); K.installTextSearchUI?.(App);
     K.installPartUI?.(App); K.installAssemblyCoreUI?.(App); K.installPartSketchUI?.(App); K.installPartSketchMode?.(App); K.installPartSketchDraw?.(App); K.installPartSketchConstrain?.(App); K.installPartSketchFeatures?.(App);
+    /* BUG-5a / BUG-5b — one selection source and one context menu. Installed
+       last so its document dispatcher is the only right-click handler. */
+    K.installPartPicking?.(App);
     const app = new App();
     app.init().catch(error => { console.error(error); document.documentElement.dataset.ready = 'error'; const log = $('command-history'); if (log) {
         const row = document.createElement('div');
