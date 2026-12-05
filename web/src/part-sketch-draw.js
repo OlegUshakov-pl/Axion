@@ -327,6 +327,6 @@
     }
     K.installPartSketchDraw = installPartSketchDraw;
 
-    K.PartSketchDraw = { SNAP_TYPES, DEFAULT_SETTINGS, snapOnPlane, rayPlane, toLocal2, toWorld2, frameOf, localEntities, inferConstraints, setConstruction, applyDynamic, line, circle, rectangle, arcCenter, applyCommand, addDrawn, modify, rectSelect, reuse, nextId, installPartSketchDraw };
+    K.PartSketchDraw = { SNAP_TYPES, DEFAULT_SETTINGS, snapOnPlane, rayPlane, toLocal2, toWorld2, frameOf, localEntities, entityPoints2D, inferConstraints, setConstruction, applyDynamic, line, circle, rectangle, arcCenter, applyCommand, addDrawn, modify, rectSelect, reuse, nextId, installPartSketchDraw };
     if (typeof module !== 'undefined' && module.exports) module.exports = K.PartSketchDraw;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
