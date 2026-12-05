@@ -9398,6 +9398,35 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         return C().driven(probe);
     }
 
+    /* BUG-1 req 7/8 — render sketch status: DOF + status + conflicting dims
+       highlighted + reference/driven list. Pure string; caller injects. */
+    function escStatus(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+    function sketchStatusHTML(s) {
+        if (!s) return '';
+        const cls = s.status === 'conflicting' ? 'conflicting' : s.status === 'over_constrained' ? 'over-constrained'
+            : s.status === 'fully_constrained' ? 'fully-constrained' : 'under-constrained';
+        const dof = s.dof == null ? '?' : s.dof;
+        const conflicts = (s.conflicts || []).map(c => escStatus(typeof c === 'string' ? c : (c.id || c.constraint || c.type || JSON.stringify(c))));
+        /* conflicting dimension ids highlighted; user can delete or convert to reference */
+        const conflictingIds = conflicts.length ? '<div class="sketch-conflicts">Conflicting: ' + conflicts.join(', ') + '</div>' : '';
+        const driven = (s.driven || []).map(d => escStatus(d.id + (d.value != null ? '=' + d.value : '')));
+        const drivenHtml = driven.length ? '<div class="sketch-driven">Reference/driven: ' + driven.join(', ') + '</div>' : '';
+        return `<div class="sketch-status ${cls}" data-status="${escStatus(s.status)}" data-dof="${escStatus(dof)}">` +
+            `<span class="sketch-status-label">${escStatus(s.message || s.status)}</span>` +
+            `<span class="sketch-dof">DOF ${escStatus(dof)}</span>` + conflictingIds + drivenHtml + `</div>`;
+    }
+    /* Render into a `#sketch-status` element when present (no-op otherwise). */
+    function renderSketchStatus(app, part, sketchId) {
+        const s = sketchStatus(part, sketchId);
+        const html = sketchStatusHTML(s);
+        try {
+            const rootDoc = app && app.document ? app.document : (typeof document !== 'undefined' ? document : null);
+            const el = rootDoc && rootDoc.getElementById ? rootDoc.getElementById('sketch-status') : null;
+            if (el) { el.innerHTML = html; el.hidden = false; }
+        } catch (e) { /* no DOM in headless tests */ }
+        return s;
+    }
+
     /* ---- drag with solver -------------------------------------------- */
     /* drag point/entity; validate with apply:false BEFORE committing; reject conflicts. */
     function dragPoint(app, part, sketchId, entityId, pointKey, newLocal2, label) {
@@ -9486,7 +9515,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
                 if (doc && doc.transaction) return doc.transaction('Dimension', apply); return apply();
             }
             if (id === 'part-constraint-add') { const spec = args[1]; this.partSnapshot && this.partSnapshot(); const doc = this.doc; const apply = () => { const r = addConstraint(part, sketchId, spec); try { part.solveSketch(sketchId, {}); } catch (e) { if (this.toast) this.toast('Constraint rejected: ' + e.message, true); throw e; } if (doc) doc.part = part.serialize(); if (this.invalidate) this.invalidate(); return r; }; if (doc && doc.transaction) return doc.transaction('Add constraint', apply); return apply(); }
-            if (id === 'part-sketch-status') { const s = sketchStatus(part, sketchId); if (this.toast) this.toast(s.message); return s; }
+            if (id === 'part-sketch-status') { const s = renderSketchStatus(this, part, sketchId); if (this.toast) this.toast(s.message); return s; }
             if (id === 'part-project-geometry') { const ref = args[1]; const doc = this.doc; const apply = () => { const r = addProjected(part, sketchId, ref); if (doc) doc.part = part.serialize(); if (this.invalidate) this.invalidate(); return r; }; if (doc && doc.transaction) return doc.transaction('Project geometry', apply); return apply(); }
             if (id === 'part-project-cut-edges') { return projectCutEdges(part, sketchId, args[1], args[2]); }
             if (id === 'part-constraint-hints') { this.constraintGlyphs = !(this.constraintGlyphs === false); this.constraintHints = this.constraintGlyphs; if (this.invalidate) this.invalidate(); return; }
@@ -9495,7 +9524,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         };
     }
 
-    K.PartSketchConstrain = { GEOMETRIC, DIMENSIONAL, CONSTRAINT_TYPES, addConstraint, inferDimension, addDimension, dimensionTypeForPlacement, applyPlacementType, normalizeStatus, sketchStatus, dragPoint, addProjected, projectCutEdges, markStale, glyph, constraintList, deleteConstraint, drivenOnSketch, GLYPHS, COMMANDS, installPartSketchConstrain };
+    K.PartSketchConstrain = { GEOMETRIC, DIMENSIONAL, CONSTRAINT_TYPES, addConstraint, inferDimension, addDimension, dimensionTypeForPlacement, applyPlacementType, normalizeStatus, sketchStatus, sketchStatusHTML, renderSketchStatus, dragPoint, addProjected, projectCutEdges, markStale, glyph, constraintList, deleteConstraint, drivenOnSketch, GLYPHS, COMMANDS, installPartSketchConstrain };
     K.installPartSketchConstrain = installPartSketchConstrain;
     if (typeof module !== 'undefined' && module.exports) module.exports = K.PartSketchConstrain;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
