@@ -80,6 +80,24 @@ test('illegal reorder is rejected with an actionable reason',()=>{
   assert.equal(p.canMove('s1',0),null);
 });
 
+test('suppression in Browser and Timeline stays in sync through one PartDocument',()=>{
+  const app=new App();
+  const p=part();
+  app.doc={part:{},selected:()=>[]};
+  app.ensurePart=()=>p;
+  app.result={bodies:[],features:[]};
+  app.refreshTimeline();
+  const html=nodes['#timeline-items'].innerHTML;
+  assert.ok(html.includes('data-feature="hole"'));
+  p.setSuppressed('hole',true);
+  assert.equal(p.feature('hole').suppressed,true);
+  p.result={bodies:[],features:[{id:'hole',status:'skipped'}]};
+  app.refreshTimeline();
+  assert.match(nodes['#timeline-items'].innerHTML,/class="timeline-item skipped"/);
+  p.setSuppressed('hole',false);
+  assert.equal(p.feature('hole').suppressed,false);
+});
+
 const failed=results.filter(item=>item.status==='failed').length;
 require('node:fs').mkdirSync(require('node:path').join(__dirname,'results'),{recursive:true});
 require('node:fs').writeFileSync(require('node:path').join(__dirname,'results','part-rollback-ui-results.json'),JSON.stringify(

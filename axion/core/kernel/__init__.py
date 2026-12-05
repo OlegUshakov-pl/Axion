@@ -55,6 +55,8 @@ def rebuild_part(part: object, tolerance: float = 0.1) -> dict:
             "parameters": payload.get("parameters", []),
             "workFeatures": payload.get("workFeatures", []),
         }
+        if payload.get("rollbackIndex") is not None:
+            part["rollbackIndex"] = payload["rollbackIndex"]
     if not isinstance(part, Mapping):
         raise KernelError("rebuild_part() expects a part document or a part dict.")
     try:
