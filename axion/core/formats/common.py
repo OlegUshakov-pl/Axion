@@ -22,6 +22,9 @@ MANIFEST_ENTRY = "manifest.json"
 DOCUMENT_ENTRY = "document.json"
 THUMBNAIL_ENTRY = "thumbnail.png"
 MAX_FILE_BYTES = 64 * 1024 * 1024
+MAX_UNCOMPRESSED_BYTES = 64 * 1024 * 1024
+MAX_ZIP_ENTRIES = 32
+MAX_THUMBNAIL_BYTES = 8 * 1024 * 1024
 
 TYPE_TO_EXTENSION = {
     "part": ".axprt",
@@ -130,12 +133,20 @@ def save(document: Document, path: str | Path) -> Path:
     return output
 
 
+def _reject_constant(value: str):
+    raise ValueError(f"Non-finite JSON constant {value!r} is not allowed.")
+
+
 def _read_json(archive: zipfile.ZipFile, entry: str) -> object:
     try:
-        return json.loads(archive.read(entry).decode("utf-8"))
+        with archive.open(entry) as stream:
+            raw = stream.read(MAX_UNCOMPRESSED_BYTES + 1)
+        if len(raw) > MAX_UNCOMPRESSED_BYTES:
+            raise FormatError(f"{entry} exceeds the uncompressed size limit.")
+        return json.loads(raw.decode("utf-8"), parse_constant=_reject_constant)
     except KeyError as error:
         raise FormatError(f"Missing {entry} in Axion document.") from error
-    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as error:
         raise FormatError(f"Invalid JSON in {entry}: {error}") from error
 
 
@@ -162,6 +173,15 @@ def load(path: str | Path) -> Document:
 
     try:
         with zipfile.ZipFile(source) as archive:
+            entries = archive.infolist()
+            if len(entries) > MAX_ZIP_ENTRIES:
+                raise FormatError(f"Axion document contains too many entries (limit {MAX_ZIP_ENTRIES}).")
+            total = sum(max(0, entry.file_size) for entry in entries)
+            if total > MAX_UNCOMPRESSED_BYTES:
+                raise FormatError("Axion document exceeds the uncompressed size limit.")
+            for entry in entries:
+                if entry.file_size > MAX_UNCOMPRESSED_BYTES:
+                    raise FormatError(f"{entry.filename} exceeds the uncompressed size limit.")
             manifest = validate_manifest(_read_json(archive, MANIFEST_ENTRY))
             payload = _read_json(archive, DOCUMENT_ENTRY)
             if not isinstance(payload, Mapping):
@@ -169,11 +189,17 @@ def load(path: str | Path) -> Document:
             _check_match(manifest, payload)
             document = _document_class(manifest["type"]).from_dict(payload, manifest)
             if THUMBNAIL_ENTRY in archive.namelist():
-                document.thumbnail = archive.read(THUMBNAIL_ENTRY)
+                with archive.open(THUMBNAIL_ENTRY) as stream:
+                    thumbnail = stream.read(MAX_THUMBNAIL_BYTES + 1)
+                if len(thumbnail) > MAX_THUMBNAIL_BYTES:
+                    raise FormatError("Thumbnail exceeds the size limit.")
+                document.thumbnail = thumbnail
             document.validate()
             return document
     except zipfile.BadZipFile as error:
         raise FormatError("The file is not a valid Axion ZIP document.") from error
+    except UnicodeDecodeError as error:
+        raise FormatError("Axion document contains invalid UTF-8 text.") from error
 
 
 def save_part(document: Document, path: str | Path) -> Path:

@@ -32,7 +32,10 @@ def _read_source(source: object) -> dict:
     if isinstance(source, Mapping):
         return deepcopy(dict(source))
     if isinstance(source, (bytes, bytearray)):
-        text = bytes(source).decode("utf-8")
+        try:
+            text = bytes(source).decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise FormatError("Legacy project contains invalid UTF-8 text.") from error
     elif isinstance(source, (str, os.PathLike)):
         path = Path(source).expanduser()
         try:
@@ -42,7 +45,10 @@ def _read_source(source: object) -> dict:
         if is_file:
             if path.stat().st_size > MAX_FILE_BYTES:
                 raise FormatError("Legacy project exceeds the 64 MiB size limit.")
-            text = path.read_text(encoding="utf-8")
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError as error:
+                raise FormatError("Legacy project contains invalid UTF-8 text.") from error
         elif isinstance(source, str) and source.lstrip().startswith("{"):
             text = source
         else:
@@ -51,6 +57,8 @@ def _read_source(source: object) -> dict:
         raise FormatError("migrate_kcad() expects a path, JSON text, bytes or a dict.")
     try:
         data = json.loads(text)
+    except UnicodeDecodeError as error:
+        raise FormatError("Legacy project contains invalid UTF-8 text.") from error
     except json.JSONDecodeError as error:
         raise FormatError(f"Invalid legacy project JSON: {error}") from error
     if not isinstance(data, dict):
