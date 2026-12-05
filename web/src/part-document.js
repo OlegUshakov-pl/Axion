@@ -152,6 +152,12 @@ class PartDocument{
   }
   setSuppressed(id,value){return this.update(id,{suppressed:!!value});}
   setRollback(index){if(index!==null&&(!Number.isInteger(index)||index<0||index>this.features.length))throw Error('Invalid rollbackIndex.');this.rollbackIndex=index;return this;}
+  parametersView(){
+    const model=new Set();
+    for(const sketch of this.sketches)for(const dim of sketch.dimensions||[])
+      if(dim&&dim.driving!==false&&typeof dim.name==='string'&&dim.name)model.add(dim.name);
+    return this.parameters.map(row=>({...row,kind:model.has(row.name)?'model':'user'}));
+  }
   setParameter(name,expression){
     if(!/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(name))throw Error('Invalid parameter name.');
     const row=this.parameters.find(item=>item.name===name);
@@ -159,6 +165,50 @@ class PartDocument{
     else this.parameters.push({name,expression});
     if(this.parameters.length>MAX_PARAMETERS)throw Error('Parameter limit is 128.');
     this.scope();
+    this.markParameterDependents(name);
+    return this;
+  }
+  editParameter(name,expression,unit='',comment=''){
+    const old=this.parameters.map(row=>({...row}));
+    const index=old.findIndex(row=>row.name===name);
+    if(index<0)old.push({name,expression,unit,comment});
+    else {old[index].expression=expression;if(unit)old[index].unit=unit;if(comment)old[index].comment=comment;}
+    K.Expressions.parameters(old);
+    if(old.length>MAX_PARAMETERS)throw Error('Parameter limit is 128.');
+    this.parameters=old;
+    this.markParameterDependents(name);
+    return this;
+  }
+  renameParameter(from,to){
+    if(!/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(to))throw Error('Invalid parameter name.');
+    const old=this.parameters.map(row=>({...row}));
+    if(!old.some(row=>row.name===from))throw Error('Unknown parameter: '+from);
+    if(from!==to&&old.some(row=>row.name===to))throw Error('Duplicate parameter name: '+to);
+    const pattern=new RegExp('(?<![A-Za-z0-9_])'+from+'(?![A-Za-z0-9_])','g');
+    const walk=value=>{
+      if(typeof value==='string')return value.replace(pattern,to);
+      if(Array.isArray(value))return value.map(walk);
+      if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,walk(v)]));
+      return value;
+    };
+    const next=old.map(row=>({...row,name:row.name===from?to:row.name,expression:walk(row.expression)}));
+    K.Expressions.parameters(next);
+    this.parameters=next;
+    this.features=this.features.map(walk);
+    this.sketches=this.sketches.map(walk);
+    this.markParameterDependents(to);
+    return this;
+  }
+  removeParameter(name){
+    const next=this.parameters.filter(row=>row.name!==name).map(row=>({...row}));
+    K.Expressions.parameters(next);
+    this.parameters=next;
+    this.markParameterDependents(name);
+    return this;
+  }
+  markParameterDependents(name){
+    for(const sketch of this.sketches)if(JSON.stringify(sketch).includes(name))sketch.status='needs_rebuild';
+    for(const feature of this.features)if(JSON.stringify(feature).includes(name))feature.status='needs_rebuild';
     return this;
   }
   serialize(){return {version:1,name:this.name,partNumber:this.partNumber,material:this.material,description:this.description,bomTitle:this.bomTitle,bomLevel:this.bomLevel,parameters:clone(this.parameters),sketches:clone(this.sketches),features:clone(this.features),rollbackIndex:this.rollbackIndex,...(this.origin!=null?{origin:clone(this.origin)}:{})};}

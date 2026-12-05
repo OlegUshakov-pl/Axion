@@ -245,16 +245,38 @@
         };
         proto.partParameterDialog = function () {
             const part = this.ensurePart();
-            const rows = part.parameters.map(p => `<div class="form-field"><label>${esc(p.name)}</label><input name="${esc(p.name)}" value="${esc(p.expression)}"></div>`).join('');
-            const add = `<div class="form-grid"><div class="form-field"><label>New name</label><input name="newName"></div><div class="form-field"><label>Expression</label><input name="newExpression" value="1"></div></div>`;
-            this.dialog({ title: 'Part parameters', html: (rows || '<p>No parameters yet. Dimension a sketch to create one.</p>') + add,
-                submit: 'Apply parameters', onSubmit: async form => {
+            const rows = part.parametersView();
+            const values = part.scope();
+            const body = rows.length ? `<table class="report-table"><thead><tr><th>Name</th><th>Value</th><th>Expression</th><th>Unit</th><th>Comment</th><th>Rename</th><th>Delete</th></tr></thead><tbody>${rows.map((row, index) => `<tr>
+                <td>${esc(row.name)}${row.kind === 'model' ? '<small> model · dN</small>' : ''}</td>
+                <td>${esc(values[row.name] == null ? '-' : Number(values[row.name]).toPrecision(8))}</td>
+                <td><input name="expression${index}" value="${esc(row.expression)}" maxlength="512" aria-label="Expression for ${esc(row.name)}"></td>
+                <td><input name="unit${index}" value="${esc(row.unit || '')}" maxlength="16" aria-label="Unit for ${esc(row.name)}"></td>
+                <td><input name="comment${index}" value="${esc(row.comment || '')}" maxlength="80" aria-label="Comment for ${esc(row.name)}"></td>
+                <td><input name="rename${index}" placeholder="${esc(row.name)}" maxlength="48" aria-label="Rename ${esc(row.name)}"></td>
+                <td><input type="checkbox" name="delete${index}" aria-label="Delete ${esc(row.name)}"></td></tr>`).join('')}</tbody></table>` : '<p>No parameters yet. Dimension a sketch or add one below.</p>';
+            const add = `<div class="form-grid"><div class="form-field"><label>New name</label><input name="newName" maxlength="48"></div><div class="form-field"><label>Expression</label><input name="newExpression" value="1" maxlength="512"></div><div class="form-field"><label>Unit</label><input name="newUnit" maxlength="16"></div><div class="form-field"><label>Comment</label><input name="newComment" maxlength="80"></div></div>`;
+            this.dialog({ title: 'Part parameters', wide: true, html: body + add,
+                submit: 'Apply and rebuild', onSubmit: async form => {
                     this.partSnapshot();
-                    const { newName, newExpression, ...values } = form;
-                    for (const [name, expression] of Object.entries(values)) part.setParameter(name, expression);
-                    const name = String(newName || '').trim();
-                    if (name) part.setParameter(name, newExpression === undefined || newExpression === '' ? '1' : String(newExpression).trim());
-                    await this.partRebuild(false, part);
+                    try {
+                        rows.forEach((row, index) => {
+                            if (form['delete' + index]) { part.removeParameter(row.name); return; }
+                            const rename = String(form['rename' + index] || '').trim();
+                            if (rename && rename !== row.name) part.renameParameter(row.name, rename);
+                            part.editParameter(rename && rename !== row.name ? rename : row.name,
+                                form['expression' + index], form['unit' + index] || '', form['comment' + index] || '');
+                        });
+                        const name = String(form.newName || '').trim();
+                        if (name) part.editParameter(name,
+                            form.newExpression === undefined || form.newExpression === '' ? '1' : String(form.newExpression).trim(),
+                            form.newUnit || '', form.newComment || '');
+                        this.doc.part = part.serialize();
+                        await this.partRebuild(false, part);
+                    } catch (error) {
+                        this.toast('Parameters not applied: ' + error.message + ' No changes were kept.');
+                        throw error;
+                    }
                 }});
         };
         const FEATURE_KIND = { extrude: 'part-extrude', revolve: 'part-revolve', hole: 'part-hole',

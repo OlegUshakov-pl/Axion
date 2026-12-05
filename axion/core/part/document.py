@@ -108,6 +108,101 @@ class PartDocument(Document):
         self.rollback_index = limit
         return self
 
+    # -- Parameters table (section 4.4) ---------------------------------
+    def parameters_view(self) -> list:
+        """User + model parameter rows classified for the Parameters panel.
+
+        Model rows come from driving sketch dimensions (``dN``); they are
+        stored in the document's parameter table and are read-only by name.
+        """
+        model_names = set()
+        for sketch in self.sketches:
+            if not isinstance(sketch, Mapping):
+                continue
+            for dimension in sketch.get("dimensions", []):
+                if isinstance(dimension, Mapping) and dimension.get("driving") is not False:
+                    name = dimension.get("name")
+                    if isinstance(name, str) and name:
+                        model_names.add(name)
+        view = []
+        for row in self.parameters:
+            if not isinstance(row, Mapping):
+                continue
+            item = dict(row)
+            item["kind"] = "model" if item.get("name") in model_names else "user"
+            view.append(item)
+        for name in sorted(model_names):
+            if not any(row.get("name") == name for row in view):
+                view.append({"name": name, "expression": 0, "unit": "",
+                             "comment": "Driving sketch dimension", "kind": "model"})
+        return view
+
+    def edit_parameter(self, name: str, expression, unit: str = "", comment: str = ""):
+        """Set one parameter (created if absent) and invalidate dependents.
+
+        Raises :class:`ValidationError` on a circular reference or bad formula;
+        the document is unchanged on failure (section 4.4).
+        """
+        from axion.core.part.part_parameters import add_parameter, set_parameter
+        rows = [dict(row) for row in self.parameters if isinstance(row, Mapping)]
+        exists = any(row.get("name") == name for row in rows)
+        if exists:
+            rows = set_parameter(rows, name, expression)
+            for row in rows:
+                if row.get("name") == name:
+                    if unit:
+                        row["unit"] = unit
+                    if comment:
+                        row["comment"] = comment
+        else:
+            rows = add_parameter(rows, name, expression, unit, comment)
+        self.parameters = rows
+        self._mark_dependents(name)
+        return self
+
+    def rename_parameter(self, old: str, new: str):
+        """Rename a parameter everywhere in the document (section 2.6)."""
+        from axion.core.part.part_parameters import rename_parameter
+        self.parameters = rename_parameter(self.parameters, old, new)
+        self._replace_parameter_refs(old, new)
+        self._mark_dependents(new)
+        return self
+
+    def remove_parameter(self, name: str):
+        rows = [dict(row) for row in self.parameters
+                if isinstance(row, Mapping) and row.get("name") != name]
+        from axion.core.part.part_parameters import resolve_part_parameters
+        resolve_part_parameters(rows)
+        self.parameters = rows
+        self._mark_dependents(name)
+        return self
+
+    def _replace_parameter_refs(self, old: str, new: str) -> None:
+        import re
+        pattern = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])")
+
+        def replace(value):
+            if isinstance(value, str):
+                return pattern.sub(new, value)
+            if isinstance(value, list):
+                return [replace(item) for item in value]
+            if isinstance(value, Mapping):
+                return {key: replace(item) for key, item in value.items()}
+            return value
+
+        self.features = [replace(feature) for feature in self.features]
+        self.sketches = [replace(sketch) for sketch in self.sketches]
+
+    def _mark_dependents(self, name: str) -> None:
+        """Flag sketches/features that reference a changed parameter."""
+        needle = name
+        for sketch in self.sketches:
+            if isinstance(sketch, Mapping) and needle in str(sketch):
+                sketch["status"] = "needs_rebuild"
+        for feature in self.features:
+            if isinstance(feature, Mapping) and needle in str(feature):
+                feature["status"] = "needs_rebuild"
+
     def set_rollback(self, index: int | None):
         """Set End-of-Part rollback; model shows state up to that feature.
 

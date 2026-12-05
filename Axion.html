@@ -4002,6 +4002,12 @@ class PartDocument{
   }
   setSuppressed(id,value){return this.update(id,{suppressed:!!value});}
   setRollback(index){if(index!==null&&(!Number.isInteger(index)||index<0||index>this.features.length))throw Error('Invalid rollbackIndex.');this.rollbackIndex=index;return this;}
+  parametersView(){
+    const model=new Set();
+    for(const sketch of this.sketches)for(const dim of sketch.dimensions||[])
+      if(dim&&dim.driving!==false&&typeof dim.name==='string'&&dim.name)model.add(dim.name);
+    return this.parameters.map(row=>({...row,kind:model.has(row.name)?'model':'user'}));
+  }
   setParameter(name,expression){
     if(!/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(name))throw Error('Invalid parameter name.');
     const row=this.parameters.find(item=>item.name===name);
@@ -4009,6 +4015,50 @@ class PartDocument{
     else this.parameters.push({name,expression});
     if(this.parameters.length>MAX_PARAMETERS)throw Error('Parameter limit is 128.');
     this.scope();
+    this.markParameterDependents(name);
+    return this;
+  }
+  editParameter(name,expression,unit='',comment=''){
+    const old=this.parameters.map(row=>({...row}));
+    const index=old.findIndex(row=>row.name===name);
+    if(index<0)old.push({name,expression,unit,comment});
+    else {old[index].expression=expression;if(unit)old[index].unit=unit;if(comment)old[index].comment=comment;}
+    K.Expressions.parameters(old);
+    if(old.length>MAX_PARAMETERS)throw Error('Parameter limit is 128.');
+    this.parameters=old;
+    this.markParameterDependents(name);
+    return this;
+  }
+  renameParameter(from,to){
+    if(!/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(to))throw Error('Invalid parameter name.');
+    const old=this.parameters.map(row=>({...row}));
+    if(!old.some(row=>row.name===from))throw Error('Unknown parameter: '+from);
+    if(from!==to&&old.some(row=>row.name===to))throw Error('Duplicate parameter name: '+to);
+    const pattern=new RegExp('(?<![A-Za-z0-9_])'+from+'(?![A-Za-z0-9_])','g');
+    const walk=value=>{
+      if(typeof value==='string')return value.replace(pattern,to);
+      if(Array.isArray(value))return value.map(walk);
+      if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,walk(v)]));
+      return value;
+    };
+    const next=old.map(row=>({...row,name:row.name===from?to:row.name,expression:walk(row.expression)}));
+    K.Expressions.parameters(next);
+    this.parameters=next;
+    this.features=this.features.map(walk);
+    this.sketches=this.sketches.map(walk);
+    this.markParameterDependents(to);
+    return this;
+  }
+  removeParameter(name){
+    const next=this.parameters.filter(row=>row.name!==name).map(row=>({...row}));
+    K.Expressions.parameters(next);
+    this.parameters=next;
+    this.markParameterDependents(name);
+    return this;
+  }
+  markParameterDependents(name){
+    for(const sketch of this.sketches)if(JSON.stringify(sketch).includes(name))sketch.status='needs_rebuild';
+    for(const feature of this.features)if(JSON.stringify(feature).includes(name))feature.status='needs_rebuild';
     return this;
   }
   serialize(){return {version:1,name:this.name,partNumber:this.partNumber,material:this.material,description:this.description,bomTitle:this.bomTitle,bomLevel:this.bomLevel,parameters:clone(this.parameters),sketches:clone(this.sketches),features:clone(this.features),rollbackIndex:this.rollbackIndex,...(this.origin!=null?{origin:clone(this.origin)}:{})};}
@@ -11038,16 +11088,38 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         };
         proto.partParameterDialog = function () {
             const part = this.ensurePart();
-            const rows = part.parameters.map(p => `<div class="form-field"><label>${esc(p.name)}</label><input name="${esc(p.name)}" value="${esc(p.expression)}"></div>`).join('');
-            const add = `<div class="form-grid"><div class="form-field"><label>New name</label><input name="newName"></div><div class="form-field"><label>Expression</label><input name="newExpression" value="1"></div></div>`;
-            this.dialog({ title: 'Part parameters', html: (rows || '<p>No parameters yet. Dimension a sketch to create one.</p>') + add,
-                submit: 'Apply parameters', onSubmit: async form => {
+            const rows = part.parametersView();
+            const values = part.scope();
+            const body = rows.length ? `<table class="report-table"><thead><tr><th>Name</th><th>Value</th><th>Expression</th><th>Unit</th><th>Comment</th><th>Rename</th><th>Delete</th></tr></thead><tbody>${rows.map((row, index) => `<tr>
+                <td>${esc(row.name)}${row.kind === 'model' ? '<small> model · dN</small>' : ''}</td>
+                <td>${esc(values[row.name] == null ? '-' : Number(values[row.name]).toPrecision(8))}</td>
+                <td><input name="expression${index}" value="${esc(row.expression)}" maxlength="512" aria-label="Expression for ${esc(row.name)}"></td>
+                <td><input name="unit${index}" value="${esc(row.unit || '')}" maxlength="16" aria-label="Unit for ${esc(row.name)}"></td>
+                <td><input name="comment${index}" value="${esc(row.comment || '')}" maxlength="80" aria-label="Comment for ${esc(row.name)}"></td>
+                <td><input name="rename${index}" placeholder="${esc(row.name)}" maxlength="48" aria-label="Rename ${esc(row.name)}"></td>
+                <td><input type="checkbox" name="delete${index}" aria-label="Delete ${esc(row.name)}"></td></tr>`).join('')}</tbody></table>` : '<p>No parameters yet. Dimension a sketch or add one below.</p>';
+            const add = `<div class="form-grid"><div class="form-field"><label>New name</label><input name="newName" maxlength="48"></div><div class="form-field"><label>Expression</label><input name="newExpression" value="1" maxlength="512"></div><div class="form-field"><label>Unit</label><input name="newUnit" maxlength="16"></div><div class="form-field"><label>Comment</label><input name="newComment" maxlength="80"></div></div>`;
+            this.dialog({ title: 'Part parameters', wide: true, html: body + add,
+                submit: 'Apply and rebuild', onSubmit: async form => {
                     this.partSnapshot();
-                    const { newName, newExpression, ...values } = form;
-                    for (const [name, expression] of Object.entries(values)) part.setParameter(name, expression);
-                    const name = String(newName || '').trim();
-                    if (name) part.setParameter(name, newExpression === undefined || newExpression === '' ? '1' : String(newExpression).trim());
-                    await this.partRebuild(false, part);
+                    try {
+                        rows.forEach((row, index) => {
+                            if (form['delete' + index]) { part.removeParameter(row.name); return; }
+                            const rename = String(form['rename' + index] || '').trim();
+                            if (rename && rename !== row.name) part.renameParameter(row.name, rename);
+                            part.editParameter(rename && rename !== row.name ? rename : row.name,
+                                form['expression' + index], form['unit' + index] || '', form['comment' + index] || '');
+                        });
+                        const name = String(form.newName || '').trim();
+                        if (name) part.editParameter(name,
+                            form.newExpression === undefined || form.newExpression === '' ? '1' : String(form.newExpression).trim(),
+                            form.newUnit || '', form.newComment || '');
+                        this.doc.part = part.serialize();
+                        await this.partRebuild(false, part);
+                    } catch (error) {
+                        this.toast('Parameters not applied: ' + error.message + ' No changes were kept.');
+                        throw error;
+                    }
                 }});
         };
         const FEATURE_KIND = { extrude: 'part-extrude', revolve: 'part-revolve', hole: 'part-hole',
