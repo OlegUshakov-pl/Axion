@@ -18,12 +18,13 @@ test('PART EXTRUDE maps to part-extrude dialog; legacy extrude kept', () => {
     assert.ok(src.includes('PARTEXT'), 'PARTEXT legacy alias kept in part-ui');
 });
 
-test('right-click face menu: New Sketch on Face / Work Plane / Extrude / Hide / Properties', () => {
+test('right-click face menu: Create Sketch disabled (next task), Extrude, Hide/Show', () => {
     const fs = require('node:fs'), path = require('node:path');
-    /* BUG-5a — the single context-menu builder lives in part-picking.js. */
+    /* BUG-5a — the single context-menu builder lives in part-picking.js.
+       Step 1 (R6) keeps face sketching visible but disabled for this task. */
     const src = ['app.js', 'part-picking.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'web', 'src', f), 'utf8')).join('\n');
-    for (const s of ['New Sketch on this Face', 'Work Plane from this Face', 'Extrude from this Face']) assert.ok(src.includes(s), s);
-    assert.ok(src.includes('part-create-sketch') && src.includes('part-workplane') && src.includes('part-extrude'));
+    for (const s of ['Create Sketch', 'Face sketch — next task', 'Extrude', 'Hide']) assert.ok(src.includes(s), s);
+    assert.ok(src.includes('part-create-sketch') && src.includes('part-extrude') && src.includes('part-toggle-body'));
 });
 
 test('extrude part feature keeps params; nothing removed', () => {

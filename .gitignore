@@ -9,3 +9,10 @@ tests/results/failure-*.png
 
 _site/
 .import/
+
+# Local reference only, never commit GPL code into MIT repo
+/FreeShape-reference/
+../FreeShape-reference/
+/FreeShape-master/
+../FreeShape-master/
+

@@ -123,6 +123,47 @@
         return hit;
     }
 
+    /* Selected face outline. Hover uses the renderer's yellow pre-highlight;
+       a committed face selection gets its own overlay so it stays visible on
+       both the WebGPU backend and the Canvas fallback. */
+    function drawSelectedFace(app, ctx) {
+        const ref = app.partSelectedRef;
+        if (!ctx || !ref || ref.kind !== FACE || !app.doc || !app.doc.byId) return;
+        if (app.sketchMode && app.sketchMode().active) return;
+        const body = app.doc.byId.get(ref.entity);
+        const map = body && body.solid && body.solid.triangleFaces;
+        if (!Array.isArray(map) || !body) return;
+        let triangles;
+        try { triangles = app.doc.geometry(body).triangles; } catch { return; }
+        if (!transformsToScreen(app)) return;
+        const project = point => app.camera.project(point);
+        ctx.save();
+        ctx.beginPath();
+        let drawn = false;
+        for (let index = 0; index < triangles.length && index < map.length; index++) {
+            if (map[index] !== ref.index) continue;
+            const points = triangles[index].points.map(project);
+            if (points.some(point => point[2] < 0 || point[2] > 1)) continue;
+            ctx.moveTo(points[0][0], points[0][1]);
+            ctx.lineTo(points[1][0], points[1][1]);
+            ctx.lineTo(points[2][0], points[2][1]);
+            ctx.closePath();
+            drawn = true;
+        }
+        if (drawn) {
+            ctx.fillStyle = 'rgba(99,215,235,0.14)';
+            ctx.fill();
+            ctx.strokeStyle = '#63d7eb';
+            ctx.lineWidth = 2.4;
+            ctx.setLineDash([]);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+    function transformsToScreen(app) {
+        return !!(app.camera && typeof app.camera.project === 'function');
+    }
+
     /* Status text for the current face/edge selection (Browser + status bar). */
     function selectedFaceLabel(app) {
         const ref = app.partSelectedRef;
@@ -143,49 +184,68 @@
 
     /* Build the item list for the current state. `state` is derived from the
        app, so the viewport, Browser and Timeline always share one menu. */
+    /* Resolve the part sketch a menu target refers to. Timeline/browser
+       feature rows carry a feature id; the sketch itself lives in
+       feature.params.sketch (or sketchId on older files). */
+    function sketchIdFromFeature(feature) {
+        if (!feature || feature.type !== 'sketch') return null;
+        return (feature.params && (feature.params.sketch || feature.params.sketchId)) || null;
+    }
+
     function contextMenuItems(app, state = {}) {
         const doc = app.doc;
         const part = state.part ?? !!(doc && doc.part);
         const sketch = state.sketchMode ?? !!(app.sketchMode && app.sketchMode().active);
         const feature = state.feature ?? null;
+        const sketchId = state.sketchId ?? null;
         const face = state.face ?? app.partSelectedRef ?? null;
         const idle = state.idle ?? !app.tool;
         const items = [];
         const add = (id, label, icon, enabled = true, reason = '') => items.push({ id, label, icon, enabled, reason });
-        /* Menu entries the Part modules register at load time. */
-        const known = new Set(['part-create-sketch', 'part-edit-sketch', 'part-finish-sketch', 'part-look-at',
-            'sketch.start', 'sketch.finish', 'sketch.edit', 'part-feature-edit', 'part-feature-suppress',
-            'part-feature-rollback', 'part-feature-delete']);
 
+        /* A sketch row in the Browser/Timeline has its own menu, independent
+           of the feature menu, so Rename/Delete act on the sketch. */
+        if (sketchId) {
+            add('sketch.edit', 'Edit Sketch', 'sketch', !!sketchId);
+            add('part-sketch-show', 'Show/Hide Sketch', 'eye', !!sketchId);
+            add('part-sketch-rename', 'Rename', 'text', !!sketchId);
+            add('part-sketch-delete', 'Delete', 'erase', !!sketchId);
+            return items;
+        }
         if (feature) {
-            add('part-feature-edit', 'Edit feature', 'history');
-            add('part-feature-suppress', feature.suppressed ? 'Unsuppress feature' : 'Suppress feature', 'eye');
-            add('part-feature-rollback', 'End of part here', 'finish');
-            add('part-feature-delete', 'Delete feature', 'erase');
+            add('part-feature-edit', 'Edit Feature', 'history');
+            add('part-feature-suppress', 'Suppress/Unsuppress', 'eye');
+            add('part-feature-rollback', 'Move/Rollback here', 'finish');
+            add('part-feature-delete', 'Delete', 'erase');
             return items;
         }
         if (sketch) {
             add('sketch.finish', 'Finish Sketch', 'check');
+            /* sketch tools */
+            add('part-sketch-line', 'Line', 'line');
+            add('part-sketch-rectangle', 'Rectangle', 'rectangle');
+            add('part-sketch-circle', 'Circle', 'circle');
+            add('arc', 'Arc', 'arc', false, 'Arc tool is not available in this step.');
+            /* dimension + constraints */
+            add('part-dimension', 'Dimension', 'dimension');
+            const has = id => !!(K.UI && Array.isArray(K.UI.commands) && K.UI.commands.some(c => c.id === id));
+            for (const [id, label] of [['gc-horizontal', 'Horizontal'], ['gc-vertical', 'Vertical'], ['gc-coincident', 'Coincident']])
+                add(id, label, 'ortho', has(id), 'Constraint command is not available.');
             add('part-look-at', 'Look At', 'lookat');
-            add('sketch.edit', 'Edit Sketch', 'sketch', !!(app.sketchMode && app.sketchMode().sketchId), 'No sketch is being edited.');
             return items;
         }
         if (face && face.kind === FACE) {
-            add('part-create-sketch', 'New Sketch on this Face', 'sketch');
-            add('part-workplane', 'Work Plane from this Face', 'surface');
-            add('part-extrude', 'Extrude from this Face', 'extrude');
-            add('part-revolve', 'Revolve from this Face', 'revolve', false, 'Pick an axis for the revolve first.');
-            add('part-fillet', 'Fillet', 'fillet', false, 'Select the edges to fillet.');
-            add('part-chamfer', 'Chamfer', 'chamfer', false, 'Select the edges to chamfer.');
-            add('part-hole', 'Hole', 'position', false, 'Pick hole centres on a face first.');
-            add('hide', 'Hide', 'eyeoff');
-            add('properties', 'Properties', 'properties');
+            /* Face sketching belongs to the next task. It is disabled with a
+               reason, never hidden, so the workflow is discoverable. */
+            add('part-create-sketch', 'Create Sketch', 'sketch', false, 'Face sketch — next task');
+            add('part-extrude', 'Extrude', 'extrude');
+            add('part-toggle-body', 'Hide/Show', 'eye');
             return items;
         }
         if (idle) {
             add('repeat-last', 'Repeat: ' + (app.lastCommand ? app.lastCommand.label : 'last command'), 'copy', !!app.lastCommand, 'No command to repeat yet.');
             if (part) {
-                if (known.has('part-create-sketch')) add('part-create-sketch', 'Create Sketch', 'sketch');
+                add('part-create-sketch', 'Create Sketch', 'sketch');
                 add('new-part', 'New Part', 'solid');
                 add('new-assembly', 'New Assembly', 'assembly');
                 add('new-drawing', 'New Drawing', 'drawing');
@@ -194,7 +254,8 @@
             add('paste', 'Paste objects', 'insert', !!(app.clipboard && app.clipboard.length), 'The internal clipboard is empty.');
             add('move', 'Move', 'move');
             add('erase', 'Erase', 'erase');
-            add('fit', 'Zoom extents', 'fit');
+            add('fit', 'Zoom Extents', 'fit');
+            add('view-home', 'Home View', 'home');
             add('palette', 'Command palette', 'search');
             return items;
         }
@@ -211,9 +272,10 @@
     const VENDORED = new Set(['hide']);
 
     function menuButton(item) {
-        const tip = item.enabled ? '' : ` data-menu-disabled="1" title="${item.reason}" disabled`;
+        const esc = (K.UI && K.UI.escape) || (value => String(value));
+        const tip = item.enabled ? '' : ` data-menu-disabled="1" title="${esc(item.reason)}" disabled`;
         const action = VENDORED.has(item.id) ? item.id : (ALIASES[item.id] || item.id);
-        return `<button class="menu-item" data-action="${action}"${tip}>${K.UI.icon(item.icon)}<span>${item.label}</span></button>`;
+        return `<button class="menu-item" data-action="${action}"${tip}>${K.UI.icon(item.icon)}<span>${esc(item.label)}</span></button>`;
     }
 
     /* Single right-click entry point for the whole application. */
@@ -221,13 +283,22 @@
         const doc = root.document;
         const menu = doc.getElementById ? doc.getElementById('context-menu') : null;
         if (!menu) return;
-        const featureId = event?.target?.closest?.('[data-feature]')?.dataset?.feature || null;
+        const target = event && event.target;
+        const featureId = target?.closest?.('[data-feature]')?.dataset?.feature || null;
         const feature = featureId && app.ensurePart ? app.ensurePart().feature(featureId) : null;
-        app.contextFeature = feature ? featureId : null;
+        /* Browser sketch rows are identified by data-sketch-edit; a Timeline
+           sketch feature row is identified by its feature type. Both open the
+           same sketch menu. */
+        const rowSketch = target?.closest?.('[data-sketch-edit]')?.dataset?.sketchEdit || null;
+        const sketchId = rowSketch || sketchIdFromFeature(feature);
+        const featureForMenu = feature && feature.type !== 'sketch' ? feature : null;
+        app.contextSketch = sketchId || null;
+        app.contextFeature = featureForMenu ? featureId : null;
         const state = { part: !!(app.doc && app.doc.part), sketchMode: !!(app.sketchMode && app.sketchMode().active),
-            feature, face: app.partSelectedRef ?? null, idle: !app.tool };
+            feature: featureForMenu, sketchId, face: app.partSelectedRef ?? null, idle: !app.tool };
         const items = contextMenuItems(app, state);
-        const title = feature ? 'FEATURE' : state.sketchMode ? 'SKETCH' : state.face?.kind === FACE ? 'FACE'
+        const title = sketchId ? 'SKETCH' : featureForMenu ? 'FEATURE'
+            : state.sketchMode ? 'SKETCH' : state.face?.kind === FACE ? 'FACE'
             : state.idle ? (state.part ? 'MODEL' : 'MODEL SPACE') : String(app.tool?.id || '').toUpperCase();
         menu.innerHTML = '<div class="popover-title">' + title + '</div>' + items.map(menuButton).join('');
         menu.hidden = false;
@@ -263,6 +334,96 @@
         doc.addEventListener('contextmenu', handler);
     }
 
+    /* ---- sketch/body commands the menu exposes ------------------------- */
+
+    const CONTEXT_COMMANDS = [
+        ['part-sketch-show', 'Show/Hide Sketch', 'SKETCHVIS', 'eye', 'Toggle sketch visibility'],
+        ['part-sketch-rename', 'Rename Sketch', 'SKETCHRENAME', 'text', 'Rename the selected sketch'],
+        ['part-sketch-delete', 'Delete Sketch', 'SKETCHDELETE', 'erase', 'Delete the selected sketch and its feature'],
+        ['part-toggle-body', 'Show/Hide Body', 'BODYVIS', 'eye', 'Toggle body visibility']
+    ];
+    let commandsInstalled = false;
+
+    function sketchIdFor(app, args) {
+        return args[0] || app.contextSketch
+            || (app.sketchMode && app.sketchMode().sketchId) || null;
+    }
+
+    function installContextCommands() {
+        if (commandsInstalled) return;
+        const U = K.UI;
+        if (U && Array.isArray(U.commands)) for (const [id, label, alias, icon, description] of CONTEXT_COMMANDS)
+            if (!U.commands.some(command => command.id === id)) U.commands.push({ id, label, alias, icon, description });
+        if (!K.Commands || typeof K.Commands.register !== 'function') return;
+        K.Commands.register(async function (id, ...args) {
+            if (id === 'part-sketch-show') {
+                const part = this.ensurePart ? this.ensurePart() : null;
+                const sketchId = sketchIdFor(this, args);
+                const sketch = part && sketchId ? part.sketch(sketchId) : null;
+                if (!sketch) { this.toast?.('Sketch not found.', true); return; }
+                this.partSnapshot?.();
+                sketch.hidden = !sketch.hidden;
+                if (this.doc) this.doc.part = part.serialize();
+                this.refresh?.(); this.invalidate?.();
+                return;
+            }
+            if (id === 'part-sketch-rename') {
+                const part = this.ensurePart ? this.ensurePart() : null;
+                const sketchId = sketchIdFor(this, args);
+                const sketch = part && sketchId ? part.sketch(sketchId) : null;
+                if (!sketch) { this.toast?.('Sketch not found.', true); return; }
+                if (typeof this.dialog !== 'function') return;
+                const esc = (U && U.escape) || (value => String(value));
+                this.dialog({ title: 'Rename sketch',
+                    html: `<div class="form-grid"><div class="form-field full"><label>Name</label><input name="name" maxlength="80" required value="${esc(sketch.name || sketch.id)}"></div></div>`,
+                    submit: 'Rename',
+                    onSubmit: form => {
+                        const name = String(form.name || '').trim();
+                        if (!name) throw Error('A name is required.');
+                        this.partSnapshot?.();
+                        sketch.name = name;
+                        const feature = part.features.find(item => item.type === 'sketch'
+                            && (item.params?.sketch === sketchId || item.params?.sketchId === sketchId));
+                        if (feature) feature.name = name;
+                        if (this.doc) this.doc.part = part.serialize();
+                        this.refresh?.(); this.invalidate?.();
+                    } });
+                return;
+            }
+            if (id === 'part-sketch-delete') {
+                const part = this.ensurePart ? this.ensurePart() : null;
+                const sketchId = sketchIdFor(this, args);
+                const sketch = part && sketchId ? part.sketch(sketchId) : null;
+                if (!sketch) { this.toast?.('Sketch not found.', true); return; }
+                this.partSnapshot?.();
+                const apply = () => {
+                    part.sketches = part.sketches.filter(item => item.id !== sketchId);
+                    for (const feature of part.features.filter(item => item.type === 'sketch'
+                        && (item.params?.sketch === sketchId || item.params?.sketchId === sketchId)))
+                        try { part.remove(feature.id); } catch { /* already gone */ }
+                    if (this.doc) this.doc.part = part.serialize();
+                };
+                if (this.doc && typeof this.doc.transaction === 'function') this.doc.transaction('Delete sketch', apply);
+                else apply();
+                if (typeof this.partRebuild === 'function') await this.partRebuild().then(() => this.refresh?.());
+                else this.refresh?.();
+                return;
+            }
+            if (id === 'part-toggle-body') {
+                const bodyId = args[0] || this.partSelectedRef?.entity;
+                const body = bodyId && this.doc?.byId ? this.doc.byId.get(bodyId) : null;
+                if (!body) { this.toast?.('Select a body first.', true); return; }
+                const apply = () => this.doc.replace(bodyId, { ...body, hidden: !body.hidden });
+                if (typeof this.doc.transaction === 'function') this.doc.transaction('Show/hide body', apply);
+                else apply();
+                this.selectionChanged?.(); this.invalidate?.();
+                return;
+            }
+            return K.Commands.next(this, id, ...args);
+        });
+        commandsInstalled = true;
+    }
+
     /* ---- installation -------------------------------------------------- */
 
     function install(App) {
@@ -276,10 +437,23 @@
         proto.showContextMenu = function (x, y, event) { return showContextMenu(this, x, y, event); };
         proto.installContextMenu = function () { return installMenuDispatcher(this); };
 
+        installContextCommands();
+
+        /* Selected face gets its own overlay on both renderer backends. */
+        const baseOverlay = proto.drawOverlay;
+        if (typeof baseOverlay === 'function') proto.drawOverlay = function (ctx) {
+            const result = baseOverlay.call(this, ctx);
+            try { drawSelectedFace(this, ctx); } catch { /* overlay best-effort */ }
+            return result;
+        };
+        else proto.drawOverlay = function (ctx) { drawSelectedFace(this, ctx); };
+
         /* The document selection is the single source of truth: Browser and
            Timeline selections drop a stale sub-entity reference. */
         const baseChanged = proto.selectionChanged;
         proto.selectionChanged = function () {
+            if (this.doc && this.partSelectedRef && !this.doc.selection.has(this.partSelectedRef.entity))
+                this.partSelectedRef = null;
             if (this.doc && !this.doc.selection.size) this.partSelectedRef = null;
             return baseChanged.call(this);
         };

@@ -80,10 +80,14 @@ require('../web/src/commands-base.js');
 require('../web/src/part-ui.js');
 require('../web/src/part-sketch-ui.js');
 require('../web/src/part-sketch-mode.js');
+require('../web/src/part-sketch-draw.js');
+require('../web/src/part-sketch-constrain.js');
 require('../web/src/part-picking.js');
 K.installPartUI(App);
 K.installPartSketchUI(App);
 K.installPartSketchMode(App);
+K.installPartSketchDraw(App);
+K.installPartSketchConstrain(App);
 K.installPartPicking(App);
 
 test('the app root suppresses the native browser menu everywhere', () => {
@@ -140,16 +144,69 @@ test('every menu command id resolves to a registered command', () => {
     const app = new K.App();
     app.doc = new K.Drawing('Menu test');
     const items = app.contextMenuItems({ part: true, sketchMode: true, feature: { id: 'f1', type: 'extrude' }, face: { kind: 'face', index: 0 }, idle: false })
+        .concat(app.contextMenuItems({ part: true, sketchMode: true, feature: null, face: null, idle: false }))
         .concat(app.contextMenuItems({ part: true, sketchMode: false, feature: null, face: { kind: 'face', index: 0 }, idle: true }))
+        .concat(app.contextMenuItems({ part: true, sketchMode: false, feature: null, sketchId: 's1', face: null, idle: true }))
         .concat(app.contextMenuItems({ part: false, sketchMode: false, feature: null, face: null, idle: true }));
     console.log('ITEMS', items.map(i=>i.id).join(','));
     for (const item of items) {
         /* part-feature-* are dispatched by the Part command handler, which is
            registered with K.Commands rather than the ribbon registry. */
         const known = U.commands.some(c => c.id === item.id) || item.id.startsWith('part-feature-')
+            || item.id.startsWith('gc-') /* constraints-ui registers these in the full app */
             || ['repeat-last', 'copy-clipboard', 'paste'].includes(item.id);
         assert.equal(known, true, 'unknown menu command: ' + item.id);
     }
+});
+
+test('face menu disables face sketch with the next-task reason', () => {
+    const app = new K.App();
+    app.doc = new K.Drawing('Menu test');
+    app.doc.part = new K.PartDocument({ name: 'Part' }).serialize();
+    const face = app.contextMenuItems({ part: true, sketchMode: false, feature: null, face: { kind: 'face', index: 0, entity: 'b1' }, idle: true });
+    const sketch = face.find(item => item.id === 'part-create-sketch');
+    assert.ok(sketch, 'face sketching must stay discoverable, not hidden');
+    assert.equal(sketch.enabled, false);
+    assert.equal(sketch.reason, 'Face sketch — next task');
+    assert.equal(face.some(item => item.id === 'part-extrude'), true);
+    assert.equal(face.some(item => item.id === 'part-toggle-body'), true);
+});
+
+test('a Browser/Timeline sketch target opens the sketch menu', () => {
+    const app = new K.App();
+    app.doc = new K.Drawing('Menu test');
+    app.doc.part = new K.PartDocument({ name: 'Part' }).serialize();
+    const ids = app.contextMenuItems({ part: true, sketchMode: false, feature: null, sketchId: 's1', face: null, idle: true })
+        .map(item => item.id);
+    for (const id of ['sketch.edit', 'part-sketch-show', 'part-sketch-rename', 'part-sketch-delete'])
+        assert.equal(ids.includes(id), true, 'missing sketch menu item ' + id);
+    assert.equal(ids.includes('part-feature-delete'), false, 'a sketch must not show the generic feature menu');
+});
+
+test('Sketch Mode offers Finish, sketch tools, dimension and constraints', () => {
+    const app = new K.App();
+    app.doc = new K.Drawing('Menu test');
+    const ids = app.contextMenuItems({ part: true, sketchMode: true, feature: null, face: null, idle: false })
+        .map(item => item.id);
+    for (const id of ['sketch.finish', 'part-sketch-line', 'part-sketch-rectangle', 'part-sketch-circle', 'part-dimension', 'gc-horizontal', 'gc-vertical', 'gc-coincident'])
+        assert.equal(ids.includes(id), true, 'missing sketch-mode menu item ' + id);
+});
+
+test('Browser and Timeline right-click use the same single dispatcher', () => {
+    const app = new K.App();
+    app.doc = new K.Drawing('Menu test');
+    app.doc.part = new K.PartDocument({ name: 'Part' }).serialize();
+    globalThis.axion = app;
+    app.installContextMenu();
+    for (const host of ['#timeline-items', '#explorer-list', '#viewport']) {
+        get('context-menu').hidden = true;
+        let prevented = 0;
+        const target = { closest: selector => (selector === host || selector.includes('#shell')) ? {} : null };
+        fire('contextmenu', { target, clientX: 20, clientY: 30, preventDefault() { prevented++; } });
+        assert.equal(prevented, 1, 'native menu must be suppressed for ' + host);
+        assert.equal(get('context-menu').hidden, false, 'the Axion menu must open for ' + host);
+    }
+    assert.equal((listeners.contextmenu || []).length, 1, 'exactly one contextmenu dispatcher');
 });
 
 const failed = results.filter(item => item.status === 'failed').length;

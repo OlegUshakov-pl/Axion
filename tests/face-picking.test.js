@@ -147,6 +147,21 @@ test('the picking helpers degrade to the display mesh when the kernel is absent'
     assert.equal(face.id, null, 'without the kernel there is no persistent face id');
 });
 
+test('the committed face has its own overlay highlight', () => {
+    const entity = body(), app = appWith(entity, hitFor(entity));
+    app.partSelectedRef = { kind: 'face', entity: 'body_1', index: 1, id: 'f_top' };
+    const calls = [], ctx = {
+        save() { }, restore() { }, beginPath() { }, closePath() { }, setLineDash() { },
+        moveTo() { }, lineTo() { }, fill() { calls.push('fill'); }, stroke() { calls.push('stroke'); },
+        set fillStyle(value) { calls.push('fill:' + value); },
+        set strokeStyle(value) { calls.push('stroke:' + value); },
+        set lineWidth(value) { calls.push('width:' + value); }
+    };
+    app.drawOverlay(ctx);
+    assert.equal(calls.includes('stroke'), true, 'the selected face outline must be stroked');
+    assert.equal(calls.some(value => String(value).includes('#63d7eb')), true, 'the selection colour must be distinct');
+});
+
 const failed = results.filter(item => item.status === 'failed').length;
 require('node:fs').mkdirSync(require('node:path').join(__dirname, 'results'), { recursive: true });
 require('node:fs').writeFileSync(require('node:path').join(__dirname, 'results', 'face-picking-results.json'),

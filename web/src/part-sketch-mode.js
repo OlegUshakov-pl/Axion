@@ -315,7 +315,7 @@
         proto.run = async function (id, ...args) {
             const mode = this.sketchMode();
             if (id === 'sketch.finish' || id === 'part-finish-sketch') { mode.finish(); return; }
-            if (id === 'sketch.edit') { const id2 = args[0] || mode.sketchId; mode.edit(id2, { animate: args[1] !== false }); return; }
+            if (id === 'sketch.edit') { const id2 = args[0] || this.contextSketch || mode.sketchId; mode.edit(id2, { animate: args[1] !== false }); return; }
             if (id === 'part-create-sketch') {
                 this.cancel(false);
                 /* immediate plane selection precedence */
@@ -333,7 +333,7 @@
                 const sketchId = mode.createSketch({ type: planeType }, null, { animate: args[0] !== false });
                 this.toast && this.toast('Sketch created.'); return sketchId;
             }
-            if (id === 'part-edit-sketch') { const id2 = args[0] || mode.sketchId; mode.edit(id2, { animate: args[1] !== false }); return; }
+            if (id === 'part-edit-sketch') { const id2 = args[0] || this.contextSketch || mode.sketchId; mode.edit(id2, { animate: args[1] !== false }); return; }
             if (id === 'sketch.start') { this.cancel(false); if (args[0]) return mode.createSketch(args[0], args[1], { animate: args[2] !== false }); return mode.requestPlanePick(); }
             if (id === 'part-look-at') { return mode.lookAt(); }
             return run.call(this, id, ...args);
@@ -466,6 +466,7 @@
         const part = app.ensurePart ? app.ensurePart() : app.part;
         const sketch = part && part.sketch ? part.sketch(mode.sketchId) : null;
         if (!sketch || !Array.isArray(sketch.entities)) return;
+        if (sketch.hidden) return;
         const cam = app.camera, V3 = K.Math.V;
         ctx.save();
         for (const e of sketch.entities) {

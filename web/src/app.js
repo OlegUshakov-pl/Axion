@@ -1026,6 +1026,15 @@
             const doc = this.doc, selected = doc.selected(), one = selected.length === 1 ? selected[0] : null, layerOptions = doc.layers.map(l => `<option value="${l.id}" ${one?.layer === l.id || !selected.length && doc.currentLayer === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
             const row = (label, html) => `<div class="property-row"><label>${esc(label)}</label>${html}</div>`, read = (label, value) => row(label, `<span title="${esc(value)}">${esc(value)}</span>`), input = (label, key, value, type = 'number', attrs = '') => row(label, `<input aria-label="${esc(label)}" data-prop="${key}" type="${type}" value="${esc(type === 'number' ? Number(Number(value || 0).toFixed(4)) : value || '')}" ${type === 'number' ? 'step="any"' : ''} ${attrs}>`), section = title => `<div class="property-section"><div class="property-section-title">${title}</div>`;
             let html = `<div class="inspector-type">${U.icon(one ? this.entityIcon(one) : selected.length ? 'selectall' : 'select')}<strong>${one ? esc(this.entityLabel(one)) : selected.length ? selected.length + ' objects' : 'No selection'}</strong><span>${one?.sourceHandle ? '#' + esc(one.sourceHandle) : '⌄'}</span></div>`;
+            const ref = this.partSelectedRef;
+            if (ref && ['face', 'edge', 'vertex'].includes(ref.kind)) {
+                html += section('SELECTION');
+                const label = this.selectedFaceLabel ? this.selectedFaceLabel() : ref.kind;
+                if (label) html += read(ref.kind === 'face' ? 'Face' : ref.kind === 'edge' ? 'Edge' : 'Vertex', label);
+                if (ref.kind === 'face') html += read('Face id', ref.id || 'mesh only');
+                html += read('Body', ref.entity || '—');
+                html += '</div>';
+            }
             html += section('GENERAL');
             html += row(selected.length ? 'Layer' : 'Current layer', `<select data-prop="layer" aria-label="${selected.length ? 'Object layer' : 'Current layer'}">${selected.length > 1 ? '<option value="">Multiple / choose…</option>' : ''}${layerOptions}</select>`);
             const color = one?.color && one.color !== 'bylayer' ? one.color : this.defaults.color === 'bylayer' ? doc.layer(one || doc.currentLayer).color : this.defaults.color;

@@ -365,7 +365,11 @@
                 const open = query || this.browserExpanded.has(id);
                 return `<div class="browser-section ${open ? 'open' : ''}"><button class="browser-section-head" data-browser-toggle="${id}" aria-expanded="${!!open}">${icon(open ? 'chevron-down' : 'chevron-right')}<span>${label}</span>${count != null ? `<small>${count}</small>` : ''}</button><div class="browser-children" ${open ? '' : 'hidden'}>${children}</div></div>`;
             };
-            const bodies = (part.result?.bodies || []).map((body, index) => `<button class="browser-row browser-view" data-action="part-rebuild" title="Native part body">${icon('solid')}<span>${escHtml(body.name || 'Body ' + (index + 1))}</span></button>`).join('') || '<div class="empty-explorer">No rebuilt bodies.</div>';
+            const bodies = (part.result?.bodies || []).map((body, index) => {
+                const id = this.partBodyIds?.[index] || '';
+                const active = !!(id && this.doc.selection && this.doc.selection.has(id));
+                return `<button class="browser-row browser-view ${active ? 'active' : ''}" data-part-body="${escHtml(id)}" title="Native part body">${icon('solid')}<span>${escHtml(body.name || 'Body ' + (index + 1))}</span></button>`;
+            }).join('') || '<div class="empty-explorer">No rebuilt bodies.</div>';
             const sketches = part.sketches.map(sketch => `<button class="browser-row browser-view" data-sketch-edit="${escHtml(sketch.id)}" title="Edit sketch">${icon('sketch')}<span>${escHtml(sketch.name || sketch.id)}</span><small>${escHtml(sketch.plane?.type || 'plane')}</small></button>`).join('') || '<div class="empty-explorer">No sketches.</div>';
             const planes = part.features.filter(f => ['workplane', 'workaxis'].includes(f.type)).map(f => `<button class="browser-row browser-view" data-part-feature-action="edit" data-feature="${escHtml(f.id)}">${icon('surface')}<span>${escHtml(f.name || f.id)}</span></button>`).join('') || '<div class="empty-explorer">No work geometry.</div>';
             const featureRows = part.features.map(f => {
@@ -384,8 +388,20 @@
         /* BUG-5a — part features are part of the single context-menu dispatcher
            (web/src/part-picking.js); no second menu is appended here. */
         if (typeof document !== 'undefined') document.addEventListener('click', event => {
-            const button = event.target.closest('[data-part-feature-action]');
+            const bodyButton = event.target.closest('[data-part-body]');
             const app = root.axion;
+            if (bodyButton && app?.doc?.part) {
+                event.preventDefault();
+                event.stopPropagation();
+                const id = bodyButton.dataset.partBody;
+                if (id && app.doc.byId?.has(id)) {
+                    app.doc.selection = new Set([id]);
+                    app.partSelectedRef = null;
+                    app.selectionChanged?.();
+                }
+                return;
+            }
+            const button = event.target.closest('[data-part-feature-action]');
             if (!button || !app?.doc?.part) return;
             event.stopPropagation();
             const feature = button.dataset.feature, action = button.dataset.partFeatureAction;
@@ -458,8 +474,8 @@
         K.Commands.register(async function (id, ...args) {
             if (['part-feature-edit', 'part-feature-suppress', 'part-feature-rollback', 'part-feature-delete'].includes(id)) {
                 const item = document.querySelector('#timeline .timeline-item.selected');
-                const featureId = contextFeature || item?.dataset?.feature;
-                contextFeature = null;
+                const featureId = this.contextFeature || contextFeature || item?.dataset?.feature;
+                contextFeature = null; this.contextFeature = null;
                 if (!featureId || !this.doc?.part) return;
                 const part = this.ensurePart(), feature = part.feature(featureId);
                 if (!feature) return;
