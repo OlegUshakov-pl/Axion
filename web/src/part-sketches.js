@@ -14,7 +14,8 @@ function nextId(list,prefix){let number=1;const used=new Set(list.map(item=>item
 function explicitPlane(plane){
   if(plane.origin&&plane.x&&plane.y)return {origin:clone(plane.origin),x:clone(plane.x),y:clone(plane.y)};
   /* XZ origin plane: x=+X, local y=-Z so the right-handed normal is +Y (TASK-3). */
-  const frames={xy:[[0,0,0],[1,0,0],[0,1,0]],xz:[[0,0,0],[1,0,0],[0,0,-1]],yz:[[0,0,0],[0,1,0],[0,0,1]]};
+  const frames={xy:[[0,0,0],[1,0,0],[0,1,0]],xz:[[0,0,0],[1,0,0],[0,0,-1]],yz:[[0,0,0],[0,1,0],[0,0,1]],
+    /* Step 3 canonical aliases */ origin_xy:[[0,0,0],[1,0,0],[0,1,0]],origin_yz:[[0,0,0],[0,1,0],[0,0,1]],origin_xz:[[0,0,0],[1,0,0],[0,0,-1]]};
   const frame=frames[plane.type];
   if(!frame)throw Error('Sketch plane needs explicit origin and axes for solving.');
   return {origin:frame[0],x:frame[1],y:frame[2]};
@@ -24,7 +25,8 @@ function explicitPlane(plane){
 function planeOriginNormal(plane){
   const p=plane||{};
   let origin=Array.isArray(p.origin)?p.origin.slice(0,3):[0,0,0];
-  const FRAMES={xy:[[1,0,0],[0,1,0]],xz:[[1,0,0],[0,0,-1]],yz:[[0,1,0],[0,0,1]]};
+  const FRAMES={xy:[[1,0,0],[0,1,0]],xz:[[1,0,0],[0,0,-1]],yz:[[0,1,0],[0,0,1]],
+    origin_xy:[[1,0,0],[0,1,0]],origin_xz:[[1,0,0],[0,0,-1]],origin_yz:[[0,1,0],[0,0,1]]};
   let x=Array.isArray(p.x)?p.x.slice(0,3):null, y=Array.isArray(p.y)?p.y.slice(0,3):null;
   let normal=Array.isArray(p.normal)?p.normal.slice(0,3):null;
   if(p.type&&FRAMES[p.type]){const f=FRAMES[p.type];x=x||f[0];y=y||f[1];}

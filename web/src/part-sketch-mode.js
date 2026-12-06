@@ -39,8 +39,11 @@
        part_sketch.plane_frame for the non-face kinds. */
     function explicitFrame(plane) {
         if (!plane || typeof plane !== 'object') throw Error('Invalid sketch plane.');
-        if (plane.type && ORIGIN_PLANES[plane.type]) {
-            const p = ORIGIN_PLANES[plane.type];
+        /* Step 3 (R2.7): canonical `origin_xy|origin_yz|origin_xz` + legacy `xy|yz|xz`. */
+        const PLANE_ALIAS = { origin_xy: 'xy', origin_yz: 'yz', origin_xz: 'xz', xy: 'xy', yz: 'yz', xz: 'xz' };
+        const planeKey = plane.type && (PLANE_ALIAS[plane.type] || ORIGIN_PLANES[plane.type] && plane.type);
+        if (planeKey && ORIGIN_PLANES[planeKey]) {
+            const p = ORIGIN_PLANES[planeKey];
             const origin = Array.isArray(plane.origin) ? plane.origin.slice(0, 3) : p.origin.slice();
             return { origin, x: p.x.slice(), y: p.y.slice(), normal: p.normal.slice(), type: p.type, label: p.label };
         }
@@ -237,8 +240,17 @@
             return setViewToPlane(this.app.camera, this.plane, { animate: opts.animate !== false });
         }
 
-        /* Create Sketch plane-pick mode: prompt + highlight valid targets. */
-        requestPlanePick() { this.planePick = true; if (this.app.toast) this.app.toast('Select a plane or planar face'); return this; }
+        /* Create Sketch plane-pick mode: prompt + highlight valid targets.
+           Step 3 (R2): open the ONE 3-plane picker (origin XY/YZ/XZ). No
+           silent default plane; no sketch-on-face in this task. */
+        requestPlanePick() {
+            this.planePick = true;
+            if (K.PartPlanePicker && typeof K.PartPlanePicker.open === 'function') {
+                this.planePick = false; K.PartPlanePicker.open(this.app, this); return this;
+            }
+            if (this.app.toast) this.app.toast('Select a plane');
+            return this;
+        }
 
         /* picking filter while in sketch mode: only current sketch +
            projected reference + sketch plane; dim/non-pickable everything else. */
@@ -302,6 +314,10 @@
         }
 
         proto.sketchMode = function () { return this._sketchMode || (this._sketchMode = new SketchMode(this)); };
+
+        /* Step 3 (R2): one 3-plane picker. */
+        if (K.PartPlanePicker && typeof K.PartPlanePicker.registerCommands === 'function')
+            K.PartPlanePicker.registerCommands(App);
 
         if (typeof document !== 'undefined') document.addEventListener('click', event => {
             const target = event.target && event.target.closest && event.target.closest('[data-sketch-edit]');
@@ -446,7 +462,10 @@
     }
 
     function drawSketchGrid(app, ctx, mode) {
-        if (!app.camera || !mode.plane) return; const cam = app.camera, f = mode.plane, V3 = K.Math.V;
+        /* Step 2 (R1.3-R1.4): sketch grid exists ONLY in Sketch Mode, on the
+           sketch plane; it disappears when the sketch closes and is never
+           drawn in Part Model Mode. Honour the explicit grid setting. */
+        if (!app.camera || !mode.plane) return; if (app.settings && app.settings.grid === false) return; const cam = app.camera, f = mode.plane, V3 = K.Math.V;
         const spacing = (app.settings && app.settings.snapSpacing) || 10, half = 200, n = Math.min(40, Math.floor(half / spacing));
         ctx.save(); ctx.strokeStyle = 'rgba(140,170,200,0.25)'; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
         for (let i = -n; i <= n; i++) { const a = i * spacing;
