@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.venv/
+tests/results/*
+!tests/results/.gitkeep
+tests/results/failure-*.png
+
+_site/
+.import/
+
+# Local reference only, never commit GPL code into MIT repo
+/FreeShape/
+../FreeShape/
+/FreeShape/
+../FreeShape/

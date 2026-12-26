@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "axion"
+version = "0.1.1"
+description = "Local-first 2D and 3D CAD editor with a headless Python core"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[project.urls]
+Repository = "https://github.com/OlegUshakov-pl/Axion"
+
+[tool.setuptools.packages.find]
+include = ["axion*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/core"]
+python_files = ["test_*.py"]
