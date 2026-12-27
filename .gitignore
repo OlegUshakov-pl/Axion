@@ -9,6 +9,7 @@ tests/results/failure-*.png
 
 _site/
 .import/
+*.egg-info
 
 # Local reference only, never commit GPL code into MIT repo
 /FreeShape/
