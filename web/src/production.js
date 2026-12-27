@@ -380,7 +380,10 @@
         // GOST-style V: both arms are inclined about 30 degrees from vertical,
         // the right arm is extended and carries the long shelf over the value.
         const left = at(-h * .56, h * .95), right = at(h * 1.08, h * 1.85), shelf = at(h * 3.38, h * 1.85);
-        out.segments.push([p, left], [p, right], [right, shelf]);
+        if (e.style === 'no-removal')
+            out.segments.push([p, left], [p, right]);
+        else
+            out.segments.push([p, left], [p, right], [right, shelf]);
         if (e.style === 'removal')
             out.segments.push([at(-h * .56, h * .95), at(h * .55, h * .95)]);
         if (e.style === 'no-removal') {
