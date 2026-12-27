@@ -53,8 +53,9 @@
         'Properties': 'PROPERTIES', 'Selection': 'SELECT', 'Geometric': 'CONSTRAIN',
         'Dimensions and parameters': 'DIMENSIONS', 'Solve and inspect': 'INSPECT', 'Example': 'EXAMPLE'
     });
-    U.groups.DRAFTING = rename([...take('Drafting'), ...take('Annotate'), ...take('Text'), ...take('Blocks'), ...take('Productivity')], {
+    U.groups.DRAFTING = rename([...take('Drafting'), ...take('Annotate'), ...take('Text'), ...take('Blocks'), ...take('Productivity'), ...take('Parametric')], {
         'Blocks': 'CREATE', 'Reusable content': 'CREATE', 'Dynamic behavior': 'MODIFY',
+        'Geometric': 'CONSTRAIN', 'Dimensions and parameters': 'PARAMETERS', 'Solve and inspect': 'INSPECT',
         'Annotation': 'ANNOTATE', 'Dimensions': 'DIMENSIONS', 'Text': 'TEXT',
         'Patterns': 'CREATE', 'Layer & style': 'LAYERS', 'Output': 'INSERT',
         'Text resources': 'INSERT', 'Associative annotations': 'ANNOTATE', 'Text search': 'INSPECT',
