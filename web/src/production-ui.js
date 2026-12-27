@@ -13,7 +13,7 @@
         {name:'Blocks',large:['block-create','block-insert'],columns:[['block-edit','block-save','attributes']]},
         {name:'Annotation',columns:[['dim-linear','dim-radius','dim-diameter'],['dim-angular','dim-ordinate','dimstyles'],['leader','table','associative-hatch']]},
         {name:'Modify',large:['stretch','break','align2']}, {name:'References',columns:[['xref-attach','xref-manager','ucs-manager']]}, {name:'Paper',large:['layout-manager','plot-layout']},
-        {name:'Surface finish',large:['roughness-16','roughness-32'],columns:[['roughness-63','roughness-125'],['roughness-settings']]},
+        {name:'Surface finish',large:['roughness-16','roughness-32'],columns:[['roughness-63','roughness-125','roughness-no-removal'],['roughness-settings']]},
         {name:'Positions',large:['position'],columns:[['position-settings','repeat-last']]},
         {name:'Tolerance & rotate',large:['dimension-tolerance'],columns:[['rotate-reference','tolerance']]}
     ];

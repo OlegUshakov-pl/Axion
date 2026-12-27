@@ -8175,6 +8175,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         ['roughness-32', 'Ra 3.2', 'RA32', 'Place an Ra 3.2 roughness symbol', 'roughness'],
         ['roughness-63', 'Ra 6.3', 'RA63', 'Place an Ra 6.3 roughness symbol', 'roughness'],
         ['roughness-125', 'Ra 12.5', 'RA125', 'Place an Ra 12.5 roughness symbol', 'roughness'],
+        ['roughness-no-removal', 'No material removal', 'RA-NRM', 'Place a no-material-removal surface finish symbol', 'roughness'],
         ['position', 'Position callout', 'POSITION · POS', 'Place a numbered balloon callout', 'position'],
         ['dimension-tolerance', 'Tolerance', 'TOLERANCE · TOL', 'Edit the tolerance of a selected dimension', 'tolerance'],
         ['roughness-settings', 'Surface finish settings', 'ROUGHNESSSET', 'Edit the selected roughness symbol', 'roughness'],
@@ -8193,7 +8194,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         View: [{ name: 'Standard views', large: ['view-iso', 'view-home'], columns: [['view-top', 'view-front', 'view-right'], ['view-left', 'view-back', 'perspective']] }, { name: 'Visual styles', large: ['wireframe', 'shaded-edges'], columns: [['shaded', 'xray', 'lineweights']] }, { name: 'Navigation', large: ['fit', 'orbit'], columns: [['zoomin', 'zoomout', 'pan']] }, { name: 'Workspace', columns: [['toggle-explorer', 'toggle-properties', 'theme'], ['grid', 'osnap', 'units']] }, { name: 'Command line', columns: [['toggle-command-line', 'command-history']] }, { name: 'Capture', large: ['export-png', 'print'] }, { name: 'Views from model', large: ['view-base', 'view-top', 'view-front', 'view-right', 'view-left', 'view-back', 'view-iso', 'view-section', 'view-detail', 'update-view'], columns: [['view-projected', 'view-hidden', 'view-centerline'], ['view-section-detail', 'update-view']] }],
         Manage: [{ name: 'Drawing', large: ['layers', 'units'], columns: [['new-layer', 'all-layers-on', 'filter']] }, { name: 'Maintenance', large: ['audit', 'purge'], columns: [['save', 'undo', 'redo']] }, { name: 'Performance', large: ['diagnostics', 'benchmark'] }, { name: 'Interoperability', large: ['dwg-setup', 'export-dxf'] }, { name: 'Learn', large: ['help', 'palette', 'settings'], columns: [['demo-2d', 'demo-3d', 'theme']] }]
     };
-    const shortLabels = { 'dimension': 'Dimension', 'dim-vertical': 'Vertical', 'dim-horizontal': 'Horizontal', 'dim-angular': 'Angular', 'dim-radius': 'Radius', 'dim-diameter': 'Diameter', 'centerline': 'Axis', 'centermark': 'Center', 'polyline': 'Polyline', 'rectangle': 'Rectangle', 'fillet': 'Fillet', 'chamfer': 'Chamfer', 'array': 'Array', 'trim': 'Trim', 'extend': 'Extend', 'selectall': 'Select all', 'match': 'Match properties', 'group': 'Group', 'ungroup': 'Ungroup', 'demo-2d': '2D example', 'demo-3d': '3D example', 'export-dxf': 'DXF', 'export-dwg': 'DWG', 'export-svg': 'SVG', 'export-png': 'Image', 'dwg-setup': 'DWG codec', 'transform3d': '3D transform', 'shaded-edges': 'Shaded edges', 'view-iso': 'Isometric', 'view-top': 'Top', 'view-front': 'Front', 'view-right': 'Right', 'view-left': 'Left', 'view-back': 'Back', 'toggle-explorer': 'Explorer', 'toggle-properties': 'Properties', 'new-layer': 'New layer', 'all-layers-on': 'All layers on', 'filter': 'Select by filter', 'audit': 'Audit', 'purge': 'Purge', 'diagnostics': 'Diagnostics', 'benchmark': 'Stress scene', 'palette': 'Commands', 'help': 'Help', 'measure': 'Distance', 'insert': 'Insert', 'open': 'Open', 'save': 'Save', 'save-legacy': 'Save .kcad', 'new': 'New', 'toggle-command-line': 'Command line' };
+    const shortLabels = { 'dimension': 'Dimension', 'dim-vertical': 'Vertical', 'dim-horizontal': 'Horizontal', 'dim-angular': 'Angular', 'dim-radius': 'Radius', 'dim-diameter': 'Diameter', 'centerline': 'Axis', 'centermark': 'Center', 'polyline': 'Polyline', 'rectangle': 'Rectangle', 'fillet': 'Fillet', 'chamfer': 'Chamfer', 'array': 'Array', 'trim': 'Trim', 'extend': 'Extend', 'selectall': 'Select all', 'match': 'Match properties', 'group': 'Group', 'ungroup': 'Ungroup', 'demo-2d': '2D example', 'demo-3d': '3D example', 'export-dxf': 'DXF', 'export-dwg': 'DWG', 'export-svg': 'SVG', 'export-png': 'Image', 'dwg-setup': 'DWG codec', 'transform3d': '3D transform', 'shaded-edges': 'Shaded edges', 'view-iso': 'Isometric', 'view-top': 'Top', 'view-front': 'Front', 'view-right': 'Right', 'view-left': 'Left', 'view-back': 'Back', 'toggle-explorer': 'Explorer', 'toggle-properties': 'Properties', 'new-layer': 'New layer', 'all-layers-on': 'All layers on', 'filter': 'Select by filter', 'audit': 'Audit', 'purge': 'Purge', 'diagnostics': 'Diagnostics', 'benchmark': 'Stress scene', 'palette': 'Commands', 'help': 'Help', 'measure': 'Distance', 'insert': 'Insert', 'open': 'Open', 'save': 'Save', 'save-legacy': 'Save .kcad', 'new': 'New', 'toggle-command-line': 'Command line', 'roughness-no-removal': 'No removal' };
     const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     function button(id, size = 'small', label = null, attr = 'data-action') { const c = get(id), title = `${c.label} (${c.alias || c.id}) — ${c.description}`; return `<button class="ribbon-${size}" ${attr}="${id}" title="${escape(title)}" data-tip-title="${escape(c.label)}" data-tip-command="${escape((c.alias || c.id).split(' · ')[0])}" data-tip-desc="${escape(c.description)}">${icon(c.icon)}<span class="button-label">${escape(label || shortLabels[id] || c.label)}</span></button>`; }
     function toolButton(id) { const c = get(id); return `<button class="icon-button" data-action="${id}" title="${escape(c.label + ' (' + (c.alias || c.id) + ')')}" aria-label="${escape(c.label)}">${icon(c.icon)}</button>`; }
@@ -10173,7 +10174,7 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         {name:'Blocks',large:['block-create','block-insert'],columns:[['block-edit','block-save','attributes']]},
         {name:'Annotation',columns:[['dim-linear','dim-radius','dim-diameter'],['dim-angular','dim-ordinate','dimstyles'],['leader','table','associative-hatch']]},
         {name:'Modify',large:['stretch','break','align2']}, {name:'References',columns:[['xref-attach','xref-manager','ucs-manager']]}, {name:'Paper',large:['layout-manager','plot-layout']},
-        {name:'Surface finish',large:['roughness-16','roughness-32'],columns:[['roughness-63','roughness-125'],['roughness-settings']]},
+        {name:'Surface finish',large:['roughness-16','roughness-32'],columns:[['roughness-63','roughness-125','roughness-no-removal'],['roughness-settings']]},
         {name:'Positions',large:['position'],columns:[['position-settings','repeat-last']]},
         {name:'Tolerance & rotate',large:['dimension-tolerance'],columns:[['rotate-reference','tolerance']]}
     ];
@@ -13216,6 +13217,9 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 case 'roughness-125':
                     this.startTool('roughness', args[0]?.value ? args[0] : { value: ({ 'roughness-16': 'Ra 1.6', 'roughness-32': 'Ra 3.2', 'roughness-63': 'Ra 6.3', 'roughness-125': 'Ra 12.5' })[id] || 'Ra 3.2', style: 'plain', flipped: false });
                     break;
+                case 'roughness-no-removal':
+                    this.startTool('roughness', { value: '', style: 'no-removal', flipped: false });
+                    break;
                 case 'position':
                     if (args[0]?.number !== undefined)
                         this.startTool('position', args[0]);
@@ -15220,7 +15224,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             case 'move':
             case 'copy': return n ? 'Specify destination or @dx,dy,dz' : 'Specify base point';
             case 'rotate': if (t.params.mode === 'point') return ['Specify rotation center', 'Specify reference point', 'Specify target point or angle'][n] || 'Specify target point or angle'; return n ? 'Specify rotation angle (degrees) or point' : 'Specify rotation center';
-            case 'roughness': return 'Click a line, arc or circle to place ' + (t.params.value || 'Ra 3.2') + ' (F to flip)';
+            case 'roughness': return 'Click a line, arc or circle to place ' + (t.params.value || (t.params.style === 'no-removal' ? 'a no-material-removal symbol' : t.params.style === 'removal' ? 'a material-removal symbol' : 'a surface finish symbol')) + ' (F to flip)';
             case 'position': return n ? 'Specify number position' : 'Specify leader anchor on the part';
             case 'scale': return n ? 'Specify scale factor or target point' : 'Specify scale base point';
             case 'mirror': return n ? 'Specify second mirror-axis point' : 'Specify first mirror-axis point';

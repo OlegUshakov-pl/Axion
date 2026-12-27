@@ -1542,7 +1542,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             case 'move':
             case 'copy': return n ? 'Specify destination or @dx,dy,dz' : 'Specify base point';
             case 'rotate': if (t.params.mode === 'point') return ['Specify rotation center', 'Specify reference point', 'Specify target point or angle'][n] || 'Specify target point or angle'; return n ? 'Specify rotation angle (degrees) or point' : 'Specify rotation center';
-            case 'roughness': return 'Click a line, arc or circle to place ' + (t.params.value || 'Ra 3.2') + ' (F to flip)';
+            case 'roughness': return 'Click a line, arc or circle to place ' + (t.params.value || (t.params.style === 'no-removal' ? 'a no-material-removal symbol' : t.params.style === 'removal' ? 'a material-removal symbol' : 'a surface finish symbol')) + ' (F to flip)';
             case 'position': return n ? 'Specify number position' : 'Specify leader anchor on the part';
             case 'scale': return n ? 'Specify scale factor or target point' : 'Specify scale base point';
             case 'mirror': return n ? 'Specify second mirror-axis point' : 'Specify first mirror-axis point';

@@ -485,6 +485,9 @@
                 case 'roughness-125':
                     this.startTool('roughness', args[0]?.value ? args[0] : { value: ({ 'roughness-16': 'Ra 1.6', 'roughness-32': 'Ra 3.2', 'roughness-63': 'Ra 6.3', 'roughness-125': 'Ra 12.5' })[id] || 'Ra 3.2', style: 'plain', flipped: false });
                     break;
+                case 'roughness-no-removal':
+                    this.startTool('roughness', { value: '', style: 'no-removal', flipped: false });
+                    break;
                 case 'position':
                     if (args[0]?.number !== undefined)
                         this.startTool('position', args[0]);
