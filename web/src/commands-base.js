@@ -379,10 +379,7 @@
                         if (this.toast) this.toast(targets.length + ' sketch object(s) grouped.');
                         break;
                     }
-                    /* Drawing objects: named-group dialog (groupDialog). Without
-                       it the click only grouped silently and the autosave status
-                       was the sole visible reaction. */
-                    if (typeof this.groupDialog === 'function') { this.groupDialog(); break; }
+                    /* Drawing objects: group directly without a dialog. */
                     const selected = this.doc.selected(true);
                     if (selected.length < 2)
                         throw Error('Select at least two objects to group.');

@@ -1371,7 +1371,6 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             const n = this.doc.add(e);
             ids.push(n.id);
         } this.doc.selection = new Set(ids); }); }
-        groupDialog() { const selected = this.ensureSelection(2); this.dialog({ title: 'Group selected objects', html: `<p>${selected.length} entities will share a selection group. Geometry remains directly editable.</p><div class="form-grid">${this.field('name', 'Group name', 'Group ' + this.doc.entities.filter(e => e.group).length, 'text', 'maxlength="80" required')}</div>`, submit: 'Create group', onSubmit: f => { const id = K.uid('group'); this.doc.transaction('Create group', () => selected.forEach(e => this.doc.replace(e.id, { ...e, group: id, groupName: f.name.trim() || 'Group' }))); } }); }
         measureArea() { const selected = this.ensureSelection().filter(e => G.closed(e) || e.type === 'MESH'); if (!selected.length)
             throw Error('Select a closed planar boundary or mesh.'); let area = 0, volume = 0; for (const e of selected) {
             if (e.type === 'MESH') {
