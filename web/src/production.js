@@ -394,7 +394,8 @@
         // the symbol plane (spanned by `t` and `dir`), aligned with `t`, never
         // edge-on, and follows the surface orientation just like the strokes.
         const symbolNormal = V.norm(V.cross(t, dir)), valueHeight = h * .58;
-        out.texts.push({ position: at(h * 1.43, h * 1.85 - valueHeight * 1.12), text: e.text, height: valueHeight, direction: t, normal: symbolNormal, align: 'left' });
+        if (e.text)
+            out.texts.push({ position: at(h * 1.43, h * 1.85 - valueHeight * 1.12), text: e.text, height: valueHeight, direction: t, normal: symbolNormal, align: 'left' });
         out.points = [p]; out.snaps = [{ point: p, type: 'insertion' }];
         return out;
     }
