@@ -357,6 +357,32 @@
                     this.explode();
                     break;
                 case 'group': {
+                    /* In part-sketch mode the selection holds sketch entity ids,
+                       which are not doc.entities — group those in the sketch. */
+                    const mode = this.sketchMode ? this.sketchMode() : null;
+                    if (mode && mode.active) {
+                        const part = this.ensurePart ? this.ensurePart() : (mode.part ? mode.part() : null);
+                        const sketch = part && part.sketch ? part.sketch(mode.sketchId) : null;
+                        const targets = sketch ? sketch.entities.filter(e => this.doc.selection.has(e.id)) : [];
+                        if (targets.length < 2)
+                            throw Error('Select at least two sketch objects to group.');
+                        const groupId = K.uid('group');
+                        this.doc.transaction('Create group', () => {
+                            const fresh = K.PartDocument ? new K.PartDocument(K.clone(part.serialize())) : part;
+                            const sk = fresh.sketch(mode.sketchId);
+                            for (const e of sk.entities)
+                                if (this.doc.selection.has(e.id)) { e.group = groupId; e.groupName = 'Group'; }
+                            this.doc.part = fresh.serialize();
+                        });
+                        if (K.PartDocument) { this.part = new K.PartDocument(this.doc.part || { name: this.doc.name }); this.partDoc = this.doc; }
+                        this.log('GROUP', targets.length + ' sketch object(s) grouped.');
+                        if (this.toast) this.toast(targets.length + ' sketch object(s) grouped.');
+                        break;
+                    }
+                    /* Drawing objects: named-group dialog (groupDialog). Without
+                       it the click only grouped silently and the autosave status
+                       was the sole visible reaction. */
+                    if (typeof this.groupDialog === 'function') { this.groupDialog(); break; }
                     const selected = this.doc.selected(true);
                     if (selected.length < 2)
                         throw Error('Select at least two objects to group.');
@@ -365,9 +391,30 @@
                         selected.forEach(e => this.doc.replace(e.id, { ...e, group: groupId, groupName: 'Group' }));
                     });
                     this.log('GROUP', selected.length + ' object(s) grouped.');
+                    if (this.toast) this.toast(selected.length + ' object(s) grouped.');
                     break;
                 }
                 case 'ungroup': {
+                    const mode = this.sketchMode ? this.sketchMode() : null;
+                    if (mode && mode.active) {
+                        const part = this.ensurePart ? this.ensurePart() : (mode.part ? mode.part() : null);
+                        const sketch = part && part.sketch ? part.sketch(mode.sketchId) : null;
+                        const targets = sketch ? sketch.entities.filter(e => this.doc.selection.has(e.id) && e.group) : [];
+                        if (!targets.length)
+                            throw Error('Select grouped sketch objects first.');
+                        this.doc.transaction('Ungroup', () => {
+                            const fresh = K.PartDocument ? new K.PartDocument(K.clone(part.serialize())) : part;
+                            const sk = fresh.sketch(mode.sketchId);
+                            const groups = new Set(targets.map(e => e.group));
+                            for (const e of sk.entities)
+                                if (e.group && groups.has(e.group)) { delete e.group; delete e.groupName; }
+                            this.doc.part = fresh.serialize();
+                        });
+                        if (K.PartDocument) { this.part = new K.PartDocument(this.doc.part || { name: this.doc.name }); this.partDoc = this.doc; }
+                        this.log('UNGROUP', targets.length + ' sketch object(s) ungrouped.');
+                        if (this.toast) this.toast(targets.length + ' sketch object(s) ungrouped.');
+                        break;
+                    }
                     const selected = this.doc.selected(true);
                     if (!selected.length)
                         throw Error('Select grouped objects first.');
@@ -378,6 +425,7 @@
                             delete out.groupName;
                             this.doc.replace(e.id, out);
                         } });
+                    if (this.toast) this.toast('Selection ungrouped.');
                     break;
                 }
                 case 'area':

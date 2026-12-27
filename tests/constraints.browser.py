@@ -53,18 +53,20 @@ with sync_playwright() as p:
     def units():action('units');submit({'units':'cm','convert':True});near('axion.doc.entities[0].points[1][0]',16);assert page.evaluate('axion.doc.production.parametric.units')=='mm';action('undo')
     test('unit dialog physically converts a constrained drawing without changing its design',units)
     def add():
-        action('constraint-clear');submit();page.evaluate('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged()');action('gc-horizontal');submit({'aSegment':'0'});assert len(page.evaluate('axion.doc.production.parametric.constraints'))==1
-    test('geometric constraint form creates a horizontal segment constraint',add)
+        action('constraint-clear');submit();page.evaluate('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged()');action('gc-horizontal');page.wait_for_timeout(80);assert not page.locator('#modal').evaluate('(e)=>e.open');cons=page.evaluate('axion.doc.production.parametric.constraints');assert len(cons)==1 and cons[0]['type']=='horizontal'
+    test('geometric constraint button applies immediately from selection',add)
     def delete():
         action('constraint-manage');submit({'delete0':True});assert len(page.evaluate('axion.doc.production.parametric.constraints'))==0;action('undo');assert len(page.evaluate('axion.doc.production.parametric.constraints'))==1
     test('constraint manager deletion is atomic and undoable',delete)
     def retry():
-        # Add a conflicting dimension to the fully constrained example.
-        page.evaluate('axion.closeDialog()');action('constraint-demo');page.evaluate('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged()')
-        action('constraint-add');fill({'type':'distance-x','aPoint':'0','bPoint':'1','value':'200'});page.locator('#modal-submit').click();assert 'rolled back' in page.locator('#modal-error').inner_text()
-        # Correct the same open form: rollback replaced the underlying drawing snapshot.
-        submit({'value':'100'});assert len(page.evaluate('axion.doc.production.parametric.constraints'))==8
-    test('failed constraint creation can be corrected and resubmitted without losing the edit',retry)
+        # Constrain buttons apply immediately from the selection (no form):
+        # without a selection they fail cleanly and change nothing.
+        page.evaluate('axion.closeDialog()');action('constraint-demo')
+        page.evaluate('axion.doc.selection=new Set();axion.selectionChanged()');page.evaluate("(id)=>axion.run(id).catch(()=>{})",'gc-horizontal');page.wait_for_timeout(80)
+        assert not page.locator('#modal').evaluate('(e)=>e.open');assert len(page.evaluate('axion.doc.production.parametric.constraints'))==7
+        page.evaluate('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged()');action('gc-horizontal');page.wait_for_timeout(80)
+        assert not page.locator('#modal').evaluate('(e)=>e.open');cons=page.evaluate('axion.doc.production.parametric.constraints');assert len(cons)==8 and cons[-1]['type']=='horizontal'
+    test('constraint buttons apply immediately and reject missing selection',retry)
     def clipboard():
         page.evaluate('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged();axion.copyClipboard()');action('new');action('paste')
         page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)");page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter');page.wait_for_timeout(80)

@@ -747,8 +747,13 @@
         refreshRibbon() { if (!this.doc)
             return; const layer = $('ribbon-layer'); if (layer) {
             layer.innerHTML = this.doc.layers.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
-            layer.value = this.doc.currentLayer;
-            $('current-layer-color').style.background = this.doc.layer(this.doc.currentLayer).color;
+            /* Show the selection's layer when every selected object shares one,
+               so an assignment made with a selection does not snap back to the
+               current layer and look unchanged. */
+            const selLayers = [...this.doc.selection].map(id => this.doc.byId.get(id)).filter(Boolean);
+            const shared = selLayers.length && selLayers.every(e => e.layer === selLayers[0].layer) && this.doc.layerMap.has(selLayers[0].layer) ? selLayers[0].layer : null;
+            layer.value = shared || this.doc.currentLayer;
+            $('current-layer-color').style.background = this.doc.layer(layer.value).color;
         } if ($('draw-color')) {
             $('draw-color').value = this.defaults.color === 'bylayer' ? this.doc.layer(this.doc.currentLayer).color : this.defaults.color;
             $('draw-color-mode').value = this.defaults.color === 'bylayer' ? 'bylayer' : 'custom';
@@ -2574,7 +2579,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                     const a = t.points[0];
                     if (V.dist(a, p) < EPS)
                         throw Error('Centerline endpoints must be distinct.');
-                    const d = V.sub(p, a), len = V.len(d), ext = Math.max(len * 0.1, this.defaults.dimensionHeight || 10);
+                    const d = V.sub(p, a), len = V.len(d), ext = len * 0.1;
                     const u = V.mul(d, 1 / len), start = V.sub(a, V.mul(u, ext)), end = V.add(p, V.mul(u, ext));
                     this.create({ type: 'LINE', points: [start, end], linetype: 'Center', layer: this.doc.layerMap.has('construction') ? 'construction' : this.doc.currentLayer }, 'Centerline');
                     this.cancel(false);
@@ -3974,7 +3979,11 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                 if (t.id === 'centerline') {
                     if (!n)
                         return [];
-                    return [{ type: 'LINE', points: [a, p], linetype: 'Center' }];
+                    const d = V.sub(p, a), len = V.len(d);
+                    if (len < 1e-9)
+                        return [];
+                    const u = V.mul(d, 1 / len), ext = len * 0.1;
+                    return [{ type: 'LINE', points: [V.sub(a, V.mul(u, ext)), V.add(p, V.mul(u, ext))], linetype: 'Center' }];
                 }
                 if (t.id === 'centermark') {
                     const src = t.params.circleId && this.doc.byId.get(t.params.circleId);
@@ -4466,6 +4475,13 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
                 invoke('palette');
                 return;
             }
+            /* Undo/redo act on the drawing even while a text field, select or
+               the command line has focus (typing a command focuses it, which
+               used to swallow Ctrl+Z). */
+            if (key === 'z' || key === 'y') {
+                invoke(key === 'z' && event.shiftKey ? 'redo' : key === 'z' ? 'undo' : 'redo');
+                return;
+            }
             if (typing)
                 return;
             if (key === 's')
@@ -4481,10 +4497,6 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             }
             else if (key === 'p')
                 invoke('print');
-            else if (key === 'z')
-                invoke(event.shiftKey ? 'redo' : 'undo');
-            else if (key === 'y')
-                invoke('redo');
             else if (key === 'a')
                 invoke('selectall');
             else if (key === 'c') {

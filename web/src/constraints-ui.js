@@ -32,12 +32,27 @@ K.installConstraintsUI=function(App){
  K.Commands.register(async function (id,...args) {
   if(!cmds.some(c=>c[0]===id)&&!id.startsWith('gc-'))return K.Commands.next(this, id, ...args);
   this.cancel(false);const app=this,doc=this.doc,field=(...a)=>this.field(...a),s=C.state(doc),sel=doc.selected(true);
-  if(id==='constraint-add'||id.startsWith('gc-')){
-   const ents=doc.entities.filter(e=>['LINE','POLYLINE','POINT','CIRCLE','ARC'].includes(e.type));if(!ents.length)throw Error('Draw sketch geometry first.');
-   const labels=ents.map((e,i)=>[e.id,`${i+1}. ${e.type} — ${e.id}`]),initial=id.startsWith('gc-')?id.slice(3):'distance';
-   const refs=['a','b','c'].map((k,i)=>{const e=sel[i]||sel[0]||ents[i]||ents[0],anchor=e.center?'center':e.position?'position':i===1?'end':'start';return `<fieldset><legend>${['First','Second','Symmetry axis'][i]} reference</legend><div class="form-grid">${select(k,'Entity',labels,e.id)}${field(k+'Point','Point anchor',anchor,'text')}${field(k+'Segment','Segment index',0,'number','min="0" step="1"')}</div></fieldset>`;}).join('');
-   this.dialog({title:'Add sketch constraint',wide:true,html:notice+`<p>Length expressions use <strong>${esc(s?.units||doc.units)}</strong>; angles use degrees. The plane is captured from UCS when the first constraint is added.</p>`+select('type','Constraint type',Object.keys(C.TYPES).map(t=>[t,t]),initial)+refs+field('value','Dimension expression (for distance, radius, diameter or angle)','20','text','maxlength="512"')+'<label class="form-check"><input type="checkbox" name="internal">Internal circle–circle tangency</label>',onSubmit:f=>{const c={type:f.type,value:f.value,internal:!!f.internal};for(let i=0;i<C.TYPES[c.type];i++){const k=['a','b','c'][i],e=doc.byId.get(f[k]);let anchor=f[k+'Point'].trim();if(/^\d+$/.test(anchor))anchor=Number(anchor);c[k]={entity:f[k],point:anchor};if(e.points)c[k].segment=Number(f[k+'Segment']);}C.add(doc,c);app.toast('Sketch solved: '+doc.constraintReport.status+'; '+doc.constraintReport.degreesOfFreedom+' degrees of freedom.');}});return;
-  }
+   if(id==='constraint-add'||id.startsWith('gc-')){
+    /* Immediate apply (no menu/dialog): the constraint is built from the
+       current selection; dimensional values are measured from the geometry. */
+    if(!doc.entities.some(e=>['LINE','POLYLINE','POINT','CIRCLE','ARC'].includes(e.type)))throw Error('Draw sketch geometry first.');
+    const type=id.startsWith('gc-')?id.slice(3):'distance',need=C.TYPES[type];
+    const usable=sel.filter(e=>['LINE','POLYLINE','POINT','CIRCLE','ARC'].includes(e.type));
+    if(usable.length<need)throw Error('Select '+(need===1?'an object':need+' objects')+' first to apply '+type+'.');
+    const refFor=(e,i)=>{const r={entity:e.id,point:e.center?'center':e.position?'position':i===1?'end':'start'};if(e.points)r.segment=0;return r;};
+    const anchorOf=(e,r)=>{if(e.center)return e.center;if(e.position)return e.position;return r.point==='end'?e.points[e.points.length-1]:e.points[r.segment||0];};
+    const dirOf=r=>{const e=doc.byId.get(r.entity),pts=e.points,i=r.segment||0;return K.Math.V.sub(pts[(i+1)%pts.length],pts[i%pts.length]);};
+    const spec={type};['a','b','c'].slice(0,need).forEach((k,i)=>spec[k]=refFor(usable[i],i));
+    if(['distance','distance-x','distance-y','radius','diameter','angle'].includes(type)){
+     const V=K.Math.V,unitFactor=(P.MM[doc.units]||1)/(P.MM[s?.units||doc.units]||1),round=v=>Number((v*unitFactor).toFixed(6));
+     if(type==='radius'||type==='diameter'){const r=V.len(K.Geo.conicAxes(usable[0]).x);spec.value=round(type==='radius'?r:2*r);}
+     else if(type==='angle'){const d1=dirOf(spec.a),d2=dirOf(spec.b);spec.value=Number((Math.atan2(d1[0]*d2[1]-d1[1]*d2[0],d1[0]*d2[0]+d1[1]*d2[1])*180/Math.PI).toFixed(6));}
+     else{const pa=anchorOf(usable[0],spec.a),pb=anchorOf(usable[1],spec.b);spec.value=round(type==='distance'?V.dist(pa,pb):type==='distance-x'?pb[0]-pa[0]:pb[1]-pa[1]);}
+    }
+    C.add(doc,spec);
+    app.toast('Constraint applied: '+type+' \u00b7 '+doc.constraintReport.status+'; '+doc.constraintReport.degreesOfFreedom+' degrees of freedom.');
+    return;
+   }
   if(id==='parameter-edit'){
    const rows=s?.parameters||[],values=E.parameters(rows);
    this.dialog({title:'Named parameters',wide:true,html:`<p>Length constraints interpret values in <strong>${esc(s?.units||doc.units)}</strong>. Use dependent expressions such as <code>Width / 2</code>. Trigonometric functions use radians; <code>deg</code> converts degrees.</p><table class="report-table"><thead><tr><th>Name</th><th>Expression</th><th>Value</th><th>Delete</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${esc(r.name)}</td><td><input name="expression${i}" value="${esc(r.expression)}" maxlength="512" aria-label="Expression for ${esc(r.name)}"></td><td>${values.get(r.name)}</td><td><input type="checkbox" name="remove${i}" aria-label="Delete ${esc(r.name)}"></td></tr>`).join('')}</tbody></table><div class="form-grid">${field('name','New parameter name','','text','maxlength="48"')}${field('expression','New parameter expression','100','text','maxlength="512"')}</div><div class="dialog-note">Deleting a referenced parameter, introducing a cycle, or making the sketch inconsistent rejects the whole edit. Saving a .kcad file preserves parameters and constraints.</div>`,onSubmit:f=>doc.transaction('Edit sketch parameters',()=>{const st=C.state(doc,true);st.parameters=rows.filter((r,i)=>!f['remove'+i]).map(r=>({name:r.name,expression:f['expression'+rows.indexOf(r)]}));if(f.name.trim())st.parameters.push({name:f.name.trim(),expression:f.expression});E.parameters(st.parameters);})});return;
