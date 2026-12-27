@@ -10450,10 +10450,10 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
 (function(root){
 'use strict';
 const K=root.Axion,C=K.Constraints,E=K.Expressions,P=K.Production,U=K.UI,esc=U.escape;
-const cmds=[['constraint-add','Add constraint','GEOMCONSTRAINT','ortho'],['constraint-manage','Manage constraints','CONSTRAINTS','properties'],['parameter-edit','Parameters','PARAMETERS','table'],['constraint-solve','Solve sketch','SOLVE','snap'],['constraint-toggle','Enable / disable solving','CONSTRAINTMODE','lock'],['constraint-hints','Constraint bars','SHOWCONSTRAINTS','text'],['constraint-clear','Remove constraints','DELCONSTRAINT','delete'],['constraint-demo','Parametric rectangle','PARAMDEMO','rectangle']];
+const cmds=[['constraint-add','Add constraint','GEOMCONSTRAINT','ortho'],['constraint-manage','Manage constraints','CONSTRAINTS','properties'],['parameter-edit','Parameters','PARAMETERS','table'],['constraint-solve','Solve sketch','SOLVE','snap'],['constraint-toggle','Enable / disable solving','CONSTRAINTMODE','lock'],['constraint-hints','Constraint bars','SHOWCONSTRAINTS','text'],['constraint-clear','Remove constraints','DELCONSTRAINT','delete']];
 for(const[id,label,alias,icon]of cmds)U.commands.push({id,label,alias,icon,description:label+' — planar sketch parameters'});
 for(const type of ['horizontal','vertical','coincident','parallel','perpendicular','tangent','concentric','equal','fixed'])U.commands.push({id:'gc-'+type,label:type[0].toUpperCase()+type.slice(1),alias:'GC'+type.replace('-','').toUpperCase(),icon:'ortho',description:'Create '+type+' geometric constraint'});
-U.groups.Parametric=[{name:'Geometric',columns:[['gc-horizontal','gc-vertical','gc-coincident'],['gc-parallel','gc-perpendicular','gc-tangent'],['gc-concentric','gc-equal','gc-fixed']]},{name:'Dimensions and parameters',large:['constraint-add','parameter-edit']},{name:'Solve and inspect',large:['constraint-solve'],columns:[['constraint-manage','constraint-toggle','constraint-clear'],['constraint-hints']]},{name:'Example',large:['constraint-demo']}];
+U.groups.Parametric=[{name:'Geometric',columns:[['gc-horizontal','gc-vertical','gc-coincident'],['gc-parallel','gc-perpendicular','gc-tangent'],['gc-concentric','gc-equal','gc-fixed']]},{name:'Dimensions and parameters',large:['constraint-add','parameter-edit']},{name:'Solve and inspect',large:['constraint-solve'],columns:[['constraint-manage','constraint-toggle','constraint-clear'],['constraint-hints']]}];
 function select(key,label,rows,value){return `<div class="form-field"><label>${esc(label)}</label><select name="${key}">${rows.map(([v,t])=>`<option value="${esc(v)}"${String(v)===String(value)?' selected':''}>${esc(t)}</option>`).join('')}</select></div>`;}
 const notice='<div class="dialog-note">Lines, straight polylines, points, circles and arcs on one saved sketch plane. Point anchors: start, end, mid, center, position, or a zero-based vertex index. Segment indices are zero-based. Tangency to an arc uses its underlying circle. Failed edits roll back.</div>';
 function reportHTML(r){return `<table class="report-table"><tr><td>Status</td><td>${esc(r.status)}</td></tr><tr><td>Participating variables / equations</td><td>${r.variables} / ${r.equations}</td></tr><tr><td>Numerical rank / degrees of freedom</td><td>${r.rank} / ${r.degreesOfFreedom}</td></tr><tr><td>Redundant equations</td><td>${r.redundantEquations}</td></tr><tr><td>Maximum normalized residual</td><td>${r.maxResidual??0}</td></tr></table><p>Rank describes the local Jacobian, not a proof of global constraint independence. Unreferenced geometry is not included. Failure to converge is not a proof that a sketch has no solution.</p>`;}
@@ -10602,11 +10602,6 @@ K.installConstraintsUI=function(App){
   if(id==='constraint-hints'){this.constraintHints=this.constraintHints===false;this.invalidate();return;}
   if(id==='constraint-toggle'){doc.transaction('Toggle constraint solving',()=>{const st=C.state(doc,true);st.enabled=!st.enabled;});app.toast(C.state(doc).enabled?'Constraint solving enabled.':'Constraint solving disabled; geometry can be edited freely.');return;}
   if(id==='constraint-clear'){this.dialog({title:'Remove all sketch constraints?',html:'<p>Geometry is retained. All sketch constraints and parameters will be removed. Undo restores them.</p>',submit:'Remove constraints',onSubmit:()=>doc.transaction('Remove sketch constraints',()=>{delete P.ensure(doc).parametric;})});return;}
-  if(id==='constraint-demo'){
-   const d=new K.Drawing('Parametric bracket profile');d.currentLayer=d.layers[0].id;
-   d.transaction('Create parametric rectangle',()=>{const e=d.add({type:'POLYLINE',closed:true,points:[[0,0,0],[100,0,0],[100,60,0],[0,60,0]]});const st=C.state(d,true);st.parameters=[{name:'Width',expression:'100'},{name:'Height',expression:'Width * 0.6'}];const ref=(p,segment=0)=>({entity:e.id,point:p,segment});let k=0;const add=(type,a,b,value,target)=>st.constraints.push({id:'demo'+(++k),type,a,...(b?{b}:{}),...(value!=null?{value}:{}),...(target?{target}:{})});add('fixed',ref(0),null,null,[0,0]);add('horizontal',ref(0,0));add('vertical',ref(1,1));add('horizontal',ref(2,2));add('vertical',ref(3,3));add('distance-x',ref(0),ref(1),'Width');add('distance-y',ref(0),ref(3),'Height');});
-   app.addDocument(d);app.setView('top');app.fit(false);app.toast('Change Width in Parameters; Height follows its expression.');return;
-  }
  });
 };
 })(window);
@@ -13270,19 +13265,16 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                         if (this.toast) this.toast(targets.length + ' sketch object(s) grouped.');
                         break;
                     }
-                    /* Drawing objects: named-group dialog (groupDialog). Without
-                       it the click only grouped silently and the autosave status
-                       was the sole visible reaction. */
-                    if (typeof this.groupDialog === 'function') { this.groupDialog(); break; }
+                    /* Drawing objects: merge into a single block so they act as one object. */
                     const selected = this.doc.selected(true);
                     if (selected.length < 2)
                         throw Error('Select at least two objects to group.');
-                    const groupId = K.uid('group');
-                    this.doc.transaction('Create group', () => {
-                        selected.forEach(e => this.doc.replace(e.id, { ...e, group: groupId, groupName: 'Group' }));
-                    });
-                    this.log('GROUP', selected.length + ' object(s) grouped.');
-                    if (this.toast) this.toast(selected.length + ' object(s) grouped.');
+                    const ids = selected.map(e => e.id);
+                    let n = 1; const existing = this.doc.production?.blocks?.map(b => b.name) || [];
+                    while (existing.includes('Group ' + n)) n++;
+                    K.Production.defineBlock(this.doc, 'Group ' + n, ids, [0, 0, 0]);
+                    this.log('GROUP', selected.length + ' object(s) grouped into one.');
+                    if (this.toast) this.toast(selected.length + ' object(s) grouped into one.');
                     break;
                 }
                 case 'ungroup': {
@@ -13307,16 +13299,13 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                         break;
                     }
                     const selected = this.doc.selected(true);
-                    if (!selected.length)
-                        throw Error('Select grouped objects first.');
-                    this.doc.transaction('Ungroup', () => { const groups = new Set(selected.map(e => e.group)); for (const e of this.doc.entities)
-                        if (e.group && groups.has(e.group) && this.doc.editable(e)) {
-                            const out = { ...e };
-                            delete out.group;
-                            delete out.groupName;
-                            this.doc.replace(e.id, out);
-                        } });
-                    if (this.toast) this.toast('Selection ungrouped.');
+                    const blocks = selected.filter(e => e.type === 'INSERT');
+                    if (!blocks.length)
+                        throw Error('Select a grouped (block) object first.');
+                    const ids = blocks.map(e => e.id);
+                    K.Production.explode(this.doc, ids);
+                    this.log('UNGROUP', blocks.length + ' block(s) ungrouped.');
+                    if (this.toast) this.toast(blocks.length + ' block(s) ungrouped.');
                     break;
                 }
                 case 'area':
@@ -15268,7 +15257,6 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             const n = this.doc.add(e);
             ids.push(n.id);
         } this.doc.selection = new Set(ids); }); }
-        groupDialog() { const selected = this.ensureSelection(2); this.dialog({ title: 'Group selected objects', html: `<p>${selected.length} entities will share a selection group. Geometry remains directly editable.</p><div class="form-grid">${this.field('name', 'Group name', 'Group ' + this.doc.entities.filter(e => e.group).length, 'text', 'maxlength="80" required')}</div>`, submit: 'Create group', onSubmit: f => { const id = K.uid('group'); this.doc.transaction('Create group', () => selected.forEach(e => this.doc.replace(e.id, { ...e, group: id, groupName: f.name.trim() || 'Group' }))); } }); }
         measureArea() { const selected = this.ensureSelection().filter(e => G.closed(e) || e.type === 'MESH'); if (!selected.length)
             throw Error('Select a closed planar boundary or mesh.'); let area = 0, volume = 0; for (const e of selected) {
             if (e.type === 'MESH') {

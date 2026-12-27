@@ -379,16 +379,16 @@
                         if (this.toast) this.toast(targets.length + ' sketch object(s) grouped.');
                         break;
                     }
-                    /* Drawing objects: group directly without a dialog. */
+                    /* Drawing objects: merge into a single block so they act as one object. */
                     const selected = this.doc.selected(true);
                     if (selected.length < 2)
                         throw Error('Select at least two objects to group.');
-                    const groupId = K.uid('group');
-                    this.doc.transaction('Create group', () => {
-                        selected.forEach(e => this.doc.replace(e.id, { ...e, group: groupId, groupName: 'Group' }));
-                    });
-                    this.log('GROUP', selected.length + ' object(s) grouped.');
-                    if (this.toast) this.toast(selected.length + ' object(s) grouped.');
+                    const ids = selected.map(e => e.id);
+                    let n = 1; const existing = this.doc.production?.blocks?.map(b => b.name) || [];
+                    while (existing.includes('Group ' + n)) n++;
+                    K.Production.defineBlock(this.doc, 'Group ' + n, ids, [0, 0, 0]);
+                    this.log('GROUP', selected.length + ' object(s) grouped into one.');
+                    if (this.toast) this.toast(selected.length + ' object(s) grouped into one.');
                     break;
                 }
                 case 'ungroup': {
@@ -413,16 +413,13 @@
                         break;
                     }
                     const selected = this.doc.selected(true);
-                    if (!selected.length)
-                        throw Error('Select grouped objects first.');
-                    this.doc.transaction('Ungroup', () => { const groups = new Set(selected.map(e => e.group)); for (const e of this.doc.entities)
-                        if (e.group && groups.has(e.group) && this.doc.editable(e)) {
-                            const out = { ...e };
-                            delete out.group;
-                            delete out.groupName;
-                            this.doc.replace(e.id, out);
-                        } });
-                    if (this.toast) this.toast('Selection ungrouped.');
+                    const blocks = selected.filter(e => e.type === 'INSERT');
+                    if (!blocks.length)
+                        throw Error('Select a grouped (block) object first.');
+                    const ids = blocks.map(e => e.id);
+                    K.Production.explode(this.doc, ids);
+                    this.log('UNGROUP', blocks.length + ' block(s) ungrouped.');
+                    if (this.toast) this.toast(blocks.length + ' block(s) ungrouped.');
                     break;
                 }
                 case 'area':
