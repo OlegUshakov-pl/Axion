@@ -132,6 +132,10 @@
             } else app.partSelectedRef = app.partNearestRef(point, hit.e, kind);
         }
         const ids = [hit.e.id];
+        if (hit.e.group && !hit.e.solid && app.sketchMode) {
+            try { const m = app.sketchMode(); const part = m && m.part ? m.part() : null; const sk = part && part.sketch ? part.sketch(m.sketchId) : null;
+                if (sk) for (const e of sk.entities) if (e.group === hit.e.group && !ids.includes(e.id)) ids.push(e.id); } catch { /* best-effort group expansion */ }
+        }
         if (app.partSelectedRef) {
             // Sub-entity selection: keep only the picked face/edge/vertex ref;
             // don't select the whole body or every face gets highlighted.

@@ -28,29 +28,115 @@ K.installConstraintsUI=function(App){
    ctx.fillStyle=this.theme==='light'?'#e1f2f6':'#152d3a';ctx.fillRect(x,y-9,w,18);ctx.strokeStyle=st.enabled?'#54bfce':'#88929d';ctx.strokeRect(x,y-9,w,18);ctx.fillStyle=this.theme==='light'?'#164a57':'#c2eff5';ctx.fillText(text,x+6,y);
   }ctx.restore();
  };
+  /* ---- constraint pick tool (click button, then pick points one by one) ---- */
+  const SEG_TYPES=new Set(['horizontal','vertical','parallel','perpendicular','collinear','angle']);
+  function gcPickLabel(st){const i=st.refs.length,ord=['first','second','third'][i]||(i+1);let noun='point';
+   if(SEG_TYPES.has(st.type))noun='segment';
+   else if(['radius','diameter','concentric'].includes(st.type))noun='circle/arc';
+   else if(st.type==='tangent'||st.type==='equal')noun='line or circle';
+   else if(st.type==='point-on-line'||st.type==='midpoint')noun=i===0?'point':'segment';
+   else if(st.type==='point-on-circle')noun=i===0?'point':'circle';
+   else if(st.type==='symmetric')noun=i<2?'point':'axis segment';
+   return st.type+': pick '+ord+' '+noun;}
+  function resolvePick(app,entities,p){
+   const V=K.Math.V,tol=Math.max(14/(app.camera?.zoom||1),1e-9);let best=null;
+   const consider=c=>{if(!best||c.dist<best.dist)best=c;};
+   const segNear=(a,b)=>{const ab=V.sub(b,a),L=V.dot(ab,ab),t=L?Math.max(0,Math.min(1,V.dot(V.sub(p,a),ab)/L)):0;return V.add(a,V.mul(ab,t));};
+   for(const e of entities){
+    if(!['LINE','POLYLINE','POINT','CIRCLE','ARC'].includes(e.type))continue;
+    if(e.points&&e.points.length){
+     const pts=e.points,n=pts.length,closed=!!e.closed;
+     pts.forEach((q,i)=>consider({entity:e,dist:V.dist(p,q),kind:'vertex',index:i,anchor:q,segment:closed?i%n:Math.min(i,Math.max(0,n-2))}));
+     const segCount=closed?n:n-1;
+     for(let i=0;i<segCount;i++){const a=pts[i],b=pts[(i+1)%n],q=segNear(a,b);consider({entity:e,dist:V.dist(p,q),kind:'segment',segment:i,anchor:q});const mid=V.lerp(a,b,.5);consider({entity:e,dist:V.dist(p,mid),kind:'mid',segment:i,anchor:mid});}
+    }else if(e.center){
+     consider({entity:e,dist:V.dist(p,e.center),kind:'center',anchor:e.center});
+     const axes=K.Geo.conicAxes(e),r=V.len(axes.x);
+     if(e.type==='ARC'){for(const nm of ['start','end','mid']){const ang=nm==='start'?(e.startAngle||0):nm==='end'?(e.endAngle??Math.PI*2):(e.startAngle||0)+K.Math.sweep(e.startAngle||0,e.endAngle??Math.PI*2)/2;const q=K.Geo.conicPoint(e,ang);consider({entity:e,dist:V.dist(p,q),kind:nm,anchor:q});}}
+     const dir=V.sub(p,e.center);if(V.len(dir)>1e-9){const q=V.add(e.center,V.mul(V.norm(dir),r));consider({entity:e,dist:V.dist(p,q),kind:'edge',anchor:q});}
+    }else if(e.position)consider({entity:e,dist:V.dist(p,e.position),kind:'position',anchor:e.position});
+   }
+   return best&&best.dist<=tol?best:null;
+  }
+  function segRefOf(hit){const e=hit.entity;if(!e.points||e.points.length<2)throw Error('Pick a point on a line or polyline segment.');return{entity:e.id,point:'start',segment:hit.segment??hit.index??0};}
+  function pointRefOf(hit){const e=hit.entity,r={entity:e.id};
+   if(hit.kind==='center')r.point='center';
+   else if(hit.kind==='position')r.point='position';
+   else if(hit.kind==='mid'||hit.kind==='segment'){r.point='mid';r.segment=hit.segment;}
+   else if(hit.kind==='vertex')r.point=hit.index;
+   else if(['start','end'].includes(hit.kind))r.point=hit.kind;
+   else if(hit.kind==='edge')r.point='center';
+   else r.point='start';
+   return r;}
+  function conicRefOf(hit){const e=hit.entity;if(!e.center)throw Error('Pick a circle or arc.');return{entity:e.id,point:'center'};}
+  function refForPick(type,hit,idx){
+   if(SEG_TYPES.has(type))return segRefOf(hit);
+   if(type==='radius'||type==='diameter')return conicRefOf(hit);
+   if(type==='concentric')return conicRefOf(hit);
+   if(type==='tangent'||type==='equal')return hit.entity.center?conicRefOf(hit):segRefOf(hit);
+   if(type==='point-on-line'||type==='midpoint')return idx===0?pointRefOf(hit):segRefOf(hit);
+   if(type==='point-on-circle')return idx===0?pointRefOf(hit):conicRefOf(hit);
+   if(type==='symmetric')return idx<2?pointRefOf(hit):segRefOf(hit);
+   return pointRefOf(hit);
+  }
+  function applyPick(app,st,inSketch,part,mode){
+   const{type,refs,picks}=st,doc=app.doc,V=K.Math.V;
+   const spec={type};['a','b','c'].slice(0,refs.length).forEach((k,i)=>spec[k]=refs[i]);
+   const frame=inSketch?(mode.plane):((C.state(doc)?.plane)||P.ensure(doc).ucs);
+   const inv=K.Math.M.inverse(P.frame(frame)),local=p=>K.Math.M.point(inv,p).slice(0,2);
+   if(['distance','distance-x','distance-y','radius','diameter','angle'].includes(type)){
+    const unitFactor=inSketch?1:(P.MM[doc.units]||1)/(P.MM[C.state(doc)?.units||doc.units]||1),rnd=v=>Number((v*unitFactor).toFixed(6));
+    if(type==='radius'||type==='diameter'){const r=V.len(K.Geo.conicAxes(picks[0].entity).x);spec.value=rnd(type==='radius'?r:2*r);}
+    else if(type==='angle'){const dir=h=>{const pts=h.entity.points,i=h.segment??0;const a=local(pts[i%pts.length]),b=local(pts[(i+1)%pts.length]);return[b[0]-a[0],b[1]-a[1]];};const d1=dir(picks[0]),d2=dir(picks[1]);spec.value=Number((Math.atan2(d1[0]*d2[1]-d1[1]*d2[0],d1[0]*d2[0]+d1[1]*d2[1])*180/Math.PI).toFixed(6));}
+    else{const pa=local(picks[0].anchor),pb=local(picks[1].anchor);spec.value=rnd(type==='distance'?Math.hypot(pb[0]-pa[0],pb[1]-pa[1]):type==='distance-x'?pb[0]-pa[0]:pb[1]-pa[1]);}
+   }
+   if(type==='fixed'&&inSketch)spec.target=local(picks[0].anchor);
+   if(inSketch){
+    if(!K.PartDocument)throw Error('Part sketch constraint support is not loaded.');
+    const fresh=new K.PartDocument(K.clone(part.serialize()));
+    const add=K.PartSketchConstrain?(f)=>K.PartSketchConstrain.addConstraint(f,mode.sketchId,spec):(f)=>f.addSketchConstraint(mode.sketchId,spec);
+    doc.transaction('Add '+type+' constraint',()=>{add(fresh);fresh.solveSketch(mode.sketchId,{});doc.part=fresh.serialize();});
+    app.part=fresh;app.partDoc=doc;
+    app.toast&&app.toast('Constraint applied: '+type);
+    return;
+   }
+   C.add(doc,spec);
+   app.toast('Constraint applied: '+type+' \u00b7 '+doc.constraintReport.status+'; '+doc.constraintReport.degreesOfFreedom+' degrees of freedom.');
+  }
+  const oldPrompt=App.prototype.prompt;
+  App.prototype.prompt=function(){if(this.tool?.id==='gc-pick'&&this.gcPick)return gcPickLabel(this.gcPick);return oldPrompt.call(this);};
+  const oldAcceptPoint=App.prototype.acceptPoint;
+  App.prototype.acceptPoint=function(p,screen=null){
+   if(this.tool?.id!=='gc-pick')return oldAcceptPoint.call(this,p,screen);
+   const st=this.gcPick;if(!st){this.cancel(false);return;}
+   const mode=this.sketchMode?this.sketchMode():null,inSketch=!!(mode&&mode.active);
+   const part=inSketch?(this.ensurePart?this.ensurePart():(mode.part?mode.part():null)):null;
+   const sketch=inSketch&&part&&part.sketch?part.sketch(mode.sketchId):null;
+   const entities=inSketch?(sketch?.entities||[]):this.doc.entities;
+   let hit=null;try{hit=resolvePick(this,entities,p);}catch(e){this.fail(e);return;}
+   if(!hit){const m='No geometry near the cursor \u2014 pick a point on a line, polyline, circle, arc or point.';if(this.toast)this.toast(m);this.log('CONSTRAIN',m);return;}
+   let ref;try{ref=refForPick(st.type,hit,st.refs.length);}catch(e){if(this.toast)this.toast(e.message,true);this.log('CONSTRAIN',e.message);return;}
+   st.picks.push(hit);st.refs.push(ref);
+   this.updateToolPrompt();this.invalidate();
+   if(st.refs.length>=st.need){const done=st;this.gcPick=null;try{applyPick(this,done,inSketch,part,mode);}catch(e){this.cancel(false);this.fail(e);return;}this.cancel(false);}
+  };
  const prior=App.prototype.run;
  K.Commands.register(async function (id,...args) {
   if(!cmds.some(c=>c[0]===id)&&!id.startsWith('gc-'))return K.Commands.next(this, id, ...args);
   this.cancel(false);const app=this,doc=this.doc,field=(...a)=>this.field(...a),s=C.state(doc),sel=doc.selected(true);
    if(id==='constraint-add'||id.startsWith('gc-')){
-    /* Immediate apply (no menu/dialog): the constraint is built from the
-       current selection; dimensional values are measured from the geometry. */
-    if(!doc.entities.some(e=>['LINE','POLYLINE','POINT','CIRCLE','ARC'].includes(e.type)))throw Error('Draw sketch geometry first.');
-    const type=id.startsWith('gc-')?id.slice(3):'distance',need=C.TYPES[type];
-    const usable=sel.filter(e=>['LINE','POLYLINE','POINT','CIRCLE','ARC'].includes(e.type));
-    if(usable.length<need)throw Error('Select '+(need===1?'an object':need+' objects')+' first to apply '+type+'.');
-    const refFor=(e,i)=>{const r={entity:e.id,point:e.center?'center':e.position?'position':i===1?'end':'start'};if(e.points)r.segment=0;return r;};
-    const anchorOf=(e,r)=>{if(e.center)return e.center;if(e.position)return e.position;return r.point==='end'?e.points[e.points.length-1]:e.points[r.segment||0];};
-    const dirOf=r=>{const e=doc.byId.get(r.entity),pts=e.points,i=r.segment||0;return K.Math.V.sub(pts[(i+1)%pts.length],pts[i%pts.length]);};
-    const spec={type};['a','b','c'].slice(0,need).forEach((k,i)=>spec[k]=refFor(usable[i],i));
-    if(['distance','distance-x','distance-y','radius','diameter','angle'].includes(type)){
-     const V=K.Math.V,unitFactor=(P.MM[doc.units]||1)/(P.MM[s?.units||doc.units]||1),round=v=>Number((v*unitFactor).toFixed(6));
-     if(type==='radius'||type==='diameter'){const r=V.len(K.Geo.conicAxes(usable[0]).x);spec.value=round(type==='radius'?r:2*r);}
-     else if(type==='angle'){const d1=dirOf(spec.a),d2=dirOf(spec.b);spec.value=Number((Math.atan2(d1[0]*d2[1]-d1[1]*d2[0],d1[0]*d2[0]+d1[1]*d2[1])*180/Math.PI).toFixed(6));}
-     else{const pa=anchorOf(usable[0],spec.a),pb=anchorOf(usable[1],spec.b);spec.value=round(type==='distance'?V.dist(pa,pb):type==='distance-x'?pb[0]-pa[0]:pb[1]-pa[1]);}
-    }
-    C.add(doc,spec);
-    app.toast('Constraint applied: '+type+' \u00b7 '+doc.constraintReport.status+'; '+doc.constraintReport.degreesOfFreedom+' degrees of freedom.');
+    const skm=this.sketchMode?this.sketchMode():null, geomList=(skm&&skm.active)?(((this.ensurePart?this.ensurePart():null)?.sketch?.(skm.sketchId)?.entities)||[]):doc.entities;
+    if(!geomList.some(e=>['LINE','POLYLINE','POINT','CIRCLE','ARC'].includes(e.type)))throw Error('Draw sketch geometry first.');
+    const type=id.startsWith('gc-')?id.slice(3):'distance';
+    if(!C.TYPES[type])throw Error('Unknown constraint: '+type);
+    /* Pick-first flow: press the constraint button, then pick the points /
+       segments one by one in the viewport; the constraint applies on the
+       last pick. */
+    this.gcPick={type,need:C.TYPES[type],refs:[],picks:[]};
+    this.tool={id:'gc-pick',points:[],params:{type},stage:'points'};
+    this.log('CONSTRAIN',gcPickLabel(this.gcPick)+'.');
+    this.updateToolPrompt();this.refreshRibbon();this.invalidate();
+    const vp=document.getElementById('viewport');if(vp)vp.focus({preventScroll:true});
     return;
    }
   if(id==='parameter-edit'){

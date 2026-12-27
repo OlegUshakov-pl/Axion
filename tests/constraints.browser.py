@@ -53,20 +53,20 @@ with sync_playwright() as p:
     def units():action('units');submit({'units':'cm','convert':True});near('axion.doc.entities[0].points[1][0]',16);assert page.evaluate('axion.doc.production.parametric.units')=='mm';action('undo')
     test('unit dialog physically converts a constrained drawing without changing its design',units)
     def add():
-        action('constraint-clear');submit();page.evaluate('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged()');action('gc-horizontal');page.wait_for_timeout(80);assert not page.locator('#modal').evaluate('(e)=>e.open');cons=page.evaluate('axion.doc.production.parametric.constraints');assert len(cons)==1 and cons[0]['type']=='horizontal'
+        action('constraint-clear');submit();action('gc-horizontal');page.wait_for_timeout(80);assert not page.locator('#modal').evaluate('(e)=>e.open');page.evaluate('axion.acceptPoint([50,0,0])');page.wait_for_timeout(80);cons=page.evaluate('axion.doc.production.parametric.constraints');assert len(cons)==1 and cons[0]['type']=='horizontal'
     test('geometric constraint button applies immediately from selection',add)
     def delete():
         action('constraint-manage');submit({'delete0':True});assert len(page.evaluate('axion.doc.production.parametric.constraints'))==0;action('undo');assert len(page.evaluate('axion.doc.production.parametric.constraints'))==1
     test('constraint manager deletion is atomic and undoable',delete)
     def retry():
-        # Constrain buttons apply immediately from the selection (no form):
-        # without a selection they fail cleanly and change nothing.
+        # Constrain buttons start a pick tool (no form): press the button,
+        # then pick the segment point in the viewport.
         page.evaluate('axion.closeDialog()');action('constraint-demo')
-        page.evaluate('axion.doc.selection=new Set();axion.selectionChanged()');page.evaluate("(id)=>axion.run(id).catch(()=>{})",'gc-horizontal');page.wait_for_timeout(80)
-        assert not page.locator('#modal').evaluate('(e)=>e.open');assert len(page.evaluate('axion.doc.production.parametric.constraints'))==7
-        page.evaluate('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged()');action('gc-horizontal');page.wait_for_timeout(80)
+        action('gc-horizontal');page.wait_for_timeout(80)
+        assert not page.locator('#modal').evaluate('(e)=>e.open');assert page.evaluate('axion.tool && axion.tool.id')=='gc-pick';assert len(page.evaluate('axion.doc.production.parametric.constraints'))==7
+        page.evaluate('axion.acceptPoint([50,0,0])');page.wait_for_timeout(80)
         assert not page.locator('#modal').evaluate('(e)=>e.open');cons=page.evaluate('axion.doc.production.parametric.constraints');assert len(cons)==8 and cons[-1]['type']=='horizontal'
-    test('constraint buttons apply immediately and reject missing selection',retry)
+    test('constraint buttons start pick tool and apply on pick',retry)
     def clipboard():
         page.evaluate('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged();axion.copyClipboard()');action('new');action('paste')
         page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)");page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter');page.wait_for_timeout(80)

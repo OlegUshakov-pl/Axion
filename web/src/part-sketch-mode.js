@@ -287,6 +287,7 @@
         { name: 'MODIFY', columns: [['trim', 'extend', 'offset', 'mirror'], ['move', 'copy', 'rotate', 'scale']] },
         { name: 'CONSTRAIN', columns: [['gc-horizontal', 'gc-vertical', 'gc-coincident'], ['gc-parallel', 'gc-perpendicular', 'gc-tangent'], ['constraint-add', 'part-sketch-edit']] },
         { name: 'PATTERN', columns: [['array', 'mirror']] },
+        { name: 'SELECT', columns: [['selectall', 'clear-selection'], ['group', 'ungroup']] },
         { name: 'FORMAT', columns: [['part-sketch-edit']] },
         { name: 'FINISH SKETCH', large: ['part-finish-sketch'], columns: [['part-look-at']] }
     ]);
@@ -384,6 +385,55 @@
         const syncPart = app => { if (!app.doc) return; app.part = new K.PartDocument(app.doc.part || { name: app.doc.name }); app.partDoc = app.doc; app.partBodyIds = []; if (app.part) app.part.result = null; };
         proto.partUndo = async function () { if (!this.doc) return; this.doc.undo(); syncPart(this); if (this.refresh) this.refresh(); };
         proto.partRedo = async function () { if (!this.doc) return; this.doc.redo(); syncPart(this); if (this.refresh) this.refresh(); };
+
+        /* Sketch-entity picking: clicks/window selection resolve sketch
+           entities (they are not doc.entities, so the doc index never hits
+           them — which made Group etc. unreachable with the mouse). */
+        const segDist2 = (p, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], wx = p[0] - a[0], wy = p[1] - a[1], L = vx * vx + vy * vy, t = L ? Math.max(0, Math.min(1, (wx * vx + wy * vy) / L)) : 0; return Math.hypot(wx - t * vx, wy - t * vy); };
+        function sketchHit(app, point, filter) {
+            const m = app.sketchMode ? app.sketchMode() : null; if (!m || !m.active || !app.camera) return null;
+            const part = m.part ? m.part() : (app.ensurePart ? app.ensurePart() : null);
+            const sk = part && part.sketch ? part.sketch(m.sketchId) : null; if (!sk) return null;
+            let best = null;
+            for (const e of sk.entities) {
+                if (filter && !filter(e)) continue;
+                let d = Infinity;
+                if (e.type === 'CIRCLE' || e.type === 'ARC') {
+                    const axes = K.Geo && K.Geo.conicAxes ? K.Geo.conicAxes(e) : null;
+                    const c = app.camera.project(e.center || e.position || [0, 0, 0]);
+                    const r = axes ? Math.abs(app.camera.project(V.add(e.center, axes.x))[0] - c[0]) : 0;
+                    d = Math.abs(Math.hypot(point[0] - c[0], point[1] - c[1]) - r);
+                    if (e.type === 'ARC' && axes) { const a = app.camera.project(V.add(e.center, axes.x)), b = app.camera.project(V.add(e.center, V.mul(axes.x, -1))); d = Math.min(d, Math.hypot(point[0] - a[0], point[1] - a[1]), Math.hypot(point[0] - b[0], point[1] - b[1])); }
+                } else {
+                    const pts = e.points || (e.position ? [e.position] : []);
+                    if (!pts.length) continue;
+                    const sp = pts.map(q => app.camera.project(q));
+                    if (sp.length === 1) d = Math.hypot(sp[0][0] - point[0], sp[0][1] - point[1]);
+                    else { const n = e.closed ? sp.length : sp.length - 1; for (let i = 0; i < n; i++) d = Math.min(d, segDist2(point, sp[i], sp[(i + 1) % sp.length])); }
+                }
+                if (d <= 9 && (!best || d < best.distance)) best = { e, distance: d };
+            }
+            return best ? { e: best.e, distance: best.distance, depth: 0, segments: [], faces: [], g: { segments: [], triangles: [], points: [], texts: [] } } : null;
+        }
+        const baseHit = proto.hit;
+        if (typeof baseHit === 'function') proto.hit = function (p, filter = null) { const h = baseHit.call(this, p, filter); if (h) return h; try { return sketchHit(this, p, filter); } catch { return null; } };
+        const baseSelectWindow = proto.selectWindow;
+        if (typeof baseSelectWindow === 'function') proto.selectWindow = function (a, b, add) {
+            const r = baseSelectWindow.call(this, a, b, add);
+            try {
+                const m = this.sketchMode ? this.sketchMode() : null;
+                if (m && m.active && K.PartSketchDraw && m.plane) {
+                    const part = m.part ? m.part() : (this.ensurePart ? this.ensurePart() : null);
+                    const sk = part && part.sketch ? part.sketch(m.sketchId) : null;
+                    if (sk) {
+                        const la = K.PartSketchDraw.toLocal2(m.plane, this.snapPoint(a)), lb = K.PartSketchDraw.toLocal2(m.plane, this.snapPoint(b));
+                        const ids = K.PartSketchDraw.rectSelect(sk, [la[0], la[1], lb[0], lb[1]], b[0] < a[0] ? 'crossing' : 'window', m.plane);
+                        if (ids.length) { for (const id of ids) this.doc.selection.add(id); this.selectionChanged(); }
+                    }
+                }
+            } catch { /* best-effort sketch window selection */ }
+            return r;
+        };
 
         /* plane-pick: after a selection, create a sketch on a picked planar face. */
         const selectAt = proto.selectAt;
