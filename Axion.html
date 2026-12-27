@@ -13091,9 +13091,17 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 case 'explode':
                     this.explode();
                     break;
-                case 'group':
-                    this.groupDialog();
+                case 'group': {
+                    const selected = this.doc.selected(true);
+                    if (selected.length < 2)
+                        throw Error('Select at least two objects to group.');
+                    const groupId = K.uid('group');
+                    this.doc.transaction('Create group', () => {
+                        selected.forEach(e => this.doc.replace(e.id, { ...e, group: groupId, groupName: 'Group' }));
+                    });
+                    this.log('GROUP', selected.length + ' object(s) grouped.');
                     break;
+                }
                 case 'ungroup': {
                     const selected = this.doc.selected(true);
                     if (!selected.length)
