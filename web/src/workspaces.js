@@ -4,9 +4,9 @@
     'use strict';
     const K = root.Axion;
     const config = {
-        MODEL: { label: 'Model', defaultTab: 'SOLID', tabs: ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'UTILITIES', 'HELP'] },
-        DRAWING: { label: 'Drawing', defaultTab: 'DRAFTING', tabs: ['DRAFTING', 'UTILITIES', 'VIEWS', 'HELP'] },
-        ASSEMBLY: { label: 'Assembly', defaultTab: 'ASSEMBLY', tabs: ['ASSEMBLY', 'SOLID', 'MESH', 'UTILITIES', 'HELP'] }
+        MODEL: { label: 'Model', defaultTab: 'SOLID', tabs: ['SOLID', 'PART', 'SURFACE', 'MESH'] },
+        DRAWING: { label: 'Drawing', defaultTab: 'DRAFTING', tabs: ['DRAFTING', 'UTILITIES', 'VIEWS'] },
+        ASSEMBLY: { label: 'Assembly', defaultTab: 'ASSEMBLY', tabs: ['ASSEMBLY', 'SOLID', 'MESH', 'UTILITIES'] }
     };
     const order = ['MODEL', 'DRAWING', 'ASSEMBLY'];
     /* Legacy ribbon names still used by a few older commands. */
@@ -24,19 +24,19 @@
     const docTypes = {
         part: {
             label: 'Part', typeLabel: 'Part', workspace: 'MODEL',
-            tabs: ['PART', 'SKETCH', 'SOLID', 'SURFACE', 'UTILITIES', 'HELP'], defaultTab: 'PART'
+            tabs: ['PART', 'SKETCH', 'SOLID', 'SURFACE', 'UTILITIES'], defaultTab: 'PART'
         },
         assembly: {
             label: 'Assembly', typeLabel: 'Assembly', workspace: 'ASSEMBLY',
-            tabs: ['ASSEMBLY', 'UTILITIES', 'HELP'], defaultTab: 'ASSEMBLY'
+            tabs: ['ASSEMBLY', 'UTILITIES'], defaultTab: 'ASSEMBLY'
         },
         drawing: {
             label: 'Drawing', typeLabel: 'Drawing', workspace: 'DRAWING',
-            tabs: ['DRAFTING', 'ANNOTATE', 'UTILITIES', 'HELP'], defaultTab: 'DRAFTING'
+            tabs: ['DRAFTING', 'ANNOTATE', 'UTILITIES'], defaultTab: 'DRAFTING'
         },
         drawing2d: {
             label: '2D Drawing', typeLabel: '2D Drawing', workspace: 'DRAWING',
-            tabs: ['SKETCH', 'DRAFTING', 'UTILITIES', 'VIEWS', 'HELP'], defaultTab: 'DRAFTING'
+            tabs: ['SKETCH', 'DRAFTING', 'UTILITIES', 'VIEWS'], defaultTab: 'DRAFTING'
         }
     };
     const DEFAULT_DOC_TYPE = 'drawing2d';
