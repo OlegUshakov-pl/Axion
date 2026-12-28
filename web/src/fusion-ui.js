@@ -51,7 +51,7 @@
     U.groups.SKETCH = rename([...take('Home'), ...take('Parametric')], {
         'Draw': 'CREATE', 'Modify': 'MODIFY', 'Annotation': 'ANNOTATE', 'Layers': 'LAYERS',
         'Properties': 'PROPERTIES', 'Selection': 'SELECT', 'Geometric': 'CONSTRAIN',
-        'Dimensions and parameters': 'DIMENSIONS', 'Solve and inspect': 'INSPECT', 'Example': 'EXAMPLE'
+        'Dimensions and parameters': 'DIMENSIONS'
     });
     U.groups.DRAFTING = rename([...take('Drafting'), ...take('Annotate'), ...take('Text'), ...take('Blocks'), ...take('Productivity')], {
         'Blocks': 'CREATE', 'Reusable content': 'CREATE', 'Dynamic behavior': 'MODIFY',
