@@ -69,10 +69,8 @@
     });
     U.groups.UTILITIES = rename([...take('Manage'), ...take('View'), ...take('Insert'), ...take('Exchange')], {
         'Drawing': 'CREATE', 'Maintenance': 'MODIFY', 'Performance': 'INSPECT',
-        'Interoperability': 'INSERT', 'Learn': 'HELP', 'Standard views': 'NAVIGATE',
-        'Visual styles': 'DISPLAY', 'Navigation': 'NAVIGATE', 'Workspace': 'OPTIONS',
+        'Interoperability': 'INSERT', 'Standard views': 'NAVIGATE', 'Visual styles': 'DISPLAY', 'Navigation': 'NAVIGATE', 'Workspace': 'OPTIONS',
         'Capture': 'INSERT', 'Exchange': 'INSERT', 'Organization': 'CREATE',
-        'Example drawings': 'EXAMPLE', 'Local workspace': 'OPTIONS',
         'Original and edited source': 'INSERT', 'Regenerate supported objects': 'INSERT',
         'Native planar B-reps': 'INSERT', 'Selection and quantities': 'INSPECT',
         'Curve stations': 'CONSTRUCT', 'Curve editing': 'MODIFY', 'Layer states': 'LAYERS',
