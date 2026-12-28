@@ -53,7 +53,7 @@
         'Properties': 'PROPERTIES', 'Selection': 'SELECT', 'Geometric': 'CONSTRAIN',
         'Dimensions and parameters': 'DIMENSIONS', 'Solve and inspect': 'INSPECT', 'Example': 'EXAMPLE'
     });
-    U.groups.DRAFTING = rename([...take('Drafting'), ...take('Annotate'), ...take('Text'), ...take('Blocks'), ...take('Productivity'), ...take('Parametric')], {
+    U.groups.DRAFTING = rename([...take('Drafting'), ...take('Annotate'), ...take('Text'), ...take('Blocks'), ...take('Productivity')], {
         'Blocks': 'CREATE', 'Reusable content': 'CREATE', 'Dynamic behavior': 'MODIFY',
         'Geometric': 'CONSTRAIN', 'Dimensions and parameters': 'PARAMETERS', 'Solve and inspect': 'INSPECT',
         'Annotation': 'ANNOTATE', 'Dimensions': 'DIMENSIONS', 'Text': 'TEXT',
@@ -67,11 +67,11 @@
     U.groups.ASSEMBLY = rename([...take('Assembly'), ...take('Solids', ['Surfaces and analysis'])], {
         'Spatial constraints': 'ASSEMBLE', 'Design': 'CONSTRUCT', 'Surfaces and analysis': 'INSPECT'
     });
-    U.groups.UTILITIES = rename([...take('Manage'), ...take('View'), ...take('Insert'), ...take('Exchange'), ...take('Productivity')], {
+    U.groups.UTILITIES = rename([...take('Manage'), ...take('View'), ...take('Insert'), ...take('Exchange')], {
         'Drawing': 'CREATE', 'Maintenance': 'MODIFY', 'Performance': 'INSPECT',
         'Interoperability': 'INSERT', 'Learn': 'HELP', 'Standard views': 'NAVIGATE',
         'Visual styles': 'DISPLAY', 'Navigation': 'NAVIGATE', 'Workspace': 'OPTIONS',
-        'Capture': 'INSERT', 'Drawing': 'INSERT', 'Exchange': 'INSERT', 'Organization': 'CREATE',
+        'Capture': 'INSERT', 'Exchange': 'INSERT', 'Organization': 'CREATE',
         'Example drawings': 'EXAMPLE', 'Local workspace': 'OPTIONS',
         'Original and edited source': 'INSERT', 'Regenerate supported objects': 'INSERT',
         'Native planar B-reps': 'INSERT', 'Selection and quantities': 'INSPECT',
@@ -106,15 +106,6 @@
         { name: 'RESOURCES', columns: [['palette', 'toggle-command-line'], ['demo-2d', 'demo-3d', 'theme']] }
     ];
     U.tabOrder = ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'DRAFTING', 'ANNOTATE', 'ASSEMBLY', 'UTILITIES', 'HELP'];
-
-    // Safety net: no legacy command disappears from the visible workspace.
-    const visible = new Set([...U.tabOrder, 'FINISH SKETCH'].flatMap(tab => U.groups[tab] || []).flatMap(g => [...(g.large || []), ...(g.columns || []).flat()]));
-    const missing = [...new Set(Object.values(legacy).flat().flatMap(g => [...(g.large || []), ...(g.columns || []).flat()]))].filter(id => !visible.has(id) && U.commands.some(c => c.id === id));
-    if (missing.length) {
-        const columns = [];
-        for (let i = 0; i < missing.length; i += 4) columns.push(missing.slice(i, i + 4));
-        U.groups.UTILITIES.push({ name: 'MORE COMMANDS', columns });
-    }
 
     U.sketchTools = new Set(['line', 'polyline', 'rectangle', 'circle', 'arc', 'ellipse', 'spline', 'polygon', 'point',
         'trim', 'extend', 'fillet', 'chamfer', 'offset', 'move', 'copy', 'rotate', 'scale', 'mirror', 'array',

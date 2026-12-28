@@ -5,7 +5,7 @@
     const K = root.Axion;
     const config = {
         MODEL: { label: 'Model', defaultTab: 'SOLID', tabs: ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'UTILITIES', 'HELP'] },
-        DRAWING: { label: 'Drawing', defaultTab: 'DRAFTING', tabs: ['SKETCH', 'DRAFTING', 'UTILITIES', 'VIEWS', 'HELP'] },
+        DRAWING: { label: 'Drawing', defaultTab: 'DRAFTING', tabs: ['DRAFTING', 'UTILITIES', 'VIEWS', 'HELP'] },
         ASSEMBLY: { label: 'Assembly', defaultTab: 'ASSEMBLY', tabs: ['ASSEMBLY', 'SOLID', 'MESH', 'UTILITIES', 'HELP'] }
     };
     const order = ['MODEL', 'DRAWING', 'ASSEMBLY'];
@@ -20,8 +20,7 @@
     const resolveTab = (workspace, tab) => aliases[tab] || tab;
 
     /* Task 1 — Document Types. The ribbon depends on the document type, not on
-       a free-standing workspace switch. `tabs: null` keeps the full legacy
-       ribbon (used by 2D Drawing legacy documents). */
+       a free-standing workspace switch. */
     const docTypes = {
         part: {
             label: 'Part', typeLabel: 'Part', workspace: 'MODEL',
@@ -37,7 +36,7 @@
         },
         drawing2d: {
             label: '2D Drawing', typeLabel: '2D Drawing', workspace: 'DRAWING',
-            tabs: null, defaultTab: 'DRAFTING'
+            tabs: ['SKETCH', 'DRAFTING', 'UTILITIES', 'VIEWS', 'HELP'], defaultTab: 'DRAFTING'
         }
     };
     const DEFAULT_DOC_TYPE = 'drawing2d';
