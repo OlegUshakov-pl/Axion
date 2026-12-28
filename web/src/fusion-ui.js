@@ -53,29 +53,22 @@
         'Properties': 'PROPERTIES', 'Selection': 'SELECT', 'Geometric': 'CONSTRAIN',
         'Dimensions and parameters': 'DIMENSIONS'
     });
-    U.groups.DRAFTING = rename([...take('Drafting'), ...take('Annotate'), ...take('Text'), ...take('Blocks'), ...take('Productivity')], {
-        'Blocks': 'CREATE', 'Reusable content': 'CREATE', 'Dynamic behavior': 'MODIFY',
-        'Geometric': 'CONSTRAIN', 'Dimensions and parameters': 'PARAMETERS', 'Solve and inspect': 'INSPECT',
-        'Annotation': 'ANNOTATE', 'Dimensions': 'DIMENSIONS', 'Text': 'TEXT',
-        'Patterns': 'CREATE', 'Layer & style': 'LAYERS', 'Text resources': 'INSERT',
-        'Associative annotations': 'ANNOTATE', 'Text search': 'INSPECT',
-        'Selection and quantities': 'INSPECT', 'Curve stations': 'CONSTRUCT', 'Curve editing': 'MODIFY',
-        'Layer states': 'LAYERS', 'Linked schedules': 'INSERT', 'Example': 'EXAMPLE',
-        'Surface finish': 'ANNOTATE', 'Positions': 'ANNOTATE', 'Tolerance & rotate': 'ANNOTATE',
-        'References': 'INSERT'
-    });
+    U.groups.DRAFTING = [
+        { name: 'Draw', large: ['line', 'circle', 'polyline', 'rectangle', 'arc', 'ellipse', 'spline', 'polygon', 'point'], columns: [['move', 'copy', 'rotate'], ['mirror', 'scale', 'offset'], ['trim', 'extend', 'erase'], ['fillet', 'chamfer', 'array']] },
+        { name: 'Modify', large: [], columns: [['dimension', 'dim-vertical', 'dim-horizontal'], ['dim-angular', 'dim-radius', 'dim-diameter'], ['centerline', 'centermark']] },
+        { name: 'Dimensions', large: ['dimension', 'dim-vertical', 'dim-horizontal', 'dim-angular'], columns: [['measure', 'area'], ['centerline', 'centermark'], ['dim-radius', 'dim-diameter']] },
+        { name: 'Annotate', large: ['dimension', 'dim-vertical', 'dim-horizontal', 'dim-angular', 'text', 'hatch', 'measure'], columns: [['centerline', 'centermark'], ['dim-radius', 'dim-diameter']] },
+        { name: 'Layers', large: ['layers'], columns: [['new-layer', 'all-layers-on'], ['filter']] }
+    ];
     U.groups.ASSEMBLY = rename([...take('Assembly'), ...take('Solids', ['Surfaces and analysis'])], {
         'Spatial constraints': 'ASSEMBLE', 'Design': 'CONSTRUCT', 'Surfaces and analysis': 'INSPECT'
     });
-    U.groups.UTILITIES = rename([...take('Manage'), ...take('View'), ...take('Insert'), ...take('Exchange')], {
-        'Drawing': 'CREATE', 'Maintenance': 'MODIFY', 'Performance': 'INSPECT',
-        'Interoperability': 'INSERT', 'Standard views': 'NAVIGATE', 'Visual styles': 'DISPLAY', 'Navigation': 'NAVIGATE', 'Workspace': 'OPTIONS',
-        'Capture': 'INSERT', 'Exchange': 'INSERT', 'Organization': 'CREATE',
-        'Original and edited source': 'INSERT', 'Regenerate supported objects': 'INSERT',
-        'Native planar B-reps': 'INSERT', 'Selection and quantities': 'INSPECT',
-        'Curve stations': 'CONSTRUCT', 'Curve editing': 'MODIFY', 'Layer states': 'LAYERS',
-        'Linked schedules': 'INSERT', 'Dimensions and parameters': 'DIMENSIONS'
-    });
+    U.groups.UTILITIES = [
+        { name: 'File', large: ['save', 'export-dxf', 'export-dwg', 'export-svg', 'export-png', 'print'], columns: [['save-legacy']] },
+        { name: 'Drawing', large: ['units', 'audit', 'purge'], columns: [['new-layer', 'all-layers-on', 'filter']] },
+        { name: 'View', large: ['view-iso', 'fit', 'orbit', 'home'], columns: [['zoomin', 'zoomout', 'pan']] },
+        { name: 'Settings', large: ['theme', 'settings'], columns: [] }
+    ];
     U.groups.PART = [
         { name: 'SKETCH', large: ['part-sketch', 'part-sketch-edit'], columns: [['part-workplane', 'part-workaxis'], ['part-new', 'part-parameters']] },
         { name: 'CREATE', large: ['part-extrude', 'part-revolve'], columns: [['part-hole'], ['part-pattern', 'part-mirror'], ['part-sweep', 'part-loft']] },
@@ -84,7 +77,7 @@
     ];
     U.groups['FINISH SKETCH'] = [
         { name: 'SKETCH', large: ['finish-tool', 'close-tool', 'cancel-tool'], columns: [['repeat-last', 'undo', 'redo']] },
-        { name: 'SELECT', columns: [['selectall', 'clear-selection'], ['group', 'ungroup']] },
+        { name: 'SELECT', columns: [['selectall', 'group', 'ungroup']] },
         { name: 'CONSTRAIN', columns: [['gc-horizontal', 'gc-vertical', 'gc-coincident'], ['gc-parallel', 'gc-perpendicular', 'gc-tangent']] },
         { name: 'LAYERS', custom: 'layers' }
     ];

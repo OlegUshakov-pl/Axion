@@ -1,7 +1,7 @@
 /* Run: node tests/core.test.js — no npm dependencies. */
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-for(const f of ['math','geometry','model','csg','exchange','examples'])require('../web/src/'+f+'.js');
+for(const f of ['math','geometry','model','csg','exchange'])require('../web/src/'+f+'.js');require('../tests/fixtures/examples.js');
 const K=globalThis.Axion,{V,M,TAU}=K.Math,G=K.Geo,X=K.Exchange;
 const results=[];let failures=0;
 function test(name,fn){try{fn();results.push({name,status:'passed'});console.log('PASS',name);}catch(error){failures++;results.push({name,status:'failed',error:error.message});console.error('FAIL',name,'\n ',error.stack);}}

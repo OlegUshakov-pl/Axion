@@ -4,8 +4,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 // Load Axion modules
-for (const f of ['math', 'geometry', 'model', 'csg', 'exchange', 'examples'])
+for (const f of ['math', 'geometry', 'model', 'csg', 'exchange'])
   require('../web/src/' + f + '.js');
+require('../tests/fixtures/examples.js');
 const K = globalThis.Axion;
 const { V, M, TAU } = K.Math;
 const G = K.Geo;
