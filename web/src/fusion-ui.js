@@ -101,7 +101,7 @@
     /* HELP tab (spec item #3): Utilities-level Help with About. */
     U.groups.HELP = [
         { name: 'ABOUT', large: ['about'], columns: [['help', 'settings']] },
-        { name: 'RESOURCES', columns: [['palette'], ['demo-2d', 'demo-3d', 'theme']] }
+        { name: 'RESOURCES', columns: [['palette'], ['theme']] }
     ];
     U.tabOrder = ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'DRAFTING', 'ANNOTATE', 'ASSEMBLY', 'UTILITIES', 'HELP'];
 
