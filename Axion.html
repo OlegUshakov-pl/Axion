@@ -256,7 +256,7 @@ svg{width:20px;height:20px;flex-shrink:0}.property-hint .hint-icon svg{width:22p
   </section>
   <aside id="properties" class="side-panel"><div class="panel-header"><span>Properties</span><div class="panel-header-actions"><button class="icon-button small" data-action="clear-selection" title="Clear selection" aria-label="Clear selection"><span data-icon="deselect"></span></button><button class="icon-button small" data-action="toggle-properties" title="Hide properties" aria-label="Hide properties"><span data-icon="chevron-right"></span></button></div></div><div id="command-panel" hidden></div><div id="inspector" class="panel-scroll"></div><div class="panel-resizer right-resizer" aria-label="Resize properties"></div></aside>   <div id="timeline" class="side-panel timeline-panel" aria-label="Operation history"><div class="panel-header"><span>TIMELINE</span><div class="panel-header-actions"><button class="icon-button small" data-action="timeline-dock-left" title="Dock left" aria-label="Dock timeline left" data-timeline-dock="left"><span data-icon="chevron-left"></span></button><button class="icon-button small" data-action="timeline-dock-right" title="Dock right" aria-label="Dock timeline right" data-timeline-dock="right"><span data-icon="chevron-right"></span></button><button class="icon-button small" data-action="timeline-dock-bottom" title="Dock bottom" aria-label="Dock timeline bottom" data-timeline-dock="bottom"><span data-icon="chevron-down"></span></button><button class="icon-button small" data-action="toggle-timeline" title="Collapse / expand timeline" aria-label="Collapse or expand timeline" aria-pressed="false"><span data-icon="sidebar"></span></button></div></div><span class="timeline-label" hidden>TIMELINE</span><div id="timeline-items"></div><span id="timeline-hint">Click an operation · double-click for details</span><div class="panel-resizer timeline-resizer" aria-label="Resize timeline"></div></div>
  </main>
- <section id="command-dock" aria-label="Command line" hidden><div id="command-resizer" aria-label="Resize command line"></div><div id="command-history" role="log" aria-live="polite"><div><span class="history-label">Axion</span><span>Precision starts here. Open a drawing or choose a tool.</span></div></div><div id="command-row"><span class="command-symbol">›_</span><span id="command-prefix">Command:</span><input id="command-input" placeholder="Type a command or search…" aria-label="CAD command input" spellcheck="false" autocomplete="off" autocapitalize="off"><span id="command-shortcut">Ctrl + K</span><button class="icon-button small" data-action="command-history" title="Expand command history" aria-label="Expand command history"><span data-icon="chevron-up"></span></button></div><div id="command-suggestions" hidden></div></section>
+
   <footer id="statusbar"><div id="layout-tabs"><button class="active" data-layout="model">Model</button><button data-layout="sheet">Sheet A3</button></div><div class="status-coordinates"><span id="coordinates">0.000, 0.000, 0.000</span></div><span id="sketch-status" class="sketch-status" hidden></span><div id="status-toggles"></div><div class="status-right"><span id="selection-status">No selection</span><span class="status-divider"></span><button data-action="units" id="units-status">mm</button><span class="status-divider"></span><button data-action="diagnostics" id="frame-status">— ms</button><button class="status-panel-button" data-action="toggle-properties" title="Show / hide properties"><span data-icon="sidebar"></span></button></div></footer>
 </div>
 <div id="file-menu" class="popover" hidden></div><div id="context-menu" class="popover" hidden></div><div id="marking-menu" hidden></div><div id="ribbon-tooltip" hidden></div><div id="toast-stack" aria-live="polite"></div>
@@ -8186,18 +8186,18 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
         ['box', 'Box', 'BOX', 'Create a closed rectangular mesh solid', 'box'], ['cylinder', 'Cylinder', 'CYLINDER · CYL', 'Create a cylindrical mesh solid', 'cylinder'], ['sphere', 'Sphere', 'SPHERE', 'Create a spherical mesh solid', 'sphere'], ['cone', 'Cone', 'CONE', 'Create a cone or truncated cone', 'cone'], ['torus', 'Torus', 'TORUS', 'Create a toroidal mesh solid', 'torus'], ['extrude', 'Extrude', 'EXTRUDE · EXT', 'Extrude a selected closed planar profile', 'extrude'], ['revolve', 'Revolve', 'REVOLVE · REV', 'Revolve a closed profile about an axis', 'revolve'], ['union', 'Union', 'UNION · UNI', 'Combine closed mesh solids', 'union'], ['subtract', 'Subtract', 'SUBTRACT · SU', 'Subtract subsequent solids from the first', 'subtract'], ['intersect', 'Intersect', 'INTERSECT · IN', 'Keep the common volume of solids', 'intersect'], ['section', 'Section at Z', 'SECTION · SEC', 'Generate a horizontal mesh section', 'section'], ['transform3d', '3D transform', 'TRANSFORM3D', 'Translate and rotate in 3D', 'move'],
         ['new', 'New drawing', 'NEW', 'Create an empty local document', 'new'], ['new-part', 'New Part', 'NEWPART', 'Create a new Part document', 'solid'], ['new-assembly', 'New Assembly', 'NEWASSEMBLY', 'Create a new Assembly document', 'assembly'], ['new-drawing', 'New Drawing', 'NEWDRAWING', 'Create a new Drawing document', 'drawing'], ['new-drawing2d', 'New 2D Drawing (legacy)', 'NEWDRAWING2D', 'Create a legacy 2D drawing document', 'new'], ['open', 'Open drawing', 'OPEN', 'Open DXF, DWG or Axion project', 'open'], ['insert', 'Insert drawing', 'INSERT', 'Merge a DXF or native project into this drawing', 'import'], ['save', 'Save project', 'SAVE · QSAVE', 'Save a native .axprt, .axasm or .axdrw document', 'save'], ['save-legacy', 'Save legacy .kcad', 'SAVELEGACY', 'Export the editable drawing as a legacy .kcad project', 'save'], ['export-dxf', 'Export DXF', 'DXFOUT', 'Write ASCII DXF with analytic entities', 'dxf'], ['export-dwg', 'Export DWG', 'DWGOUT', 'Convert through an installed local DWG codec', 'dwg'], ['export-svg', 'Export SVG', 'SVGOUT', 'Export a vector drawing', 'svg'], ['export-png', 'Export PNG', 'PNGOUT', 'Capture the current viewport', 'image'], ['print', 'Print / plot', 'PLOT', 'Print a fitted A3 drawing sheet', 'print'],
         ['undo', 'Undo', 'UNDO · U', 'Undo the last edit', 'undo'], ['redo', 'Redo', 'REDO', 'Redo an undone edit', 'redo'], ['fit', 'Zoom extents', 'ZOOM · Z', 'Fit visible geometry to the viewport', 'fit'], ['zoomin', 'Zoom in', 'ZOOMIN', 'Zoom toward the viewport center', 'zoomin'], ['zoomout', 'Zoom out', 'ZOOMOUT', 'Zoom away from the viewport center', 'zoomout'], ['pan', 'Pan', 'PAN · P', 'Drag to pan the drawing', 'pan'], ['orbit', 'Orbit', '3DORBIT', 'Drag to orbit the model', 'orbit'], ['view-top', 'Top view', 'TOP', 'Orthographic top view', 'top'], ['view-front', 'Front view', 'FRONT', 'Orthographic front view', 'front'], ['view-right', 'Right view', 'RIGHT', 'Orthographic right view', 'right'], ['view-left', 'Left view', 'LEFT', 'Orthographic left view', 'right'], ['view-back', 'Back view', 'BACK', 'Orthographic rear view', 'front'], ['view-iso', 'Isometric view', 'ISO', 'South-east isometric view', 'box'], ['view-home', 'Home view', 'HOME', 'Isometric view fitted to the model', 'home'], ['wireframe', 'Wireframe', 'WIREFRAME', 'Line-only visual style', 'wireframe'], ['shaded-edges', 'Shaded with edges', 'SHADEDGES', 'Lit meshes with edge outlines', 'shaded'], ['shaded', 'Shaded', 'SHADED', 'Lit surfaces without edges', 'sphere'], ['xray', 'X-ray', 'XRAY', 'Transparent mesh preview', 'box'], ['perspective', 'Perspective', 'PERSPECTIVE', 'Toggle perspective projection', 'perspective'],
-        ['grid', 'Grid display', 'GRID · F7', 'Toggle the adaptive construction grid', 'grid'], ['snap', 'Grid snap', 'SNAP · F9', 'Snap drafting points to the grid', 'snap'], ['osnap', 'Object snap', 'OSNAP · F3', 'Endpoints, midpoints, centers and intersections', 'osnap'], ['ortho', 'Ortho', 'ORTHO · F8', 'Constrain lines to X or Y', 'ortho'], ['polar', 'Polar tracking', 'POLAR · F10', 'Constrain to 15-degree angular increments', 'polar'], ['lineweights', 'Lineweights', 'LWEIGHT', 'Toggle screen lineweights', 'lineweight'], ['theme', 'Switch theme', 'THEME', 'Switch between dark and light', 'sun'], ['toggle-command-line', 'Show Command Line', 'COMMANDLINE', 'Show or hide the command line', 'terminal'], ['toggle-timeline', 'Toggle Timeline', 'TIMELINE', 'Show or hide the Timeline panel', 'timeline'], ['toggle-explorer', 'Drawing explorer', 'EXPLORER', 'Show or hide the left panel', 'layers'], ['toggle-properties', 'Properties', 'PROPERTIES', 'Show or hide the right panel', 'sidebar'], ['properties', 'Properties', 'PROPERTIES', 'Show properties of the selection', 'sidebar'], ['layers', 'Layer manager', 'LAYER · LA', 'Manage layer names, colors and visibility', 'layers'], ['new-layer', 'New layer', 'NEWLAYER', 'Create a named drawing layer', 'plus'], ['all-layers-on', 'Show all layers', 'LAYON', 'Restore visibility of every layer', 'eye'], ['units', 'Drawing units', 'UNITS · UN', 'Set units metadata and drafting defaults', 'units'], ['audit', 'Audit drawing', 'AUDIT', 'Validate native entity data', 'audit'], ['purge', 'Purge unused layers', 'PURGE', 'Remove unused non-current layers', 'purge'], ['filter', 'Select by filter', 'FILTER', 'Select entities by layer and type', 'filter'], ['selectall', 'Select all', 'SELECTALL', 'Select visible, unlocked entities', 'selectall'], ['clear-selection', 'Clear selection', 'DESELECT', 'Deselect all entities', 'deselect'], ['repeat-last', 'Repeat last command', 'REPEAT · RPT', 'Repeat the last command with the same options', 'copy'], ['demo-2d', 'Courtyard House example', 'DEMO2D', 'Open the editable architectural plan', 'drawing'], ['demo-3d', 'Precision fixture example', 'DEMO3D', 'Open the editable mechanical assembly', 'box'], ['benchmark', 'Rendering stress scene', 'BENCHMARK', 'Generate a dense grid of line entities', 'bench'], ['diagnostics', 'Renderer diagnostics', 'DIAGNOSTICS', 'Inspect the active renderer and geometry counts', 'speed'], ['dwg-setup', 'DWG codec status', 'DWGSETUP', 'Check the optional local conversion bridge', 'dwg'], ['help', 'Help & shortcuts', 'HELP · F1', 'Usage, supported formats and keyboard controls', 'help'], ['about', 'About', 'ABOUT', 'About Axion and version information', 'info'], ['palette', 'Command palette', 'Ctrl+K', 'Find and run any available command', 'search'], ['settings', 'Settings', 'SETTINGS · OPTIONS', 'Appearance and application preferences', 'settings']
+        ['grid', 'Grid display', 'GRID · F7', 'Toggle the adaptive construction grid', 'grid'], ['snap', 'Grid snap', 'SNAP · F9', 'Snap drafting points to the grid', 'snap'], ['osnap', 'Object snap', 'OSNAP · F3', 'Endpoints, midpoints, centers and intersections', 'osnap'], ['ortho', 'Ortho', 'ORTHO · F8', 'Constrain lines to X or Y', 'ortho'], ['polar', 'Polar tracking', 'POLAR · F10', 'Constrain to 15-degree angular increments', 'polar'], ['lineweights', 'Lineweights', 'LWEIGHT', 'Toggle screen lineweights', 'lineweight'], ['theme', 'Switch theme', 'THEME', 'Switch between dark and light', 'sun'], ['toggle-timeline', 'Toggle Timeline', 'TIMELINE', 'Show or hide the Timeline panel', 'timeline'], ['toggle-explorer', 'Drawing explorer', 'EXPLORER', 'Show or hide the left panel', 'layers'], ['toggle-properties', 'Properties', 'PROPERTIES', 'Show or hide the right panel', 'sidebar'], ['properties', 'Properties', 'PROPERTIES', 'Show properties of the selection', 'sidebar'], ['layers', 'Layer manager', 'LAYER · LA', 'Manage layer names, colors and visibility', 'layers'], ['new-layer', 'New layer', 'NEWLAYER', 'Create a named drawing layer', 'plus'], ['all-layers-on', 'Show all layers', 'LAYON', 'Restore visibility of every layer', 'eye'], ['units', 'Drawing units', 'UNITS · UN', 'Set units metadata and drafting defaults', 'units'], ['audit', 'Audit drawing', 'AUDIT', 'Validate native entity data', 'audit'], ['purge', 'Purge unused layers', 'PURGE', 'Remove unused non-current layers', 'purge'], ['filter', 'Select by filter', 'FILTER', 'Select entities by layer and type', 'filter'], ['selectall', 'Select all', 'SELECTALL', 'Select visible, unlocked entities', 'selectall'], ['clear-selection', 'Clear selection', 'DESELECT', 'Deselect all entities', 'deselect'], ['repeat-last', 'Repeat last command', 'REPEAT · RPT', 'Repeat the last command with the same options', 'copy'], ['demo-2d', 'Courtyard House example', 'DEMO2D', 'Open the editable architectural plan', 'drawing'], ['demo-3d', 'Precision fixture example', 'DEMO3D', 'Open the editable mechanical assembly', 'box'], ['diagnostics', 'Renderer diagnostics', 'DIAGNOSTICS', 'Inspect the active renderer and geometry counts', 'speed'], ['dwg-setup', 'DWG codec status', 'DWGSETUP', 'Check the optional local conversion bridge', 'dwg'], ['help', 'Help & shortcuts', 'HELP · F1', 'Usage, supported formats and keyboard controls', 'help'], ['about', 'About', 'ABOUT', 'About Axion and version information', 'info'], ['palette', 'Command palette', 'Ctrl+K', 'Find and run any available command', 'search'], ['settings', 'Settings', 'SETTINGS · OPTIONS', 'Appearance and application preferences', 'settings']
     ].map(([id, label, alias, description, icon]) => ({ id, label, alias, description, icon }));
     const get = id => commands.find(c => c.id === id) || { id, label: id, description: id, icon: id };
     const groups = {
         Home: [{ name: 'Draw', large: ['line', 'circle'], columns: [['polyline', 'rectangle', 'arc'], ['ellipse', 'spline', 'polygon'], ['point']] }, { name: 'Modify', columns: [['move', 'copy', 'rotate'], ['mirror', 'scale', 'offset'], ['trim', 'extend', 'erase'], ['fillet', 'chamfer', 'array']] }, { name: 'Annotation', large: ['dimension'], columns: [['text', 'hatch', 'measure'], ['dim-vertical', 'dim-horizontal'], ['dim-angular', 'centerline', 'centermark'], ['dim-radius', 'dim-diameter']] }, { name: 'Layers', custom: 'layers', dialog: 'layers' }, { name: 'Properties', custom: 'properties' }, { name: 'Selection', columns: [['selectall', 'group', 'match']] }],
-        Insert: [{ name: 'Drawing', large: ['open', 'insert'], columns: [['new', 'save', 'dwg-setup']] }, { name: 'Exchange', large: ['export-dxf', 'export-dwg'], columns: [['export-svg', 'export-png', 'print']] }, { name: 'Organization', large: ['group', 'ungroup'], columns: [['join', 'explode', 'layers']] }, { name: 'Example drawings', large: ['demo-2d', 'demo-3d'] }, { name: 'Local workspace', custom: 'local' }],
+        Insert: [{ name: 'Drawing', large: ['open', 'insert'], columns: [['new', 'save', 'dwg-setup']] }, { name: 'Exchange', large: ['export-dxf', 'export-dwg'], columns: [['export-svg', 'export-png', 'print']] }, { name: 'Organization', large: ['group', 'ungroup'], columns: [['join', 'explode', 'layers']] }, { name: 'Local workspace', custom: 'local' }],
         Annotate: [{ name: 'Dimensions', large: ['dimension', 'dim-vertical', 'dim-horizontal', 'dim-angular'], columns: [['measure', 'area'], ['centerline', 'centermark'], ['dim-radius', 'dim-diameter']] }, { name: 'Text', large: ['text'], columns: [['units', 'match', 'layers']] }, { name: 'Patterns', large: ['hatch'], columns: [['copy', 'rotate', 'scale']] }, { name: 'Layer & style', custom: 'layers' }, { name: 'Output', large: ['print', 'export-svg'], columns: [['export-dxf', 'export-png', 'save']] }],
         Model: [{ name: 'Mesh solids', large: ['box', 'cylinder', 'sphere'], columns: [['cone', 'torus', 'transform3d']] }, { name: 'Create', large: ['extrude', 'revolve'], columns: [['section', 'explode', 'join']] }, { name: 'Boolean operations', large: ['union', 'subtract', 'intersect'] }, { name: 'Modify', columns: [['move', 'copy', 'rotate'], ['scale', 'mirror', 'array']] }, { name: 'Visual style', large: ['shaded-edges'], columns: [['wireframe', 'shaded', 'xray']] }, { name: 'Navigate', columns: [['view-iso', 'fit', 'orbit']] }],
-        View: [{ name: 'Standard views', large: ['view-iso', 'view-home'], columns: [['view-top', 'view-front', 'view-right'], ['view-left', 'view-back', 'perspective']] }, { name: 'Visual styles', large: ['wireframe', 'shaded-edges'], columns: [['shaded', 'xray', 'lineweights']] }, { name: 'Navigation', large: ['fit', 'orbit'], columns: [['zoomin', 'zoomout', 'pan']] }, { name: 'Workspace', columns: [['toggle-explorer', 'toggle-properties', 'theme'], ['grid', 'osnap', 'units']] }, { name: 'Command line', columns: [['toggle-command-line', 'command-history']] }, { name: 'Capture', large: ['export-png', 'print'] }, { name: 'Views from model', large: ['view-base', 'view-top', 'view-front', 'view-right', 'view-left', 'view-back', 'view-iso', 'view-section', 'view-detail', 'update-view'], columns: [['view-projected', 'view-hidden', 'view-centerline'], ['view-section-detail', 'update-view']] }],
-        Manage: [{ name: 'Drawing', large: ['layers', 'units'], columns: [['new-layer', 'all-layers-on', 'filter']] }, { name: 'Maintenance', large: ['audit', 'purge'], columns: [['save', 'undo', 'redo']] }, { name: 'Performance', large: ['diagnostics', 'benchmark'] }, { name: 'Interoperability', large: ['dwg-setup', 'export-dxf'] }, { name: 'Learn', large: ['help', 'palette', 'settings'], columns: [['demo-2d', 'demo-3d', 'theme']] }]
+        View: [{ name: 'Standard views', large: ['view-iso', 'view-home'], columns: [['view-top', 'view-front', 'view-right'], ['view-left', 'view-back', 'perspective']] }, { name: 'Visual styles', large: ['wireframe', 'shaded-edges'], columns: [['shaded', 'xray', 'lineweights']] }, { name: 'Navigation', large: ['fit', 'orbit'], columns: [['zoomin', 'zoomout', 'pan']] }, { name: 'Workspace', columns: [['toggle-explorer', 'toggle-properties', 'theme'], ['grid', 'osnap', 'units']] }, { name: 'Capture', large: ['export-png', 'print'] }, { name: 'Views from model', large: ['view-base', 'view-top', 'view-front', 'view-right', 'view-left', 'view-back', 'view-iso', 'view-section', 'view-detail', 'update-view'], columns: [['view-projected', 'view-hidden', 'view-centerline'], ['view-section-detail', 'update-view']] }],
+        Manage: [{ name: 'Drawing', large: ['layers', 'units'], columns: [['new-layer', 'all-layers-on', 'filter']] }, { name: 'Maintenance', large: ['audit', 'purge'], columns: [['save', 'undo', 'redo']] }, { name: 'Interoperability', large: ['dwg-setup', 'export-dxf'] }, { name: 'Learn', large: ['help', 'palette', 'settings'], columns: [['demo-2d', 'demo-3d', 'theme']] }]
     };
-    const shortLabels = { 'dimension': 'Dimension', 'dim-vertical': 'Vertical', 'dim-horizontal': 'Horizontal', 'dim-angular': 'Angular', 'dim-radius': 'Radius', 'dim-diameter': 'Diameter', 'centerline': 'Axis', 'centermark': 'Center', 'polyline': 'Polyline', 'rectangle': 'Rectangle', 'fillet': 'Fillet', 'chamfer': 'Chamfer', 'array': 'Array', 'trim': 'Trim', 'extend': 'Extend', 'selectall': 'Select all', 'match': 'Match properties', 'group': 'Group', 'ungroup': 'Ungroup', 'demo-2d': '2D example', 'demo-3d': '3D example', 'export-dxf': 'DXF', 'export-dwg': 'DWG', 'export-svg': 'SVG', 'export-png': 'Image', 'dwg-setup': 'DWG codec', 'transform3d': '3D transform', 'shaded-edges': 'Shaded edges', 'view-iso': 'Isometric', 'view-top': 'Top', 'view-front': 'Front', 'view-right': 'Right', 'view-left': 'Left', 'view-back': 'Back', 'toggle-explorer': 'Explorer', 'toggle-properties': 'Properties', 'new-layer': 'New layer', 'all-layers-on': 'All layers on', 'filter': 'Select by filter', 'audit': 'Audit', 'purge': 'Purge', 'diagnostics': 'Diagnostics', 'benchmark': 'Stress scene', 'palette': 'Commands', 'help': 'Help', 'measure': 'Distance', 'insert': 'Insert', 'open': 'Open', 'save': 'Save', 'save-legacy': 'Save .kcad', 'new': 'New', 'toggle-command-line': 'Command line', 'roughness-no-removal': 'No removal' };
+    const shortLabels = { 'dimension': 'Dimension', 'dim-vertical': 'Vertical', 'dim-horizontal': 'Horizontal', 'dim-angular': 'Angular', 'dim-radius': 'Radius', 'dim-diameter': 'Diameter', 'centerline': 'Axis', 'centermark': 'Center', 'polyline': 'Polyline', 'rectangle': 'Rectangle', 'fillet': 'Fillet', 'chamfer': 'Chamfer', 'array': 'Array', 'trim': 'Trim', 'extend': 'Extend', 'selectall': 'Select all', 'match': 'Match properties', 'group': 'Group', 'ungroup': 'Ungroup', 'demo-2d': '2D example', 'demo-3d': '3D example', 'export-dxf': 'DXF', 'export-dwg': 'DWG', 'export-svg': 'SVG', 'export-png': 'Image', 'dwg-setup': 'DWG codec', 'transform3d': '3D transform', 'shaded-edges': 'Shaded edges', 'view-iso': 'Isometric', 'view-top': 'Top', 'view-front': 'Front', 'view-right': 'Right', 'view-left': 'Left', 'view-back': 'Back', 'toggle-explorer': 'Explorer', 'toggle-properties': 'Properties', 'new-layer': 'New layer', 'all-layers-on': 'All layers on', 'filter': 'Select by filter', 'audit': 'Audit', 'purge': 'Purge', 'diagnostics': 'Diagnostics', 'palette': 'Commands', 'help': 'Help', 'measure': 'Distance', 'insert': 'Insert', 'open': 'Open', 'save': 'Save', 'save-legacy': 'Save .kcad', 'new': 'New', 'roughness-no-removal': 'No removal' };
     const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     function button(id, size = 'small', label = null, attr = 'data-action') { const c = get(id), title = `${c.label} (${c.alias || c.id}) — ${c.description}`; return `<button class="ribbon-${size}" ${attr}="${id}" title="${escape(title)}" data-tip-title="${escape(c.label)}" data-tip-command="${escape((c.alias || c.id).split(' · ')[0])}" data-tip-desc="${escape(c.description)}">${icon(c.icon)}<span class="button-label">${escape(label || shortLabels[id] || c.label)}</span></button>`; }
     function toolButton(id) { const c = get(id); return `<button class="icon-button" data-action="${id}" title="${escape(c.label + ' (' + (c.alias || c.id) + ')')}" aria-label="${escape(c.label)}">${icon(c.icon)}</button>`; }
@@ -9953,263 +9953,17 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script><script>
-/* Axion — editable, brand-neutral sample drawings. */
-(function (root) {
-    'use strict';
-    const K = root.Axion, { V, M, TAU } = K.Math, G = K.Geo;
-    function courtyard() {
-        const d = new K.Drawing('Courtyard House · Ground floor');
-        const add = (type, props, layer = 'architecture') => d.add(type, { ...props, layer });
-        const line = (a, b, layer = 'architecture') => add('LINE', { points: [[...a.slice(0, 2), a[2] || 0], [...b.slice(0, 2), b[2] || 0]] }, layer);
-        const rect = (x, y, w, h, layer = 'architecture') => add('POLYLINE', { points: [[x, y, 0], [x + w, y, 0], [x + w, y + h, 0], [x, y + h, 0]], closed: true }, layer);
-        const circle = (x, y, r, layer = 'furniture') => add('CIRCLE', { center: [x, y, 0], radius: r }, layer);
-        const text = (x, y, t, h = 165, layer = 'annotation', align = 'left') => add('TEXT', { position: [x, y, 0], text: t, height: h, align }, layer);
-        const dim = (a, b, offset, h = 10) => add('DIMENSION', { points: [[...a, 0], [...b, 0]], offset, textHeight: h }, 'dimensions');
-        function wall(x, y, w, h) { rect(x, y, w, h); add('HATCH', { points: [[x, y, 0], [x + w, y, 0], [x + w, y + h, 0], [x, y + h, 0]], spacing: 110, angle: Math.PI / 4, pattern: 'ANSI31' }, 'hatch'); }
-        function win(x1, y1, x2, y2) { const a = [x1, y1], b = [x2, y2]; if (y1 === y2) {
-            for (const t of [35, 90, 145])
-                line([x1, y1 + t], [x2, y2 + t], 'openings');
-            line([x1, y1], [x1, y1 + 180], 'openings');
-            line([x2, y2], [x2, y2 + 180], 'openings');
-        }
-        else {
-            for (const t of [35, 90, 145])
-                line([x1 + t, y1], [x2 + t, y2], 'openings');
-            line([x1, y1], [x1 + 180, y1], 'openings');
-            line([x2, y2], [x2 + 180, y2], 'openings');
-        } }
-        function door(x, y, size, rot = 0, swing = 1) { const mat = M.multiply(M.translation(x, y), M.rotation(rot)), a = K.Geo.transform({ type: 'LINE', points: [[0, 0, 0], [0, size * swing, 0]], layer: 'openings' }, mat), b = K.Geo.transform({ type: 'ARC', center: [0, 0, 0], radius: size, startAngle: swing > 0 ? 0 : -Math.PI / 2, endAngle: swing > 0 ? Math.PI / 2 : 0, layer: 'openings' }, mat); d.add(a); d.add(b); }
-        // Envelope and wall openings, millimeters.
-        for (const [x, w] of [[0, 1900], [2950, 4400], [10100, 1900]])
-            wall(x, 0, w, 180);
-        for (const [x, w] of [[0, 700], [3520, 900], [7600, 750], [11100, 900]])
-            wall(x, 8320, w, 180);
-        for (const [y, h] of [[0, 1050], [3450, 1950], [7700, 800]])
-            wall(0, y, 180, h);
-        for (const [y, h] of [[0, 650], [2850, 2000], [7350, 1150]])
-            wall(11820, y, 180, h);
-        wall(7420, 180, 180, 3180);
-        wall(7420, 4360, 180, 3960);
-        wall(7600, 4090, 1770, 180);
-        wall(10370, 4090, 1450, 180);
-        wall(4420, 4800, 180, 3520);
-        wall(4600, 4620, 520, 180);
-        wall(6920, 4620, 500, 180);
-        wall(10020, 6370, 180, 1950);
-        wall(10200, 6190, 740, 180);
-        wall(11700, 6190, 120, 180);
-        win(700, 8320, 3520, 8320);
-        win(8350, 8320, 11100, 8320);
-        win(0, 1050, 0, 3450);
-        win(0, 5400, 0, 7700);
-        win(11820, 650, 11820, 2850);
-        win(11820, 4850, 11820, 7350);
-        win(7350, 0, 10100, 0);
-        door(1900, 90, 1050, 0, 1);
-        door(7510, 3360, 1000, Math.PI / 2, -1);
-        door(9370, 4180, 1000, 0, 1);
-        door(10940, 6280, 760, 0, 1);
-        // Courtyard glazing, mullions and sliding leaves.
-        for (const y of [4640, 4690, 4760])
-            line([5120, y], [6920, y], 'openings');
-        line([5120, 4690], [6020, 4690], 'openings');
-        line([6020, 4760], [6920, 4760], 'openings');
-        rect(4660, 4900, 2620, 3190, 'hatch');
-        for (let y = 5080; y < 8100; y += 380)
-            line([4680, y], [7260, y], 'hatch');
-        const landscape = d.addLayer('A-LANDSCAPE', '#73ae98').id;
-        function tree(x, y, r) { circle(x, y, r, landscape); circle(x, y, r * .63, landscape); for (let i = 0; i < 9; i++) {
-            const a = i / 9 * TAU;
-            line([x + Math.cos(a) * r * .2, y + Math.sin(a) * r * .2], [x + Math.cos(a) * r * .85, y + Math.sin(a) * r * .85], landscape);
-        } }
-        tree(5900, 7040, 720);
-        rect(4720, 4980, 500, 1280, landscape);
-        for (let y = 5150; y < 6200; y += 240)
-            circle(4970, y, 135, landscape);
-        text(5920, 5360, 'COURTYARD', 165, 'annotation', 'center');
-        text(5920, 5100, 'Open to sky', 110, 'hatch', 'center');
-        // Living room furniture: sectional, low table, media bench and rug.
-        rect(700, 720, 3470, 2850, 'hatch');
-        rect(820, 2010, 2420, 900, 'furniture');
-        rect(820, 1040, 900, 1870, 'furniture');
-        rect(930, 2120, 2160, 670, 'furniture');
-        for (const x of [1600, 2300])
-            line([x, 2130], [x, 2780], 'furniture');
-        rect(930, 1160, 660, 830, 'furniture');
-        rect(2140, 1140, 1350, 690, 'furniture');
-        rect(2240, 1240, 1150, 490, 'furniture');
-        circle(3070, 1510, 140);
-        rect(4270, 900, 370, 2380, 'furniture');
-        rect(4320, 1390, 220, 1330, 'furniture');
-        circle(3510, 2470, 345);
-        circle(3510, 2470, 235);
-        tree(6740, 770, 325);
-        text(5450, 2150, 'LIVING / LOUNGE', 220, 'annotation', 'center');
-        text(5450, 1810, '38.4 m²', 145, 'hatch', 'center');
-        // Kitchen cabinets and dining setting.
-        rect(240, 7210, 3990, 940, 'furniture');
-        rect(240, 4790, 780, 2420, 'furniture');
-        for (let x = 900; x < 4200; x += 680)
-            line([x, 7250], [x, 8110], 'furniture');
-        rect(1440, 7390, 1270, 560, 'furniture');
-        rect(1520, 7470, 505, 400, 'furniture');
-        rect(2110, 7470, 505, 400, 'furniture');
-        circle(2070, 8030, 65);
-        rect(3100, 7370, 920, 620, 'furniture');
-        for (const x of [3320, 3760])
-            for (const y of [7510, 7850])
-                circle(x, y, 130);
-        rect(360, 4880, 540, 1230, 'furniture');
-        line([360, 5500], [900, 5500], 'furniture');
-        line([810, 5310], [810, 5440], 'furniture');
-        rect(1980, 5110, 1790, 980, 'furniture');
-        rect(2060, 5190, 1630, 820, 'furniture');
-        for (const x of [2230, 3050]) {
-            rect(x, 4700, 540, 330, 'furniture');
-            rect(x, 6150, 540, 330, 'furniture');
-        }
-        rect(1540, 5350, 360, 520, 'furniture');
-        rect(3840, 5350, 360, 520, 'furniture');
-        text(2450, 6650, 'KITCHEN / DINING', 180, 'annotation', 'center');
-        // Primary bedroom and fitted wardrobe.
-        rect(7930, 5430, 1870, 2450, 'furniture');
-        rect(8000, 5530, 1730, 2200, 'furniture');
-        rect(8020, 7150, 800, 570, 'furniture');
-        rect(8900, 7150, 800, 570, 'furniture');
-        line([8000, 7010], [9730, 7010], 'furniture');
-        rect(7730, 7430, 190, 460, 'furniture');
-        rect(9780, 7430, 190, 460, 'furniture');
-        rect(7780, 4470, 2060, 520, 'furniture');
-        for (let x = 8160; x < 9800; x += 400)
-            line([x, 4490], [x, 4960], 'furniture');
-        text(8770, 5140, 'BEDROOM', 180, 'annotation', 'center');
-        // Bathroom fittings.
-        rect(10380, 7260, 1220, 850, 'furniture');
-        rect(10470, 7350, 1040, 660, 'furniture');
-        add('ELLIPSE', { center: [10700, 6760, 0], rx: 270, ry: 345 }, 'furniture');
-        rect(10420, 6810, 560, 340, 'furniture');
-        rect(11250, 6650, 450, 500, 'furniture');
-        circle(11475, 6900, 155);
-        text(11020, 6460, 'BATH', 135, 'annotation', 'center');
-        // Studio / second bedroom.
-        rect(9260, 880, 2300, 780, 'furniture');
-        rect(9370, 960, 1200, 490, 'furniture');
-        rect(10770, 1000, 550, 370, 'furniture');
-        line([10820, 1180], [11260, 1180], 'furniture');
-        rect(8350, 2040, 2470, 1370, 'hatch');
-        rect(8480, 2230, 1810, 880, 'furniture');
-        rect(8580, 2320, 800, 680, 'furniture');
-        rect(9450, 2320, 740, 680, 'furniture');
-        circle(10500, 2060, 230);
-        rect(7790, 200, 730, 2490, 'furniture');
-        text(10000, 3610, 'STUDIO', 205, 'annotation', 'center');
-        text(10000, 3310, '16.8 m²', 140, 'hatch', 'center');
-        // Entrance steps and the terrace.
-        for (let y = -320; y > -1100; y -= 250)
-            line([1720, y], [3130, y], 'hatch');
-        line([1720, -70], [1720, -900], 'hatch');
-        line([3130, -70], [3130, -900], 'hatch');
-        rect(7250, -1480, 3050, 1250, 'hatch');
-        for (let y = -1310; y < -230; y += 220)
-            line([7270, y], [10280, y], 'hatch');
-        // Set-out axes, grid bubbles, and chain dimensions.
-        for (const [x, label] of [[90, '1'], [4510, '2'], [7510, '3'], [11910, '4']]) {
-            line([x, -560], [x, 9940], 'construction');
-            circle(x, 10060, 150, 'construction');
-            text(x, 10005, label, 150, 'construction', 'center');
-        }
-        for (const [y, label] of [[90, 'A'], [4180, 'B'], [8410, 'C']]) {
-            line([-720, y], [12450, y], 'construction');
-            circle(-930, y, 150, 'construction');
-            text(-930, y - 55, label, 150, 'construction', 'center');
-        }
-        dim([0, 8500], [4420, 8500], 550, 140);
-        dim([4420, 8500], [7600, 8500], 550, 140);
-        dim([7600, 8500], [12000, 8500], 550, 140);
-        dim([0, 8500], [12000, 8500], 1110, 160);
-        dim([0, 0], [12000, 0], -1190, 165);
-        dim([12000, 0], [12000, 8500], -720, 160);
-        dim([0, 0], [0, 4180], -620, 140);
-        dim([0, 4180], [0, 8500], -620, 140);
-        // North arrow and drawing title, all editable entities.
-        const nx = 13500, ny = 7000;
-        line([nx, ny], [nx, ny + 1180], 'annotation');
-        add('POLYLINE', { points: [[nx - 180, ny + 600, 0], [nx, ny + 1180, 0], [nx + 180, ny + 600, 0]], closed: true }, 'annotation');
-        text(nx, ny + 1480, 'N', 270, 'annotation', 'center');
-        text(0, -2100, 'GROUND FLOOR PLAN', 270, 'annotation');
-        text(0, -2410, 'COURTYARD HOUSE  /  DESIGN STUDY', 135, 'hatch');
-        text(12000, -2090, 'A–101', 330, 'annotation', 'right');
-        text(12000, -2390, 'Dimensions in millimeters', 130, 'hatch', 'right');
-        for (let i = 0; i < 4; i++) {
-            rect(8300 + i * 650, -2040, 650, 95, 'annotation');
-            if (i % 2 === 0)
-                add('HATCH', { points: [[8300 + i * 650, -2040, 0], [8950 + i * 650, -2040, 0], [8950 + i * 650, -1945, 0], [8300 + i * 650, -1945, 0]], pattern: 'solid' }, 'hatch');
-        }
-        text(8300, -2280, '0        1        2 m', 120, 'hatch');
-        d.reindex();
-        d.dirty = false;
-        d.currentLayer = 'architecture';
-        return d;
-    }
-    function fixture() {
-        const d = new K.Drawing('Precision Fixture · Assembly');
-        const names = [['0', '#dce4ed'], ['M-BASE', '#bdc8d0'], ['M-STRUCTURE', '#509bab'], ['M-HARDWARE', '#d1b579'], ['M-DIMENSION', '#6fc2b4'], ['M-ANNOTATION', '#b5c5d3'], ['M-DETAIL', '#6c8298'], ['M-CENTER', '#9a8164']];
-        d.layers.forEach((l, i) => { l.name = names[i][0]; l.color = names[i][1]; });
-        d.reindex();
-        const mesh = (m, layer = 'architecture', name) => d.add({ ...m, layer, name: name || m.primitive });
-        const plateProfile = [[-114, -85, 0], [114, -85, 0], [120, -79, 0], [120, 79, 0], [114, 85, 0], [-114, 85, 0], [-120, 79, 0], [-120, -79, 0]];
-        let plate = G.extrude(plateProfile, 12);
-        plate.primitive = 'Chamfered base plate';
-        // True mesh cuts, not painted circles.
-        for (const [x, y] of [[-96, -61], [96, -61], [-96, 61], [96, 61]])
-            plate = K.CSG.boolean(plate, G.cylinder([x, y, -2], 5.5, 16, 28), 'subtract');
-        mesh(plate, 'architecture', 'Drilled base plate');
-        mesh(G.box([-101, -39, 12], 34, 78, 13), 'hatch', 'Left saddle');
-        mesh(G.box([67, -39, 12], 34, 78, 13), 'hatch', 'Right saddle');
-        const profile = [[-93, -22, 25], [-66, -22, 25], [-27, -22, 63], [-27, -22, 87], [-47, -22, 87], [-93, -22, 41]];
-        const brace = G.extrude(profile, 44, [0, 1, 0]);
-        mesh(brace, 'openings', 'Left support');
-        mesh(G.transform(brace, M.scale(-1, 1, 1)), 'openings', 'Right support');
-        mesh(G.cylinder([0, 0, 12], 43, 12, 64), 'hatch', 'Lower flange');
-        let hub = G.cylinder([0, 0, 24], 30, 52, 64);
-        hub = K.CSG.boolean(hub, G.cylinder([0, 0, 21], 12, 60, 48), 'subtract');
-        mesh(hub, 'openings', 'Bored central hub');
-        let collar = K.CSG.boolean(G.cylinder([0, 0, 76], 35, 9, 64), G.cylinder([0, 0, 73], 12, 15, 48), 'subtract');
-        mesh(collar, 'architecture', 'Top collar');
-        for (const [x, y] of [[-96, -61], [96, -61], [-96, 61], [96, 61]]) {
-            mesh(G.cylinder([x, y, 12], 10, 2, 40), 'hatch', 'Mounting washer');
-            mesh(G.cylinder([x, y, 14], 7.6, 6.5, 6), 'furniture', 'Hex fastener');
-            d.add('LINE', { points: [[x - 3.5, y, 20.6], [x + 3.5, y, 20.6]], layer: 'hatch' });
-        }
-        for (const x of [-81, 81])
-            for (const y of [-27, 27]) {
-                mesh(G.cylinder([x, y, 25], 5.8, 4, 6), 'furniture', 'Support bolt');
-            }
-        for (let i = 0; i < 4; i++) {
-            const a = i * TAU / 4 + Math.PI / 4, x = Math.cos(a) * 23, y = Math.sin(a) * 23;
-            mesh(G.cylinder([x, y, 85], 4.7, 4, 6), 'furniture', 'Collar bolt');
-        }
-        const screw = G.transform(G.cylinder([0, 0, 0], 6.5, 45, 40), M.multiply(M.translation(0, -24, 48), M.rotation(Math.PI / 2, [1, 0, 0])));
-        mesh(screw, 'architecture', 'Adjustment shaft');
-        const knob = G.transform(G.cylinder([0, 0, 0], 12, 9, 12), M.multiply(M.translation(0, -69, 48), M.rotation(Math.PI / 2, [1, 0, 0])));
-        mesh(knob, 'furniture', 'Adjustment knob');
-        d.add('LINE', { points: [[-142, 0, -.1], [142, 0, -.1]], layer: 'construction' });
-        d.add('LINE', { points: [[0, -105, -.1], [0, 106, -.1]], layer: 'construction' });
-        d.add('DIMENSION', { points: [[-120, -85, 0], [120, -85, 0]], offset: -31, textHeight: 5, layer: 'dimensions' });
-        d.add('DIMENSION', { points: [[120, -85, 0], [120, 85, 0]], offset: -25, textHeight: 5, layer: 'dimensions' });
-        d.add('TEXT', { position: [-120, -137, 0], height: 6.6, text: 'PRECISION FIXTURE', layer: 'annotation' });
-        d.add('TEXT', { position: [-120, -148, 0], height: 3.8, text: 'EDITABLE MESH ASSEMBLY  /  DIMENSIONS IN mm', layer: 'hatch' });
-        d.reindex();
-        d.currentLayer = 'openings';
-        d.dirty = false;
-        return d;
-    }
-    function benchmark(count = 10000) { const d = new K.Drawing('Render stress · ' + count.toLocaleString() + ' lines'); d.layers = d.layers.slice(0, 1); d.currentLayer = '0'; const cols = Math.ceil(Math.sqrt(count)), spacing = 12; for (let i = 0; i < count; i++) {
-        const x = i % cols * spacing, y = Math.floor(i / cols) * spacing;
-        d.add('LINE', { points: [[x, y, 0], [x + 9, y + 9, Math.sin(i * .03) * 5]], layer: '0', color: i % 11 === 0 ? '#5ac6d2' : 'bylayer' });
-    } d.reindex(); d.dirty = false; return d; }
-    K.Examples = { courtyard, fixture, benchmark };
-})(typeof window !== 'undefined' ? window : globalThis);
+/* Axion - editable, brand-neutral sample drawings.
+   Re-export from tests/fixtures/examples.js for backward compatibility. */
+(typeof window !== 'undefined' ? window : globalThis).Axion = (typeof window !== 'undefined' ? window : globalThis).Axion || {};
+const fs = require('fs');
+const path = require('path');
+try {
+    const examples = require('../tests/fixtures/examples.js');
+    Object.assign((typeof window !== 'undefined' ? window : globalThis).Axion, examples);
+} catch (e) {
+    // If fixtures not available (e.g. browser), no-op
+}
 
 </script><script>
 /* Persistent drafting UI. Loaded before App is constructed; no runtime dependencies. */
@@ -10459,10 +10213,10 @@ const notice='<div class="dialog-note">Lines, straight polylines, points, circle
 function reportHTML(r){return `<table class="report-table"><tr><td>Status</td><td>${esc(r.status)}</td></tr><tr><td>Participating variables / equations</td><td>${r.variables} / ${r.equations}</td></tr><tr><td>Numerical rank / degrees of freedom</td><td>${r.rank} / ${r.degreesOfFreedom}</td></tr><tr><td>Redundant equations</td><td>${r.redundantEquations}</td></tr><tr><td>Maximum normalized residual</td><td>${r.maxResidual??0}</td></tr></table><p>Rank describes the local Jacobian, not a proof of global constraint independence. Unreferenced geometry is not included. Failure to converge is not a proof that a sketch has no solution.</p>`;}
 K.installConstraintsUI=function(App){
 
- const draw=App.prototype.drawOverlay;
- App.prototype.drawOverlay=function(ctx){
-  draw.call(this,ctx);const st=C.state(this.doc);if(!st||this.constraintHints===false||this.sheet)return;
-  const anchor=(r,segment=false)=>{const e=this.doc.byId.get(r.entity);if(!e||!this.doc.visible(e))return null;
+  const draw=App.prototype.drawOverlay;
+  App.prototype.drawOverlay=function(ctx){
+   draw.call(this,ctx);this.constraintIconBounds=[];const st=C.state(this.doc);if(!st||this.constraintHints===false||this.sheet)return;
+   const anchor=(r,segment=false)=>{const e=this.doc.byId.get(r.entity);if(!e||!this.doc.visible(e))return null;
    if(e.center){if(e.type==='ARC'&&['start','end','mid'].includes(r.point))return K.Geo.conicPoint(e,r.point==='end'?e.endAngle:r.point==='mid'?(e.startAngle||0)+K.Math.sweep(e.startAngle||0,e.endAngle)/2:e.startAngle||0);return e.center;}
    if(e.position)return e.position;const i=r.segment||0;if(segment||r.point==='mid')return K.Math.V.lerp(e.points[i],e.points[(i+1)%e.points.length],.5);return e.points[r.point==='end'?e.points.length-1:Number.isInteger(r.point)?r.point:0];
   };
@@ -10473,7 +10227,7 @@ K.installConstraintsUI=function(App){
    const k=Math.round(p[0]/28)+':'+Math.round(p[1]/28),n=cells.get(k)||0;cells.set(k,n+1);let text=({horizontal:'H',vertical:'V',fixed:'FIX', 'fix-entity':'FIX',coincident:'●',parallel:'∥',perpendicular:'⊥',equal:'=',concentric:'◎',tangent:'T'})[c.type]||c.type;
    if(['distance','distance-x','distance-y','radius','diameter','angle'].includes(c.type)){try{const value=E.evaluate(c.value,name=>values.get(name));text=String(c.value)+' = '+Number(value.toFixed(4))+(c.type==='angle'?'°':' '+(st.units||this.doc.units));}catch(_){text='Invalid expression';}}
    const w=ctx.measureText(text).width+12,x=Math.max(2,Math.min(this.renderer.width-w-2,p[0]+12)),y=Math.max(10,Math.min(this.renderer.height-12,p[1]-18-n*22));
-   ctx.fillStyle=this.theme==='light'?'#e1f2f6':'#152d3a';ctx.fillRect(x,y-9,w,18);ctx.strokeStyle=st.enabled?'#54bfce':'#88929d';ctx.strokeRect(x,y-9,w,18);ctx.fillStyle=this.theme==='light'?'#164a57':'#c2eff5';ctx.fillText(text,x+6,y);
+   ctx.fillStyle=this.theme==='light'?'#e1f2f6':'#152d3a';ctx.fillRect(x,y-9,w,18);ctx.strokeStyle=st.enabled?'#54bfce':'#88929d';ctx.strokeRect(x,y-9,w,18);    ctx.fillStyle=this.theme==='light'?'#164a57':'#c2eff5';ctx.fillText(text,x+6,y);this.constraintIconBounds.push({id:c.id,x,y,w,h:18});
   }ctx.restore();
  };
   /* ---- constraint pick tool (click button, then pick points one by one) ---- */
@@ -10602,8 +10356,21 @@ K.installConstraintsUI=function(App){
   if(id==='constraint-hints'){this.constraintHints=this.constraintHints===false;this.invalidate();return;}
   if(id==='constraint-toggle'){doc.transaction('Toggle constraint solving',()=>{const st=C.state(doc,true);st.enabled=!st.enabled;});app.toast(C.state(doc).enabled?'Constraint solving enabled.':'Constraint solving disabled; geometry can be edited freely.');return;}
   if(id==='constraint-clear'){this.dialog({title:'Remove all sketch constraints?',html:'<p>Geometry is retained. All sketch constraints and parameters will be removed. Undo restores them.</p>',submit:'Remove constraints',onSubmit:()=>doc.transaction('Remove sketch constraints',()=>{delete P.ensure(doc).parametric;})});return;}
- });
-};
+  });
+  /* ---- constraint icon click handler ---- */
+  const __origPointerDown=App.prototype.pointerDown;
+  App.prototype.pointerDown=function(e){
+   if(this.tool && this.tool.id==='gc-pick')return __origPointerDown.call(this,e);
+   if(e.button!==0)return __origPointerDown.call(this,e);
+   const bounds=this.constraintIconBounds||[];
+   if(bounds.length){
+    const p=this.eventPoint(e);
+    const hit=bounds.find(b=>p[0]>=b.x&&p[0]<=b.x+b.w&&p[1]>=b.y-9&&p[1]<=b.y+9);
+    if(hit){e.preventDefault();e.stopPropagation();const doc=this.doc;doc.transaction('Delete constraint',()=>{const s=C.state(doc,true);s.constraints=s.constraints.filter(c=>c.id!==hit.id);});this.invalidate();return;}
+   }
+   return __origPointerDown.call(this,e);
+  };
+ };
 })(window);
 
 </script><script>
@@ -12510,33 +12277,24 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
     U.groups.SKETCH = rename([...take('Home'), ...take('Parametric')], {
         'Draw': 'CREATE', 'Modify': 'MODIFY', 'Annotation': 'ANNOTATE', 'Layers': 'LAYERS',
         'Properties': 'PROPERTIES', 'Selection': 'SELECT', 'Geometric': 'CONSTRAIN',
-        'Dimensions and parameters': 'DIMENSIONS', 'Solve and inspect': 'INSPECT', 'Example': 'EXAMPLE'
+        'Dimensions and parameters': 'DIMENSIONS'
     });
-    U.groups.DRAFTING = rename([...take('Drafting'), ...take('Annotate'), ...take('Text'), ...take('Blocks'), ...take('Productivity'), ...take('Parametric')], {
-        'Blocks': 'CREATE', 'Reusable content': 'CREATE', 'Dynamic behavior': 'MODIFY',
-        'Geometric': 'CONSTRAIN', 'Dimensions and parameters': 'PARAMETERS', 'Solve and inspect': 'INSPECT',
-        'Annotation': 'ANNOTATE', 'Dimensions': 'DIMENSIONS', 'Text': 'TEXT',
-        'Patterns': 'CREATE', 'Layer & style': 'LAYERS', 'Output': 'INSERT',
-        'Text resources': 'INSERT', 'Associative annotations': 'ANNOTATE', 'Text search': 'INSPECT',
-        'Selection and quantities': 'INSPECT', 'Curve stations': 'CONSTRUCT', 'Curve editing': 'MODIFY',
-        'Layer states': 'LAYERS', 'Linked schedules': 'INSERT', 'Example': 'EXAMPLE',
-        'Surface finish': 'ANNOTATE', 'Positions': 'ANNOTATE', 'Tolerance & rotate': 'ANNOTATE',
-        'Paper': 'INSERT', 'References': 'INSERT'
-    });
+    U.groups.DRAFTING = [
+        { name: 'Draw', large: ['line', 'circle', 'polyline', 'rectangle', 'arc', 'ellipse', 'spline', 'polygon', 'point'], columns: [['move', 'copy', 'rotate'], ['mirror', 'scale', 'offset'], ['trim', 'extend', 'erase'], ['fillet', 'chamfer', 'array']] },
+        { name: 'Modify', large: [], columns: [['dimension', 'dim-vertical', 'dim-horizontal'], ['dim-angular', 'dim-radius', 'dim-diameter'], ['centerline', 'centermark']] },
+        { name: 'Dimensions', large: ['dimension', 'dim-vertical', 'dim-horizontal', 'dim-angular'], columns: [['measure', 'area'], ['centerline', 'centermark'], ['dim-radius', 'dim-diameter']] },
+        { name: 'Annotate', large: ['dimension', 'dim-vertical', 'dim-horizontal', 'dim-angular', 'text', 'hatch', 'measure'], columns: [['centerline', 'centermark'], ['dim-radius', 'dim-diameter']] },
+        { name: 'Layers', large: ['layers'], columns: [['new-layer', 'all-layers-on'], ['filter']] }
+    ];
     U.groups.ASSEMBLY = rename([...take('Assembly'), ...take('Solids', ['Surfaces and analysis'])], {
         'Spatial constraints': 'ASSEMBLE', 'Design': 'CONSTRUCT', 'Surfaces and analysis': 'INSPECT'
     });
-    U.groups.UTILITIES = rename([...take('Manage'), ...take('View'), ...take('Insert'), ...take('Exchange'), ...take('Productivity')], {
-        'Drawing': 'CREATE', 'Maintenance': 'MODIFY', 'Performance': 'INSPECT',
-        'Interoperability': 'INSERT', 'Learn': 'HELP', 'Standard views': 'NAVIGATE',
-        'Visual styles': 'DISPLAY', 'Navigation': 'NAVIGATE', 'Workspace': 'OPTIONS',
-        'Capture': 'INSERT', 'Drawing': 'INSERT', 'Exchange': 'INSERT', 'Organization': 'CREATE',
-        'Example drawings': 'EXAMPLE', 'Local workspace': 'OPTIONS',
-        'Original and edited source': 'INSERT', 'Regenerate supported objects': 'INSERT',
-        'Native planar B-reps': 'INSERT', 'Selection and quantities': 'INSPECT',
-        'Curve stations': 'CONSTRUCT', 'Curve editing': 'MODIFY', 'Layer states': 'LAYERS',
-        'Linked schedules': 'INSERT', 'Dimensions and parameters': 'DIMENSIONS'
-    });
+    U.groups.UTILITIES = [
+        { name: 'File', large: ['save', 'export-dxf', 'export-dwg', 'export-svg', 'export-png', 'print'], columns: [['save-legacy']] },
+        { name: 'Drawing', large: ['units', 'audit', 'purge'], columns: [['new-layer', 'all-layers-on', 'filter']] },
+        { name: 'View', large: ['view-iso', 'fit', 'orbit', 'home'], columns: [['zoomin', 'zoomout', 'pan']] },
+        { name: 'Settings', large: ['theme', 'settings'], columns: [] }
+    ];
     U.groups.PART = [
         { name: 'SKETCH', large: ['part-sketch', 'part-sketch-edit'], columns: [['part-workplane', 'part-workaxis'], ['part-new', 'part-parameters']] },
         { name: 'CREATE', large: ['part-extrude', 'part-revolve'], columns: [['part-hole'], ['part-pattern', 'part-mirror'], ['part-sweep', 'part-loft']] },
@@ -12545,7 +12303,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
     ];
     U.groups['FINISH SKETCH'] = [
         { name: 'SKETCH', large: ['finish-tool', 'close-tool', 'cancel-tool'], columns: [['repeat-last', 'undo', 'redo']] },
-        { name: 'SELECT', columns: [['selectall', 'clear-selection'], ['group', 'ungroup']] },
+        { name: 'SELECT', columns: [['selectall', 'group', 'ungroup']] },
         { name: 'CONSTRAIN', columns: [['gc-horizontal', 'gc-vertical', 'gc-coincident'], ['gc-parallel', 'gc-perpendicular', 'gc-tangent']] },
         { name: 'LAYERS', custom: 'layers' }
     ];
@@ -12554,7 +12312,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
        Reuses the legacy Annotate groups; commands are never removed. */
     U.groups.ANNOTATE = rename([...take('Annotate')], {
         'Dimensions': 'DIMENSIONS', 'Text': 'TEXT', 'Patterns': 'CREATE',
-        'Layer & style': 'LAYERS', 'Output': 'INSERT'
+        'Layer & style': 'LAYERS'
     });
     if (!U.groups.ANNOTATE.length) U.groups.ANNOTATE = rename([...take('DRAFTING', ['ANNOTATE', 'DIMENSIONS'])], {});
     if (!U.groups.ANNOTATE.length) U.groups.ANNOTATE = [{ name: 'ANNOTATE', columns: [['dimension', 'dim-vertical', 'dim-horizontal'], ['dim-angular', 'dim-radius', 'dim-diameter'], ['text', 'centerline', 'centermark']] }];
@@ -12562,18 +12320,9 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
     /* HELP tab (spec item #3): Utilities-level Help with About. */
     U.groups.HELP = [
         { name: 'ABOUT', large: ['about'], columns: [['help', 'settings']] },
-        { name: 'RESOURCES', columns: [['palette', 'toggle-command-line'], ['demo-2d', 'demo-3d', 'theme']] }
+        { name: 'RESOURCES', columns: [['palette'], ['theme']] }
     ];
     U.tabOrder = ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'DRAFTING', 'ANNOTATE', 'ASSEMBLY', 'UTILITIES', 'HELP'];
-
-    // Safety net: no legacy command disappears from the visible workspace.
-    const visible = new Set([...U.tabOrder, 'FINISH SKETCH'].flatMap(tab => U.groups[tab] || []).flatMap(g => [...(g.large || []), ...(g.columns || []).flat()]));
-    const missing = [...new Set(Object.values(legacy).flat().flatMap(g => [...(g.large || []), ...(g.columns || []).flat()]))].filter(id => !visible.has(id) && U.commands.some(c => c.id === id));
-    if (missing.length) {
-        const columns = [];
-        for (let i = 0; i < missing.length; i += 4) columns.push(missing.slice(i, i + 4));
-        U.groups.UTILITIES.push({ name: 'MORE COMMANDS', columns });
-    }
 
     U.sketchTools = new Set(['line', 'polyline', 'rectangle', 'circle', 'arc', 'ellipse', 'spline', 'polygon', 'point',
         'trim', 'extend', 'fillet', 'chamfer', 'offset', 'move', 'copy', 'rotate', 'scale', 'mirror', 'array',
@@ -12588,9 +12337,9 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
     'use strict';
     const K = root.Axion;
     const config = {
-        MODEL: { label: 'Model', defaultTab: 'SOLID', tabs: ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'UTILITIES', 'HELP'] },
-        DRAWING: { label: 'Drawing', defaultTab: 'DRAFTING', tabs: ['SKETCH', 'DRAFTING', 'UTILITIES', 'VIEWS', 'HELP'] },
-        ASSEMBLY: { label: 'Assembly', defaultTab: 'ASSEMBLY', tabs: ['ASSEMBLY', 'SOLID', 'MESH', 'UTILITIES', 'HELP'] }
+        MODEL: { label: 'Model', defaultTab: 'SOLID', tabs: ['SOLID', 'PART', 'SURFACE', 'MESH'] },
+        DRAWING: { label: 'Drawing', defaultTab: 'DRAFTING', tabs: ['DRAFTING', 'UTILITIES', 'VIEWS'] },
+        ASSEMBLY: { label: 'Assembly', defaultTab: 'ASSEMBLY', tabs: ['ASSEMBLY', 'SOLID', 'MESH', 'UTILITIES'] }
     };
     const order = ['MODEL', 'DRAWING', 'ASSEMBLY'];
     /* Legacy ribbon names still used by a few older commands. */
@@ -12604,24 +12353,23 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
     const resolveTab = (workspace, tab) => aliases[tab] || tab;
 
     /* Task 1 — Document Types. The ribbon depends on the document type, not on
-       a free-standing workspace switch. `tabs: null` keeps the full legacy
-       ribbon (used by 2D Drawing legacy documents). */
+       a free-standing workspace switch. */
     const docTypes = {
         part: {
             label: 'Part', typeLabel: 'Part', workspace: 'MODEL',
-            tabs: ['PART', 'SKETCH', 'SOLID', 'SURFACE', 'UTILITIES', 'HELP'], defaultTab: 'PART'
+            tabs: ['PART', 'SKETCH', 'SOLID', 'SURFACE', 'UTILITIES'], defaultTab: 'PART'
         },
         assembly: {
             label: 'Assembly', typeLabel: 'Assembly', workspace: 'ASSEMBLY',
-            tabs: ['ASSEMBLY', 'UTILITIES', 'HELP'], defaultTab: 'ASSEMBLY'
+            tabs: ['ASSEMBLY', 'UTILITIES'], defaultTab: 'ASSEMBLY'
         },
         drawing: {
             label: 'Drawing', typeLabel: 'Drawing', workspace: 'DRAWING',
-            tabs: ['DRAFTING', 'ANNOTATE', 'UTILITIES', 'HELP'], defaultTab: 'DRAFTING'
+            tabs: ['DRAFTING', 'ANNOTATE', 'UTILITIES'], defaultTab: 'DRAFTING'
         },
         drawing2d: {
             label: '2D Drawing', typeLabel: '2D Drawing', workspace: 'DRAWING',
-            tabs: null, defaultTab: 'DRAFTING'
+            tabs: ['SKETCH', 'DRAFTING', 'UTILITIES', 'VIEWS'], defaultTab: 'DRAFTING'
         }
     };
     const DEFAULT_DOC_TYPE = 'drawing2d';
@@ -12692,7 +12440,6 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         allowedTabs, tabAllowed, commandAllowed, PART_COMMANDS, ASSEMBLY_COMMANDS
     };
 })(typeof window !== 'undefined' ? window : globalThis);
-
 </script>
 <script>
 /* Axion — shared document state store.
@@ -13173,22 +12920,13 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                 case 'toggle-properties':
                     $('workbench').classList.toggle('hide-properties');
                     break;
-                case 'toggle-command-line':
-                    this.setCommandLineVisible(!this.commandLineVisible);
-                    break;
-                case 'toggle-timeline':
+                                case 'toggle-timeline':
                     this.setTimelineLayout({ collapsed: !this.timelineLayout?.collapsed });
                     break;
                 case 'timeline-dock-left': this.setTimelineLayout({ dock: 'left' }); break;
                 case 'timeline-dock-right': this.setTimelineLayout({ dock: 'right' }); break;
                 case 'timeline-dock-bottom': this.setTimelineLayout({ dock: 'bottom' }); break;
-                case 'command-history': {
-                    if (!this.commandLineVisible) this.setCommandLineVisible(true);
-                    const h = $('command-dock').offsetHeight;
-                    document.documentElement.style.setProperty('--command-height', h > 150 ? '103px' : '240px');
-                    break;
-                }
-                case 'selectall':
+                                case 'selectall':
                     this.doc.selection = new Set(this.doc.entities.filter(e => this.doc.editable(e)).map(e => e.id));
                     this.selectionChanged();
                     break;
@@ -13942,7 +13680,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             this.settings = { grid: true, snap: false, osnap: true, ortho: false, polar: false, lineweights: false, snapSpacing: 100, polarAngle: 15, saveDialog: true };
             this.defaults = { color: 'bylayer', customColor: '#5ac6d2', lineweight: 0, textHeight: 160, dimensionHeight: 10, precision: 2 };
             this.theme = 'light';
-            this.commandLineVisible = false;
+            
             this.timelineLayout = { visible: true, dock: 'bottom', width: 240, collapsed: false };
             this._appliedTimelineCollapsed = false;
             this.workspace = '2d';
@@ -14009,7 +13747,6 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                     this.theme = preferences.theme === 'dark' ? 'dark' : 'light';
                     Object.assign(this.settings, preferences.settings || {});
                     Object.assign(this.defaults, preferences.defaults || {});
-                    if (typeof preferences.commandLineVisible === 'boolean') this.commandLineVisible = preferences.commandLineVisible;
                     if (preferences.timelineLayout && typeof preferences.timelineLayout === 'object') Object.assign(this.timelineLayout, preferences.timelineLayout);
                     if (W.config[preferences.workspace]) savedWorkspace = preferences.workspace;
                 }
@@ -14021,36 +13758,29 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             }
             catch { }
             this.applyTheme();
-            this.applyCommandLine();
             this.applyTimelineLayout();
             this.setRibbon('SKETCH');
             const params = new URLSearchParams(location.search);
             let loaded = false;
-            if (!params.has('demo'))
-                try {
-                    const saved = JSON.parse(readLocal('axion.workspace.v1') || 'null');
-                    if (saved?.documents?.length) {
-                        for (const data of saved.documents.slice(0, 8)) {
-                            const d = K.Drawing.from(data);
-                            d.dirty = true;
-                            this.addDocument(d, false);
-                        }
-                        this.switchDocument(this.docs[clamp(saved.active || 0, 0, this.docs.length - 1)].id);
-                        loaded = true;
-                        this.log('Recovered', 'Restored the locally autosaved workspace.');
-                    }
+            const saved = JSON.parse(readLocal('axion.workspace.v1') || 'null');
+            if (saved?.documents?.length) {
+                for (const data of saved.documents.slice(0, 8)) {
+                    const d = K.Drawing.from(data);
+                    d.dirty = true;
+                    this.addDocument(d, false);
                 }
-                catch (error) {
-                    this.log('Recovery', error.message, 'error');
-                }
-            if (!loaded) {
-                const example = params.get('demo') === '3d' ? K.Examples.fixture() : params.get('demo') === 'blank' ? new K.Drawing() : K.Examples.courtyard();
-                this.addDocument(example);
-                this.workspace = params.get('demo') === '3d' ? '3d' : '2d';
-                this.camera.setView(this.workspace === '3d' ? 'iso' : 'top');
-                this.renderer.style = this.workspace === '3d' ? 'shaded-edges' : 'wireframe';
+                this.switchDocument(this.docs[clamp(saved.active || 0, 0, this.docs.length - 1)].id);
+                loaded = true;
+                this.log('Recovered', 'Restored the locally autosaved workspace.');
             }
-            this.workspaceId = savedWorkspace || (is3DDocument(this.doc) || params.get('demo') === '3d' ? 'MODEL' : 'DRAWING');
+            if (!loaded) {
+                const example = new K.Drawing();
+                this.addDocument(example);
+                this.workspace = '2d';
+                this.camera.setView('top');
+                this.renderer.style = 'wireframe';
+            }
+            this.workspaceId = savedWorkspace || (is3DDocument(this.doc) ? 'MODEL' : 'DRAWING');
             this.setRibbonWorkspace(this.workspaceId, { silent: true });
             this.renderer.onBackend = backend => { this.backendReady = true; $('engine-label').textContent = backend === 'WebGPU' ? 'WebGPU · GPU pipeline' : 'Canvas 2D · Compatibility'; $('engine-badge').classList.toggle('fallback', backend !== 'WebGPU'); this.log('Renderer', backend === 'WebGPU' ? 'WebGPU active · 4× MSAA · instanced lines · depth-tested meshes' : `Canvas 2D fallback: ${this.renderer.fallbackReason}`); this.invalidate(); };
             this.renderer.onError = message => { this.log('Renderer', message, 'error'); this.toast(message, true); };
@@ -14832,24 +14562,9 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
             $('toast-stack').firstChild.remove(); setTimeout(() => t.remove(), error ? 6500 : 3500); }
         fail(error) { const message = error?.message || String(error); this.log('Error', message, 'error'); this.toast(message, true); }
         savePreferences() { try {
-            localStorage.setItem('axion.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults, workspace: this.workspaceId, commandLineVisible: this.commandLineVisible, timelineLayout: this.timelineLayout }));
+            localStorage.setItem('axion.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults, workspace: this.workspaceId, timelineLayout: this.timelineLayout }));
         }
         catch { } }
-        /* Command line is an optional power-user panel; hidden by default. */
-        applyCommandLine() {
-            const dock = $('command-dock');
-            if (!dock) return;
-            dock.hidden = !this.commandLineVisible;
-            document.documentElement.classList.toggle('hide-command-line', !this.commandLineVisible);
-            const toggle = document.querySelector('[data-action="toggle-command-line"]');
-            if (toggle) toggle.setAttribute('aria-pressed', String(!!this.commandLineVisible));
-        }
-        setCommandLineVisible(visible) {
-            this.commandLineVisible = !!visible;
-            this.applyCommandLine();
-            this.savePreferences();
-            this.log('Command line', this.commandLineVisible ? 'Shown.' : 'Hidden.');
-        }
         /* Timeline: separate movable vertical panel; layout persisted. */
         applyTimelineLayout() {
             const tl = $('timeline'), wb = $('workbench');

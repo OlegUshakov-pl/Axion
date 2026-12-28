@@ -287,22 +287,13 @@
                 case 'toggle-properties':
                     $('workbench').classList.toggle('hide-properties');
                     break;
-                case 'toggle-command-line':
-                    this.setCommandLineVisible(!this.commandLineVisible);
-                    break;
-                case 'toggle-timeline':
+                                case 'toggle-timeline':
                     this.setTimelineLayout({ collapsed: !this.timelineLayout?.collapsed });
                     break;
                 case 'timeline-dock-left': this.setTimelineLayout({ dock: 'left' }); break;
                 case 'timeline-dock-right': this.setTimelineLayout({ dock: 'right' }); break;
                 case 'timeline-dock-bottom': this.setTimelineLayout({ dock: 'bottom' }); break;
-                case 'command-history': {
-                    if (!this.commandLineVisible) this.setCommandLineVisible(true);
-                    const h = $('command-dock').offsetHeight;
-                    document.documentElement.style.setProperty('--command-height', h > 150 ? '103px' : '240px');
-                    break;
-                }
-                case 'selectall':
+                                case 'selectall':
                     this.doc.selection = new Set(this.doc.entities.filter(e => this.doc.editable(e)).map(e => e.id));
                     this.selectionChanged();
                     break;
