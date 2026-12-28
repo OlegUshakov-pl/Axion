@@ -57,12 +57,12 @@
         'Blocks': 'CREATE', 'Reusable content': 'CREATE', 'Dynamic behavior': 'MODIFY',
         'Geometric': 'CONSTRAIN', 'Dimensions and parameters': 'PARAMETERS', 'Solve and inspect': 'INSPECT',
         'Annotation': 'ANNOTATE', 'Dimensions': 'DIMENSIONS', 'Text': 'TEXT',
-        'Patterns': 'CREATE', 'Layer & style': 'LAYERS', 'Output': 'INSERT',
-        'Text resources': 'INSERT', 'Associative annotations': 'ANNOTATE', 'Text search': 'INSPECT',
+        'Patterns': 'CREATE', 'Layer & style': 'LAYERS', 'Text resources': 'INSERT',
+        'Associative annotations': 'ANNOTATE', 'Text search': 'INSPECT',
         'Selection and quantities': 'INSPECT', 'Curve stations': 'CONSTRUCT', 'Curve editing': 'MODIFY',
         'Layer states': 'LAYERS', 'Linked schedules': 'INSERT', 'Example': 'EXAMPLE',
         'Surface finish': 'ANNOTATE', 'Positions': 'ANNOTATE', 'Tolerance & rotate': 'ANNOTATE',
-        'Paper': 'INSERT', 'References': 'INSERT'
+        'References': 'INSERT'
     });
     U.groups.ASSEMBLY = rename([...take('Assembly'), ...take('Solids', ['Surfaces and analysis'])], {
         'Spatial constraints': 'ASSEMBLE', 'Design': 'CONSTRUCT', 'Surfaces and analysis': 'INSPECT'
@@ -95,7 +95,7 @@
        Reuses the legacy Annotate groups; commands are never removed. */
     U.groups.ANNOTATE = rename([...take('Annotate')], {
         'Dimensions': 'DIMENSIONS', 'Text': 'TEXT', 'Patterns': 'CREATE',
-        'Layer & style': 'LAYERS', 'Output': 'INSERT'
+        'Layer & style': 'LAYERS'
     });
     if (!U.groups.ANNOTATE.length) U.groups.ANNOTATE = rename([...take('DRAFTING', ['ANNOTATE', 'DIMENSIONS'])], {});
     if (!U.groups.ANNOTATE.length) U.groups.ANNOTATE = [{ name: 'ANNOTATE', columns: [['dimension', 'dim-vertical', 'dim-horizontal'], ['dim-angular', 'dim-radius', 'dim-diameter'], ['text', 'centerline', 'centermark']] }];
