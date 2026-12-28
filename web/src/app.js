@@ -56,7 +56,7 @@
             this.settings = { grid: true, snap: false, osnap: true, ortho: false, polar: false, lineweights: false, snapSpacing: 100, polarAngle: 15, saveDialog: true };
             this.defaults = { color: 'bylayer', customColor: '#5ac6d2', lineweight: 0, textHeight: 160, dimensionHeight: 10, precision: 2 };
             this.theme = 'light';
-            this.commandLineVisible = false;
+            
             this.timelineLayout = { visible: true, dock: 'bottom', width: 240, collapsed: false };
             this._appliedTimelineCollapsed = false;
             this.workspace = '2d';
@@ -123,7 +123,6 @@
                     this.theme = preferences.theme === 'dark' ? 'dark' : 'light';
                     Object.assign(this.settings, preferences.settings || {});
                     Object.assign(this.defaults, preferences.defaults || {});
-                    if (typeof preferences.commandLineVisible === 'boolean') this.commandLineVisible = preferences.commandLineVisible;
                     if (preferences.timelineLayout && typeof preferences.timelineLayout === 'object') Object.assign(this.timelineLayout, preferences.timelineLayout);
                     if (W.config[preferences.workspace]) savedWorkspace = preferences.workspace;
                 }
@@ -135,36 +134,29 @@
             }
             catch { }
             this.applyTheme();
-            this.applyCommandLine();
             this.applyTimelineLayout();
             this.setRibbon('SKETCH');
             const params = new URLSearchParams(location.search);
             let loaded = false;
-            if (!params.has('demo'))
-                try {
-                    const saved = JSON.parse(readLocal('axion.workspace.v1') || 'null');
-                    if (saved?.documents?.length) {
-                        for (const data of saved.documents.slice(0, 8)) {
-                            const d = K.Drawing.from(data);
-                            d.dirty = true;
-                            this.addDocument(d, false);
-                        }
-                        this.switchDocument(this.docs[clamp(saved.active || 0, 0, this.docs.length - 1)].id);
-                        loaded = true;
-                        this.log('Recovered', 'Restored the locally autosaved workspace.');
-                    }
+            const saved = JSON.parse(readLocal('axion.workspace.v1') || 'null');
+            if (saved?.documents?.length) {
+                for (const data of saved.documents.slice(0, 8)) {
+                    const d = K.Drawing.from(data);
+                    d.dirty = true;
+                    this.addDocument(d, false);
                 }
-                catch (error) {
-                    this.log('Recovery', error.message, 'error');
-                }
-            if (!loaded) {
-                const example = params.get('demo') === '3d' ? K.Examples.fixture() : params.get('demo') === 'blank' ? new K.Drawing() : K.Examples.courtyard();
-                this.addDocument(example);
-                this.workspace = params.get('demo') === '3d' ? '3d' : '2d';
-                this.camera.setView(this.workspace === '3d' ? 'iso' : 'top');
-                this.renderer.style = this.workspace === '3d' ? 'shaded-edges' : 'wireframe';
+                this.switchDocument(this.docs[clamp(saved.active || 0, 0, this.docs.length - 1)].id);
+                loaded = true;
+                this.log('Recovered', 'Restored the locally autosaved workspace.');
             }
-            this.workspaceId = savedWorkspace || (is3DDocument(this.doc) || params.get('demo') === '3d' ? 'MODEL' : 'DRAWING');
+            if (!loaded) {
+                const example = new K.Drawing();
+                this.addDocument(example);
+                this.workspace = '2d';
+                this.camera.setView('top');
+                this.renderer.style = 'wireframe';
+            }
+            this.workspaceId = savedWorkspace || (is3DDocument(this.doc) ? 'MODEL' : 'DRAWING');
             this.setRibbonWorkspace(this.workspaceId, { silent: true });
             this.renderer.onBackend = backend => { this.backendReady = true; $('engine-label').textContent = backend === 'WebGPU' ? 'WebGPU · GPU pipeline' : 'Canvas 2D · Compatibility'; $('engine-badge').classList.toggle('fallback', backend !== 'WebGPU'); this.log('Renderer', backend === 'WebGPU' ? 'WebGPU active · 4× MSAA · instanced lines · depth-tested meshes' : `Canvas 2D fallback: ${this.renderer.fallbackReason}`); this.invalidate(); };
             this.renderer.onError = message => { this.log('Renderer', message, 'error'); this.toast(message, true); };
@@ -946,24 +938,9 @@
             $('toast-stack').firstChild.remove(); setTimeout(() => t.remove(), error ? 6500 : 3500); }
         fail(error) { const message = error?.message || String(error); this.log('Error', message, 'error'); this.toast(message, true); }
         savePreferences() { try {
-            localStorage.setItem('axion.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults, workspace: this.workspaceId, commandLineVisible: this.commandLineVisible, timelineLayout: this.timelineLayout }));
+            localStorage.setItem('axion.preferences', JSON.stringify({ theme: this.theme, settings: this.settings, defaults: this.defaults, workspace: this.workspaceId, timelineLayout: this.timelineLayout }));
         }
         catch { } }
-        /* Command line is an optional power-user panel; hidden by default. */
-        applyCommandLine() {
-            const dock = $('command-dock');
-            if (!dock) return;
-            dock.hidden = !this.commandLineVisible;
-            document.documentElement.classList.toggle('hide-command-line', !this.commandLineVisible);
-            const toggle = document.querySelector('[data-action="toggle-command-line"]');
-            if (toggle) toggle.setAttribute('aria-pressed', String(!!this.commandLineVisible));
-        }
-        setCommandLineVisible(visible) {
-            this.commandLineVisible = !!visible;
-            this.applyCommandLine();
-            this.savePreferences();
-            this.log('Command line', this.commandLineVisible ? 'Shown.' : 'Hidden.');
-        }
         /* Timeline: separate movable vertical panel; layout persisted. */
         applyTimelineLayout() {
             const tl = $('timeline'), wb = $('workbench');
