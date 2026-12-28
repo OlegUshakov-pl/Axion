@@ -12,9 +12,9 @@ function reportHTML(r){return `<table class="report-table"><tr><td>Status</td><t
 K.installConstraintsUI=function(App){
 
  const draw=App.prototype.drawOverlay;
- App.prototype.drawOverlay=function(ctx){
-  draw.call(this,ctx);const st=C.state(this.doc);if(!st||this.constraintHints===false||this.sheet)return;
-  const anchor=(r,segment=false)=>{const e=this.doc.byId.get(r.entity);if(!e||!this.doc.visible(e))return null;
+  App.prototype.drawOverlay=function(ctx){
+   draw.call(this,ctx);const st=C.state(this.doc);if(!st||this.constraintHints===false||this.sheet)return;
+   this.constraintIconBounds=[];const anchor=(r,segment=false)=>{const e=this.doc.byId.get(r.entity);if(!e||!this.doc.visible(e))return null;
    if(e.center){if(e.type==='ARC'&&['start','end','mid'].includes(r.point))return K.Geo.conicPoint(e,r.point==='end'?e.endAngle:r.point==='mid'?(e.startAngle||0)+K.Math.sweep(e.startAngle||0,e.endAngle)/2:e.startAngle||0);return e.center;}
    if(e.position)return e.position;const i=r.segment||0;if(segment||r.point==='mid')return K.Math.V.lerp(e.points[i],e.points[(i+1)%e.points.length],.5);return e.points[r.point==='end'?e.points.length-1:Number.isInteger(r.point)?r.point:0];
   };
@@ -25,7 +25,7 @@ K.installConstraintsUI=function(App){
    const k=Math.round(p[0]/28)+':'+Math.round(p[1]/28),n=cells.get(k)||0;cells.set(k,n+1);let text=({horizontal:'H',vertical:'V',fixed:'FIX', 'fix-entity':'FIX',coincident:'●',parallel:'∥',perpendicular:'⊥',equal:'=',concentric:'◎',tangent:'T'})[c.type]||c.type;
    if(['distance','distance-x','distance-y','radius','diameter','angle'].includes(c.type)){try{const value=E.evaluate(c.value,name=>values.get(name));text=String(c.value)+' = '+Number(value.toFixed(4))+(c.type==='angle'?'°':' '+(st.units||this.doc.units));}catch(_){text='Invalid expression';}}
    const w=ctx.measureText(text).width+12,x=Math.max(2,Math.min(this.renderer.width-w-2,p[0]+12)),y=Math.max(10,Math.min(this.renderer.height-12,p[1]-18-n*22));
-   ctx.fillStyle=this.theme==='light'?'#e1f2f6':'#152d3a';ctx.fillRect(x,y-9,w,18);ctx.strokeStyle=st.enabled?'#54bfce':'#88929d';ctx.strokeRect(x,y-9,w,18);ctx.fillStyle=this.theme==='light'?'#164a57':'#c2eff5';ctx.fillText(text,x+6,y);
+   ctx.fillStyle=this.theme==='light'?'#e1f2f6':'#152d3a';ctx.fillRect(x,y-9,w,18);ctx.strokeStyle=st.enabled?'#54bfce':'#88929d';ctx.strokeRect(x,y-9,w,18);    ctx.fillStyle=this.theme==='light'?'#164a57':'#c2eff5';ctx.fillText(text,x+6,y);this.constraintIconBounds.push({id:c.id,x,y,w,h:18});
   }ctx.restore();
  };
   /* ---- constraint pick tool (click button, then pick points one by one) ---- */
@@ -156,4 +156,14 @@ K.installConstraintsUI=function(App){
   if(id==='constraint-clear'){this.dialog({title:'Remove all sketch constraints?',html:'<p>Geometry is retained. All sketch constraints and parameters will be removed. Undo restores them.</p>',submit:'Remove constraints',onSubmit:()=>doc.transaction('Remove sketch constraints',()=>{delete P.ensure(doc).parametric;})});return;}
  });
 };
+ const __origPointerDown=App.prototype.pointerDown;
+ App.prototype.pointerDown=function(e){
+  const bounds=this.constraintIconBounds||[];
+  if(bounds.length){
+   const p=this.eventPoint(e);
+   const hit=bounds.find(b=>p[0]>=b.x&&p[0]<=b.x+b.w&&p[1]>=b.y-9&&p[1]<=b.y+9);
+   if(hit){e.preventDefault();e.stopPropagation();const doc=this.doc;doc.transaction('Delete constraint',()=>{const s=C.state(doc,true);s.constraints=s.constraints.filter(c=>c.id!==hit.id);});this.invalidate();return;}
+  }
+  return __origPointerDown.call(this,e);
+ };
 })(window);
