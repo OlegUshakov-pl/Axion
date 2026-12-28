@@ -11,10 +11,10 @@ const notice='<div class="dialog-note">Lines, straight polylines, points, circle
 function reportHTML(r){return `<table class="report-table"><tr><td>Status</td><td>${esc(r.status)}</td></tr><tr><td>Participating variables / equations</td><td>${r.variables} / ${r.equations}</td></tr><tr><td>Numerical rank / degrees of freedom</td><td>${r.rank} / ${r.degreesOfFreedom}</td></tr><tr><td>Redundant equations</td><td>${r.redundantEquations}</td></tr><tr><td>Maximum normalized residual</td><td>${r.maxResidual??0}</td></tr></table><p>Rank describes the local Jacobian, not a proof of global constraint independence. Unreferenced geometry is not included. Failure to converge is not a proof that a sketch has no solution.</p>`;}
 K.installConstraintsUI=function(App){
 
- const draw=App.prototype.drawOverlay;
+  const draw=App.prototype.drawOverlay;
   App.prototype.drawOverlay=function(ctx){
-   draw.call(this,ctx);const st=C.state(this.doc);if(!st||this.constraintHints===false||this.sheet)return;
-   this.constraintIconBounds=[];const anchor=(r,segment=false)=>{const e=this.doc.byId.get(r.entity);if(!e||!this.doc.visible(e))return null;
+   draw.call(this,ctx);this.constraintIconBounds=[];const st=C.state(this.doc);if(!st||this.constraintHints===false||this.sheet)return;
+   const anchor=(r,segment=false)=>{const e=this.doc.byId.get(r.entity);if(!e||!this.doc.visible(e))return null;
    if(e.center){if(e.type==='ARC'&&['start','end','mid'].includes(r.point))return K.Geo.conicPoint(e,r.point==='end'?e.endAngle:r.point==='mid'?(e.startAngle||0)+K.Math.sweep(e.startAngle||0,e.endAngle)/2:e.startAngle||0);return e.center;}
    if(e.position)return e.position;const i=r.segment||0;if(segment||r.point==='mid')return K.Math.V.lerp(e.points[i],e.points[(i+1)%e.points.length],.5);return e.points[r.point==='end'?e.points.length-1:Number.isInteger(r.point)?r.point:0];
   };
@@ -154,16 +154,19 @@ K.installConstraintsUI=function(App){
   if(id==='constraint-hints'){this.constraintHints=this.constraintHints===false;this.invalidate();return;}
   if(id==='constraint-toggle'){doc.transaction('Toggle constraint solving',()=>{const st=C.state(doc,true);st.enabled=!st.enabled;});app.toast(C.state(doc).enabled?'Constraint solving enabled.':'Constraint solving disabled; geometry can be edited freely.');return;}
   if(id==='constraint-clear'){this.dialog({title:'Remove all sketch constraints?',html:'<p>Geometry is retained. All sketch constraints and parameters will be removed. Undo restores them.</p>',submit:'Remove constraints',onSubmit:()=>doc.transaction('Remove sketch constraints',()=>{delete P.ensure(doc).parametric;})});return;}
- });
-};
- const __origPointerDown=App.prototype.pointerDown;
- App.prototype.pointerDown=function(e){
-  const bounds=this.constraintIconBounds||[];
-  if(bounds.length){
-   const p=this.eventPoint(e);
-   const hit=bounds.find(b=>p[0]>=b.x&&p[0]<=b.x+b.w&&p[1]>=b.y-9&&p[1]<=b.y+9);
-   if(hit){e.preventDefault();e.stopPropagation();const doc=this.doc;doc.transaction('Delete constraint',()=>{const s=C.state(doc,true);s.constraints=s.constraints.filter(c=>c.id!==hit.id);});this.invalidate();return;}
-  }
-  return __origPointerDown.call(this,e);
+  });
+  /* ---- constraint icon click handler ---- */
+  const __origPointerDown=App.prototype.pointerDown;
+  App.prototype.pointerDown=function(e){
+   if(this.tool && this.tool.id==='gc-pick')return __origPointerDown.call(this,e);
+   if(e.button!==0)return __origPointerDown.call(this,e);
+   const bounds=this.constraintIconBounds||[];
+   if(bounds.length){
+    const p=this.eventPoint(e);
+    const hit=bounds.find(b=>p[0]>=b.x&&p[0]<=b.x+b.w&&p[1]>=b.y-9&&p[1]<=b.y+9);
+    if(hit){e.preventDefault();e.stopPropagation();const doc=this.doc;doc.transaction('Delete constraint',()=>{const s=C.state(doc,true);s.constraints=s.constraints.filter(c=>c.id!==hit.id);});this.invalidate();return;}
+   }
+   return __origPointerDown.call(this,e);
+  };
  };
 })(window);
