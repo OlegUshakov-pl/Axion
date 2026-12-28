@@ -1,6 +1,6 @@
 # Test-only dependencies; the application has no Python or npm package dependencies.
-playwright==1.57.0
-ezdxf==1.4.4
+playwright==1.66.1
+ezdxf==1.4.5
 # Synthetic outline-font builder used by tests/fonts.browser.py.
-fonttools==4.67.0
-pytest>=8.0,<9
+fonttools==4.69.1
+pytest>=9.0,<10
