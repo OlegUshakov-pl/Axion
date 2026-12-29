@@ -192,6 +192,30 @@ test('Sketch Mode offers Finish, sketch tools, dimension and constraints', () =>
         assert.equal(ids.includes(id), true, 'missing sketch-mode menu item ' + id);
 });
 
+test('drawing context menu offers constraints, disabled until geometry exists', () => {
+    const app = new K.App();
+    app.doc = new K.Drawing('Menu test');
+    const GC = ['gc-horizontal', 'gc-vertical', 'gc-coincident', 'gc-parallel', 'gc-perpendicular', 'gc-tangent', 'gc-concentric', 'gc-equal', 'gc-fixed'];
+    const empty = app.contextMenuItems({ part: false, sketchMode: false, feature: null, face: null, idle: true });
+    for (const id of GC) {
+        const item = empty.find(i => i.id === id);
+        assert.ok(item, 'missing idle drawing menu item ' + id);
+        assert.equal(item.enabled, false, id + ' must be disabled on an empty drawing');
+        /* With constraints-ui loaded the reason names the geometry to draw;
+           in this harness gc-* are unregistered, so the reason says so. */
+        assert.match(item.reason, /Draw a line|not available/, id + ' must explain why it is disabled');
+    }
+    app.doc.add('LINE', { points: [[0, 0, 0], [100, 0, 0]] });
+    const withLine = app.contextMenuItems({ part: false, sketchMode: false, feature: null, face: null, idle: true });
+    for (const id of GC) {
+        const item = withLine.find(i => i.id === id);
+        assert.ok(item, 'missing idle drawing menu item ' + id);
+        /* gc-* commands are registered by constraints-ui in the full app;
+           in this harness they may be absent, which disables with a reason. */
+        if (item.enabled === false) assert.equal(item.reason, 'Constraint command is not available.');
+    }
+});
+
 test('Browser and Timeline right-click use the same single dispatcher', () => {
     const app = new K.App();
     app.doc = new K.Drawing('Menu test');

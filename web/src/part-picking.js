@@ -230,6 +230,18 @@
         const idle = state.idle ?? !app.tool;
         const items = [];
         const add = (id, label, icon, enabled = true, reason = '') => items.push({ id, label, icon, enabled, reason });
+        /* Geometric constraints (gc-*) work on plain drawing entities too,
+           not only inside a part sketch: the pick flow targets doc.entities
+           whenever no sketch mode is active. */
+        const CONSTRAINT_ITEMS = [['gc-horizontal', 'Horizontal'], ['gc-vertical', 'Vertical'], ['gc-coincident', 'Coincident'],
+            ['gc-parallel', 'Parallel'], ['gc-perpendicular', 'Perpendicular'], ['gc-tangent', 'Tangent'],
+            ['gc-concentric', 'Concentric'], ['gc-equal', 'Equal'], ['gc-fixed', 'Fixed']];
+        const addConstraints = (constrainable = true) => {
+            const has = id => !!(K.UI && Array.isArray(K.UI.commands) && K.UI.commands.some(c => c.id === id));
+            for (const [id, label] of CONSTRAINT_ITEMS)
+                add(id, label, 'ortho', has(id) && constrainable,
+                    has(id) ? 'Draw a line, polyline, circle, arc or point first.' : 'Constraint command is not available.');
+        };
 
         /* A sketch row in the Browser/Timeline has its own menu, independent
            of the feature menu, so Rename/Delete act on the sketch. */
@@ -256,9 +268,7 @@
             add('arc', 'Arc', 'arc', false, 'Arc tool is not available in this step.');
             /* dimension + constraints */
             add('part-dimension', 'Dimension', 'dimension');
-            const has = id => !!(K.UI && Array.isArray(K.UI.commands) && K.UI.commands.some(c => c.id === id));
-            for (const [id, label] of [['gc-horizontal', 'Horizontal'], ['gc-vertical', 'Vertical'], ['gc-coincident', 'Coincident']])
-                add(id, label, 'ortho', has(id), 'Constraint command is not available.');
+            addConstraints(true);
             add('part-look-at', 'Look At', 'lookat');
             return items;
         }
@@ -278,6 +288,10 @@
             if (one?.type === 'DIMENSION') add('dimension-tolerance', 'Tolerance…', 'tolerance');
             else if (one?.type === 'ROUGHNESS') add('roughness-settings', 'Surface finish settings…', 'roughness');
             else if (one?.type === 'POSITION') add('position-settings', 'Callout settings…', 'position');
+            /* Constraints on drawing geometry: enabled once the document has
+               a line, polyline, point, circle or arc to pick. */
+            const constrainable = (app.doc?.entities || []).some(e => ['LINE', 'POLYLINE', 'POINT', 'CIRCLE', 'ARC'].includes(e.type));
+            addConstraints(constrainable);
             if (part) {
                 add('part-create-sketch', 'Create Sketch', 'sketch');
                 add('new-part', 'New Part', 'solid');

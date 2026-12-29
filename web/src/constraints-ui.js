@@ -123,6 +123,9 @@ K.installConstraintsUI=function(App){
  const prior=App.prototype.run;
  K.Commands.register(async function (id,...args) {
   if(!cmds.some(c=>c[0]===id)&&!id.startsWith('gc-'))return K.Commands.next(this, id, ...args);
+  /* Commands started from the context menu must close it (the base handler
+     normally does this), or the open menu swallows the first pick click. */
+  const menu=document.getElementById('context-menu');if(menu)menu.hidden=true;
   this.cancel(false);const app=this,doc=this.doc,field=(...a)=>this.field(...a),s=C.state(doc),sel=doc.selected(true);
    if(id==='constraint-add'||id.startsWith('gc-')){
     const skm=this.sketchMode?this.sketchMode():null, geomList=(skm&&skm.active)?(((this.ensurePart?this.ensurePart():null)?.sketch?.(skm.sketchId)?.entities)||[]):doc.entities;
