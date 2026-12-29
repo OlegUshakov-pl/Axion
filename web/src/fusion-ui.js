@@ -55,7 +55,7 @@
     });
     U.groups.DRAFTING = [
         { name: 'Draw', large: ['line', 'circle'], columns: [['polyline', 'rectangle', 'arc'], ['ellipse', 'spline', 'polygon'], ['point']] },
-        { name: 'Modify', large: [], columns: [['move', 'copy', 'rotate'], ['mirror', 'scale', 'offset'], ['trim', 'extend', 'erase'], ['fillet', 'chamfer', 'array'], ['rotate-reference']] },
+        { name: 'Modify', large: [], columns: [['move', 'copy', 'rotate'], ['mirror', 'scale', 'offset'], ['trim', 'extend', 'erase'], ['fillet', 'chamfer', 'array'], ['rotate-reference'], ['group', 'ungroup']] },
         { name: 'Dimensions', large: ['dimension'], columns: [['dim-vertical', 'dim-horizontal'], ['dim-angular', 'dim-radius', 'dim-diameter'], ['measure', 'area']] },
         { name: 'Annotate', large: ['text', 'hatch'], columns: [['centerline', 'centermark'], ['roughness', 'position']] },
         { name: 'Layers', large: ['layers'], columns: [['new-layer', 'all-layers-on'], ['filter']] }

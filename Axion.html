@@ -11906,6 +11906,8 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
                a line, polyline, point, circle or arc to pick. */
             const constrainable = (app.doc?.entities || []).some(e => ['LINE', 'POLYLINE', 'POINT', 'CIRCLE', 'ARC'].includes(e.type));
             addConstraints(constrainable);
+            add('group', 'Group', 'group', selected.length >= 2, 'Select at least two objects to group.');
+            add('ungroup', 'Ungroup', 'ungroup', selected.some(e => e.type === 'INSERT'), 'Select a grouped (block) object first.');
             if (part) {
                 add('part-create-sketch', 'Create Sketch', 'sketch');
                 add('new-part', 'New Part', 'solid');
@@ -12285,7 +12287,7 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
     });
     U.groups.DRAFTING = [
         { name: 'Draw', large: ['line', 'circle'], columns: [['polyline', 'rectangle', 'arc'], ['ellipse', 'spline', 'polygon'], ['point']] },
-        { name: 'Modify', large: [], columns: [['move', 'copy', 'rotate'], ['mirror', 'scale', 'offset'], ['trim', 'extend', 'erase'], ['fillet', 'chamfer', 'array'], ['rotate-reference']] },
+        { name: 'Modify', large: [], columns: [['move', 'copy', 'rotate'], ['mirror', 'scale', 'offset'], ['trim', 'extend', 'erase'], ['fillet', 'chamfer', 'array'], ['rotate-reference'], ['group', 'ungroup']] },
         { name: 'Dimensions', large: ['dimension'], columns: [['dim-vertical', 'dim-horizontal'], ['dim-angular', 'dim-radius', 'dim-diameter'], ['measure', 'area']] },
         { name: 'Annotate', large: ['text', 'hatch'], columns: [['centerline', 'centermark'], ['roughness', 'position']] },
         { name: 'Layers', large: ['layers'], columns: [['new-layer', 'all-layers-on'], ['filter']] }
@@ -17992,7 +17994,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             return;
         } throw Error('Use coordinates for this point, rather than a scalar value.'); }
         keyDown(event) { this.shift = event.shiftKey; this.ctrl = event.ctrlKey || event.metaKey; const target = event.target, typing = target.matches('input,textarea,select,[contenteditable=true]'); if ($('modal').open || $('command-palette').open)
-            return; /* Task 1 — Ctrl+N,P chord: New Part */ if (this._ctrlNPending && !this.ctrl && !typing) { this._ctrlNPending = false; if (event.key.toLowerCase() === 'p') { event.preventDefault(); this.run('new-part').catch(e => this.fail(e)); return; } }
+            return; /* Task 1 — Ctrl+N,P chord: New Part */ if (this._ctrlNPending && !this.ctrl && !typing) { this._ctrlNPending = false; if (event.code === 'KeyP' || event.key.toLowerCase() === 'p') { event.preventDefault(); this.run('new-part').catch(e => this.fail(e)); return; } }
             if (event.key === 'Escape') {
             event.preventDefault();
             this.cancel();
@@ -18002,7 +18004,9 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             $('marking-menu').hidden = true;
             return;
         } const invoke = id => { event.preventDefault(); this.run(id).catch(e => this.fail(e)); }; if (this.ctrl) {
-            const key = event.key.toLowerCase();
+            /* Match shortcuts by physical key (event.code) so Ctrl+Z etc.
+               also work on non-Latin layouts where event.key is e.g. 'я'. */
+            const key = ({ KeyK: 'k', KeyZ: 'z', KeyY: 'y', KeyS: 's', KeyO: 'o', KeyN: 'n', KeyP: 'p', KeyA: 'a', KeyC: 'c', KeyX: 'x', KeyV: 'v' })[event.code] || event.key.toLowerCase();
             if (key === 'k') {
                 invoke('palette');
                 return;

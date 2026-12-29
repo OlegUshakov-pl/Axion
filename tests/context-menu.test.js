@@ -216,6 +216,28 @@ test('drawing context menu offers constraints, disabled until geometry exists', 
     }
 });
 
+test('drawing context menu offers Group/Ungroup enabled by selection', () => {
+    const app = new K.App();
+    app.doc = new K.Drawing('Menu test');
+    const idle = () => app.contextMenuItems({ part: false, sketchMode: false, feature: null, face: null, idle: true });
+    let group = idle().find(i => i.id === 'group'), ungroup = idle().find(i => i.id === 'ungroup');
+    assert.ok(group && ungroup, 'Group/Ungroup must be discoverable on an empty drawing');
+    assert.equal(group.enabled, false);
+    assert.equal(ungroup.enabled, false);
+    const a = app.doc.add('LINE', { points: [[0, 0, 0], [10, 0, 0]] });
+    const b = app.doc.add('LINE', { points: [[0, 5, 0], [10, 5, 0]] });
+    app.doc.selection = new Set([a.id]);
+    group = idle().find(i => i.id === 'group');
+    assert.equal(group.enabled, false, 'one object is not enough to group');
+    app.doc.selection = new Set([a.id, b.id]);
+    group = idle().find(i => i.id === 'group');
+    assert.equal(group.enabled, true, 'two selected objects can be grouped');
+    const ins = app.doc.add('INSERT', { block: 'Group 1', position: [0, 0, 0] });
+    app.doc.selection = new Set([ins.id]);
+    ungroup = idle().find(i => i.id === 'ungroup');
+    assert.equal(ungroup.enabled, true, 'a selected block can be ungrouped');
+});
+
 test('Browser and Timeline right-click use the same single dispatcher', () => {
     const app = new K.App();
     app.doc = new K.Drawing('Menu test');

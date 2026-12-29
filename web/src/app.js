@@ -4385,7 +4385,7 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             return;
         } throw Error('Use coordinates for this point, rather than a scalar value.'); }
         keyDown(event) { this.shift = event.shiftKey; this.ctrl = event.ctrlKey || event.metaKey; const target = event.target, typing = target.matches('input,textarea,select,[contenteditable=true]'); if ($('modal').open || $('command-palette').open)
-            return; /* Task 1 — Ctrl+N,P chord: New Part */ if (this._ctrlNPending && !this.ctrl && !typing) { this._ctrlNPending = false; if (event.key.toLowerCase() === 'p') { event.preventDefault(); this.run('new-part').catch(e => this.fail(e)); return; } }
+            return; /* Task 1 — Ctrl+N,P chord: New Part */ if (this._ctrlNPending && !this.ctrl && !typing) { this._ctrlNPending = false; if (event.code === 'KeyP' || event.key.toLowerCase() === 'p') { event.preventDefault(); this.run('new-part').catch(e => this.fail(e)); return; } }
             if (event.key === 'Escape') {
             event.preventDefault();
             this.cancel();
@@ -4395,7 +4395,9 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             $('marking-menu').hidden = true;
             return;
         } const invoke = id => { event.preventDefault(); this.run(id).catch(e => this.fail(e)); }; if (this.ctrl) {
-            const key = event.key.toLowerCase();
+            /* Match shortcuts by physical key (event.code) so Ctrl+Z etc.
+               also work on non-Latin layouts where event.key is e.g. 'я'. */
+            const key = ({ KeyK: 'k', KeyZ: 'z', KeyY: 'y', KeyS: 's', KeyO: 'o', KeyN: 'n', KeyP: 'p', KeyA: 'a', KeyC: 'c', KeyX: 'x', KeyV: 'v' })[event.code] || event.key.toLowerCase();
             if (key === 'k') {
                 invoke('palette');
                 return;

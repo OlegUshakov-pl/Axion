@@ -292,6 +292,8 @@
                a line, polyline, point, circle or arc to pick. */
             const constrainable = (app.doc?.entities || []).some(e => ['LINE', 'POLYLINE', 'POINT', 'CIRCLE', 'ARC'].includes(e.type));
             addConstraints(constrainable);
+            add('group', 'Group', 'group', selected.length >= 2, 'Select at least two objects to group.');
+            add('ungroup', 'Ungroup', 'ungroup', selected.some(e => e.type === 'INSERT'), 'Select a grouped (block) object first.');
             if (part) {
                 add('part-create-sketch', 'Create Sketch', 'sketch');
                 add('new-part', 'New Part', 'solid');
