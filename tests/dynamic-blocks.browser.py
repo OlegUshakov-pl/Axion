@@ -31,7 +31,7 @@ with sync_playwright() as p:
     def expanded(expr=''):
         return value('(()=>{const e=Axion.Production.expand(axion.doc,axion.doc.entities[0]);return '+expr+'})()')
     def demo():
-        page.locator('[data-ribbon="DRAFTING"]').click();page.locator('#ribbon [data-action="dynamic-demo"]').click()
+        page.locator('[data-ribbon="DRAFTING"]').click();action('dynamic-demo')
         assert value('axion.doc.entities.length')==2
         select();assert page.locator('#dynamic-block-inspector').is_visible()
         assert expanded('e[0].points[1][0]')==100
@@ -72,7 +72,7 @@ with sync_playwright() as p:
         assert not page.locator('#modal-error').is_visible();assert expanded('e[0].points[1][0]')==-210
     test('invalid increments roll back and the same dialog accepts corrected values',invalid)
     def clipboard():
-        select();page.evaluate('axion.copyClipboard()');action('new');action('paste');page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)");page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter')
+        select();page.evaluate('axion.copyClipboard()');action('new');action('paste');page.evaluate("(t)=>axion.executeCommand(t).catch(error=>axion.fail(error))",'0,0')
         assert value('!!axion.doc.production.blocks[0].dynamic')
         assert value('axion.doc.entities[0].parameters.Width')==210
         select();action('dynamic-properties');submit({'db_Width':220});assert abs(expanded('e[0].points[1][0]-e[0].points[0][0]')+220)<1e-6

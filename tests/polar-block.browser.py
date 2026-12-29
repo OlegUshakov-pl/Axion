@@ -33,7 +33,7 @@ with sync_playwright() as p:
         assert page.locator('#ribbon .ribbon-large .button-label').evaluate_all('(els)=>els.every(e=>e.scrollWidth<=e.clientWidth+1)')
     test('large ribbon labels wrap within their own controls',ribbon_labels)
     def inverse():
-        page.locator('#ribbon [data-action="dynamic-lookup"]').click();submit({'lookupOut_Size':2,'lookupOut_Finish':True})
+        action('dynamic-lookup');submit({'lookupOut_Size':2,'lookupOut_Finish':True})
         assert state('e.parameters.Variant')=='Long'
         assert state('r.filter(x=>x.type==="CIRCLE").every(x=>Math.abs(x.radius-2)<1e-7)')
         assert state('r.filter(x=>x.attributeTag).every(x=>x.text==="Long / 4")')
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     test('typed count and negative sweep edits update actual partial-array endpoints',properties)
     def clipboard():
         action('dynamic-lookup');submit({'lookupOut_Size':2,'lookupOut_Finish':True})
-        page.evaluate('axion.copyClipboard()');action('new');action('paste');page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)");page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter')
+        page.evaluate('axion.copyClipboard()');action('new');action('paste');page.evaluate("(t)=>axion.executeCommand(t).catch(error=>axion.fail(error))",'0,0')
         assert state('b.dynamic.actions[1].type')=='polar-array';assert state('e.parameters.Variant')=='Long'
         page.evaluate('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged()');action('dynamic-lookup');submit({'lookupOut_Size':1,'lookupOut_Finish':False})
         assert state('r.find(x=>x.type==="CIRCLE").radius')==1
@@ -90,7 +90,7 @@ with sync_playwright() as p:
         assert report['count']==4 and all(abs(r-2)<1e-7 for r in report['radii'])
     test('actual worker DXF exchange retains the evaluated polar variant',worker)
     def alias():
-        page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)");el=page.locator('#command-input');el.fill('BLOOKUPMATCH');el.press('Enter');page.wait_for_function('document.querySelector("#modal").open')
+        page.evaluate("(t)=>axion.executeCommand(t).catch(error=>axion.fail(error))",'BLOOKUPMATCH');page.wait_for_function('document.querySelector("#modal").open')
         assert page.locator('[name="lookupOut_Size"]').is_visible()
     test('command-line BLOOKUPMATCH opens the installed tool',alias)
     def switch():

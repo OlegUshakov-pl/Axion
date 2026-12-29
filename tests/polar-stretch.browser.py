@@ -35,12 +35,12 @@ with sync_playwright() as p:
         try:setup();fn();assert len(errors)==n,errors[n:];results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
         except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('axion.closeDialog()')
     def properties():
-        page.locator('#ribbon [data-action="dynamic-properties"]').click();submit({'db_Reach':20,'db_Angle':90})
+        action('dynamic-properties');submit({'db_Reach':20,'db_Angle':90})
         near(state('r[0].points[1]'),[0,20,0]);near(state('r[2].points[1]'),[0,5,0]);assert state('r.find(x=>x.attributeTag).text')=='Reach 20'
     test('actual block properties regenerate reach, rotation and rotate-only members',properties)
     def author(mode='frame',axis='0,0,1'):
         page.evaluate('axion.doc.transaction("Remove old action",()=>axion.doc.production.blocks[0].dynamic.actions=[])')
-        page.locator('#ribbon [data-action="dynamic-action"]').click()
+        action('dynamic-action')
         submit({'type':'polar-stretch','length':'Reach','baseLength':10,'angle':'Angle','direction':'1,0,0','normal':axis,'min':'8,-2,-2','max':'12,2,2','mode0':mode,'mode2':'rotate','target3':False})
         assert state('b.dynamic.actions[0].type')=='polar-stretch'
         action('dynamic-properties');submit({'db_Reach':20,'db_Angle':90})
@@ -72,7 +72,7 @@ with sync_playwright() as p:
         page.evaluate('(d)=>axion.addDocument(Axion.Drawing.from(d))',data);near(state('r[0].points[1]'),[0,20,0])
     test('downloaded native project reopens editable polar stretching',native)
     def clipboard():
-        properties();page.evaluate('axion.copyClipboard()');action('new');action('paste');page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)");page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter')
+        properties();page.evaluate('axion.copyClipboard()');action('new');action('paste');page.evaluate("(t)=>axion.executeCommand(t).catch(error=>axion.fail(error))",'0,0')
         assert state('b.dynamic.actions[0].type')=='polar-stretch'
         page.evaluate('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged()');action('dynamic-properties');submit({'db_Reach':15,'db_Angle':0})
         p=state('r[0].points');near([p[1][i]-p[0][i] for i in range(3)],[15,0,0])

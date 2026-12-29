@@ -16,6 +16,10 @@ with sync_playwright() as p:
         try:fn();assert len(errors)==before,errors[before:];results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
         except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('axion.closeDialog();axion.cancel(false)')
     def action(x):page.evaluate('(id)=>axion.run(id)',x)
+    def make_demo():
+        # The constraint-demo ribbon command was removed; build the same
+        # fully constrained rectangle through the public JS API instead.
+        page.evaluate("""(()=>{const d=new Axion.Drawing('Parametric bracket profile');d.currentLayer=d.layers[0].id;d.transaction('Create parametric rectangle',()=>{const e=d.add({type:'POLYLINE',closed:true,points:[[0,0,0],[100,0,0],[100,60,0],[0,60,0]]});const st=Axion.Constraints.state(d,true);st.parameters=[{name:'Width',expression:'100'},{name:'Height',expression:'Width * 0.6'}];const ref=(p,segment=0)=>({entity:e.id,point:p,segment});let k=0;const add=(type,a,b,value,target)=>st.constraints.push({id:'demo'+(++k),type,a,...(b?{b}:{}),...(value!=null?{value}:{}),...(target?{target}:{})});add('fixed',ref(0),null,null,[0,0]);add('horizontal',ref(0,0));add('vertical',ref(1,1));add('horizontal',ref(2,2));add('vertical',ref(3,3));add('distance-x',ref(0),ref(1),'Width');add('distance-y',ref(0),ref(3),'Height');});axion.addDocument(d);axion.setView('top');axion.fit(false);})()""")
     def fill(fields):
         for key,value in fields.items():
             el=page.locator('#modal [name="'+key+'"]')
@@ -26,8 +30,8 @@ with sync_playwright() as p:
         fill(fields);page.locator('#modal-submit').click();page.wait_for_timeout(60);assert not page.locator('#modal-error').is_visible(),page.locator('#modal-error').inner_text()
     def near(expr,x):v=page.evaluate(expr);assert abs(v-x)<1e-4,(expr,v,x)
     def demo():
-        page.locator('[data-ribbon="SKETCH"]').click();page.locator('#ribbon [data-action="constraint-demo"]').click();near('axion.doc.entities[0].points[1][0]',100);assert page.evaluate('axion.doc.constraintReport.degreesOfFreedom')==0
-    test('Parametric ribbon creates a genuinely constrained example',demo)
+        page.locator('[data-ribbon="SKETCH"]').click();make_demo();near('axion.doc.entities[0].points[1][0]',100);assert page.evaluate('axion.doc.constraintReport.degreesOfFreedom')==0
+    test('Parametric example created via JS API is genuinely constrained',demo)
     def resize():
         page.locator('#ribbon [data-action="parameter-edit"]').click();submit({'expression0':'160'});near('axion.doc.entities[0].points[1][0]',160);near('axion.doc.entities[0].points[2][1]',96)
     test('parameter dialog resizes geometry and evaluates dependent expressions',resize)
@@ -61,7 +65,7 @@ with sync_playwright() as p:
     def retry():
         # Constrain buttons start a pick tool (no form): press the button,
         # then pick the segment point in the viewport.
-        page.evaluate('axion.closeDialog()');action('constraint-demo')
+        page.evaluate('axion.closeDialog()');make_demo()
         action('gc-horizontal');page.wait_for_timeout(80)
         assert not page.locator('#modal').evaluate('(e)=>e.open');assert page.evaluate('axion.tool && axion.tool.id')=='gc-pick';assert len(page.evaluate('axion.doc.production.parametric.constraints'))==7
         page.evaluate('axion.acceptPoint([50,0,0])');page.wait_for_timeout(80)
@@ -69,8 +73,8 @@ with sync_playwright() as p:
     test('constraint buttons start pick tool and apply on pick',retry)
     def clipboard():
         page.evaluate('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged();axion.copyClipboard()');action('new');action('paste')
-        page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)");page.locator('#command-input').fill('0,0');page.locator('#command-input').press('Enter');page.wait_for_timeout(80)
+        page.evaluate("(t)=>axion.executeCommand(t).catch(error=>axion.fail(error))",'0,0');page.wait_for_timeout(80)
         assert len(page.evaluate('axion.doc.production.parametric.constraints'))==8;near('axion.doc.entities[0].points[1][0]-axion.doc.entities[0].points[0][0]',100)
     test('normal clipboard UI transfers matching equations and parameters into a new drawing',clipboard)
-    action('constraint-demo');page.evaluate('axion.setRibbon("SKETCH");axion.fit(false)');page.screenshot(path=str(OUT/'parametric-sketch.png'));browser.close()
+    make_demo();page.evaluate('axion.setRibbon("SKETCH");axion.fit(false)');page.screenshot(path=str(OUT/'parametric-sketch.png'));browser.close()
 failed=sum(t['status']=='failed' for t in results);(OUT/'constraints-browser-results.json').write_text(json.dumps({'passed':len(results)-failed,'failed':failed,'javascript_errors':errors,'tests':results},indent=2)+'\n');print(f'Constraint browser: {len(results)-failed}/{len(results)} passed; JS errors: {errors}');raise SystemExit(bool(failed or errors))

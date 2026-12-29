@@ -12,7 +12,6 @@
             $('file-menu').hidden = true;
             $('context-menu').hidden = true;
             $('marking-menu').hidden = true;
-            $('command-suggestions').hidden = true;
             if (!this.doc)
                 return;
             if (['line', 'polyline', 'rectangle', 'circle', 'arc', 'ellipse', 'spline', 'point', 'dimension', 'dim-vertical', 'dim-horizontal', 'dim-angular', 'dim-radius', 'dim-diameter', 'centerline', 'centermark', 'measure', 'move', 'copy', 'rotate', 'scale', 'mirror', 'trim', 'extend', 'match'].includes(id)) {
@@ -469,26 +468,6 @@
                         this.toast('No unused layers to purge.');
                     break;
                 }
-                case 'demo-2d':
-                    this.addDocument(K.Examples.courtyard());
-                    this.workspace = '2d';
-                    this.camera.setView('top');
-                    this.renderer.style = 'wireframe';
-                    this.defaults.textHeight = 160;
-                    this.defaults.dimensionHeight = 10;
-                    this.setRibbon('Home');
-                    this.fit(false);
-                    this.refresh();
-                    break;
-                case 'demo-3d':
-                    this.addDocument(K.Examples.fixture());
-                    this.setWorkspace('3d');
-                    this.defaults.textHeight = 5;
-                    this.defaults.dimensionHeight = 5;
-                    break;
-                case 'benchmark':
-                    this.benchmarkDialog();
-                    break;
                 case 'diagnostics':
                     this.diagnosticsDialog();
                     break;

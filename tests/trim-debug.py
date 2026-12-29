@@ -25,8 +25,7 @@ with sync_playwright() as p:
     page.wait_for_function('document.documentElement.dataset.ready === "true"', timeout=30000)
 
     def command(text):
-        page.locator('#command-input').fill(text)
-        page.locator('#command-input').press('Enter')
+        page.evaluate("(t)=>axion.executeCommand(t).catch(error=>axion.fail(error))",text)
         page.wait_for_timeout(90)
 
     def action(name):

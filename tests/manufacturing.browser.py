@@ -43,9 +43,7 @@ with sync_playwright() as p:
         page.evaluate('(id)=>axion.run(id)', x)
 
     def command(x):
-        page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)")
-        page.locator('#command-input').fill(x)
-        page.locator('#command-input').press('Enter')
+        page.evaluate("(t)=>axion.executeCommand(t).catch(error=>axion.fail(error))",x)
         page.wait_for_timeout(80)
 
     def eq(expr, value):
@@ -244,7 +242,7 @@ with sync_playwright() as p:
         page.keyboard.press('Escape')
         page.evaluate("axion.setRibbon('DRAFTING')")
         labels = page.locator('#ribbon button').all_inner_texts()
-        for text in ['Ra 1.6', 'Ra 3.2', 'Ra 6.3', 'Ra 12.5', 'Position callout', 'Rotate by points']:
+        for text in ['Surface finish', 'Position callout', 'Rotate by points']:
             assert any(text in label for label in labels), (text, labels)
 
     test('Drafting ribbon exposes surface finish and callout tools', ribbon)

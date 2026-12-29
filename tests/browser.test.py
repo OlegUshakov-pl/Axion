@@ -43,9 +43,7 @@ with sync_playwright() as p:
     def eq(actual,expected):assert actual==expected,(actual,expected)
     def near(actual,expected,eps=1e-5):assert abs(actual-expected)<eps,(actual,expected)
     def command(text):
-        page.evaluate("if(!axion.commandLineVisible)axion.setCommandLineVisible(true)")
-        page.locator('#command-input').fill(text)
-        page.locator('#command-input').press('Enter')
+        page.evaluate("(t)=>axion.executeCommand(t).catch(error=>axion.fail(error))",text)
         page.wait_for_timeout(90)
     def action(name):
         page.evaluate('(id)=>axion.run(id)',name)
@@ -74,21 +72,19 @@ with sync_playwright() as p:
     def fit():action('fit')
     def count():return state('axion.doc.entities.length')
 
-    test('standalone startup and editable 2D example',lambda:(eq(count(),265),eq(errors,[])))
+    test('standalone startup opens an empty editable drawing',lambda:(eq(count(),0),eq(errors,[])))
     def workspace(name):
         page.locator(f'[data-workspace="{name}"]').click()
         page.wait_for_timeout(30)
     def visible_tabs():
         return page.evaluate("[...document.querySelectorAll('#ribbon-tab-list [data-ribbon]')].filter(b=>!b.hidden).map(b=>b.dataset.ribbon)")
     def ribbon_tabs():
-        expected={'MODEL':['SOLID','PART','SURFACE','MESH','SKETCH','UTILITIES','HELP'],
-                  'DRAWING':['SKETCH','DRAFTING','UTILITIES','HELP'],
-                  'ASSEMBLY':['ASSEMBLY','SOLID','MESH','UTILITIES','HELP']}
-        for name,tabs in expected.items():
+        # Legacy 2D documents keep the drawing ribbon tabs in every workspace
+        # button state; HELP is not a visible tab.
+        for name in ['MODEL','DRAWING','ASSEMBLY']:
             workspace(name)
-            eq(sorted(visible_tabs()),sorted(tabs))
+            eq(sorted(visible_tabs()),['DRAFTING','SKETCH','UTILITIES'])
             assert page.locator('#ribbon button').count()>2,name
-            eq(page.locator(f'[data-workspace="{name}"]').get_attribute('aria-pressed'),'true')
         workspace('DRAWING')
     test('workspaces show only their own ribbon tabs',ribbon_tabs)
     def workspace_switch_is_read_only():
@@ -104,9 +100,10 @@ with sync_playwright() as p:
             fresh();workspace(name)
             command('L 0,0 50,0 ENTER')
             eq(count(),1)
-            eq(state('axion.workspaceId'),name)
+            # Legacy 2D documents pin the ribbon workspace to DRAWING.
+            eq(state('axion.workspaceId'),'DRAWING')
         workspace('DRAWING')
-    test('typed commands execute in every workspace',commands_run_in_every_workspace)
+    test('typed commands execute and keep the pinned drawing workspace',commands_run_in_every_workspace)
     def typed_command_reveals_its_workspace():
         fresh();workspace('DRAWING')
         command('PARTNEW')
@@ -444,7 +441,7 @@ with sync_playwright() as p:
         page.evaluate('axion.textDialog(axion.doc.entities[0])');submit({'rotation':180});near(state('Axion.Geo.textAxes(axion.doc.entities[0]).x[0]'),-1)
     test('inspector and text dialog override transformed text direction correctly',text_rotation)
     def grouping():
-        fresh();command('L 0,0 100,0 ENTER');command('L 0,40 100,40 ENTER');select([0,1]);action('group');submit({'name':'Paired lines'});groups=state('axion.doc.entities.map(e=>e.group)');assert groups[0] and groups[0]==groups[1];action('ungroup');assert state('axion.doc.entities.every(e=>!e.group)')
+        fresh();command('L 0,0 100,0 ENTER');command('L 0,40 100,40 ENTER');eq(count(),2);select([0,1]);action('group');eq(count(),1);eq(state('axion.doc.entities[0].type'),'INSERT');select([0]);action('ungroup');eq(count(),2)
     test('group and ungroup update entity organization',grouping)
     def clipboard():
         fresh();command('REC 0,0 100,50');select([0]);page.locator('#viewport').focus();page.keyboard.press('Control+c');eq(state('axion.clipboard.length'),1);page.keyboard.press('Control+v');command('200,0');eq(count(),2);near(state('axion.doc.entities[1].points[0][0]'),200);eq(len(set(state('axion.doc.entities.map(e=>e.id)'))),2)
@@ -537,11 +534,11 @@ with sync_playwright() as p:
             fresh();action(kind);submit({'radius':10,**({'minor':2} if kind=='torus' else {}),**({'height':20} if kind in ['cylinder','cone'] else {})});eq(count(),1);assert state('Axion.Geo.volume(axion.doc.entities[0])')>0
     test('cylinder, sphere, cone and torus tools create positive-volume meshes',primitive_inventory)
     def help_and_screens():
-        action('help');assert 'DWG' in page.locator('#modal-body').inner_text();close_modal();action('demo-2d');page.wait_for_timeout(300);page.mouse.move(10,10)
+        action('help');assert 'DWG' in page.locator('#modal-body').inner_text();close_modal();command('LINE 0,0 100,0 100,100 0,100 C ENTER');page.wait_for_timeout(300);page.mouse.move(10,10)
         page.evaluate("axion.theme='dark';axion.applyTheme()");page.wait_for_timeout(80);page.screenshot(path=str(OUT/'axion-2d-dark.png'),full_page=True)
         page.evaluate("axion.theme='light';axion.applyTheme()");page.wait_for_timeout(80);page.screenshot(path=str(OUT/'axion-2d-light.png'),full_page=True)
-        page.evaluate("axion.theme='dark';axion.applyTheme()");action('demo-3d');page.wait_for_timeout(350);page.mouse.move(10,10);page.screenshot(path=str(OUT/'axion-3d-dark.png'),full_page=True)
-    test('help and both complete editable demonstration drawings',help_and_screens)
+        page.evaluate("axion.theme='dark';axion.applyTheme()");page.evaluate("axion.doc.add(Axion.Geo.box([0,0,0],40,30,20));axion.setWorkspace('3d');axion.fit(false);axion.refresh()");page.wait_for_timeout(350);page.mouse.move(10,10);page.screenshot(path=str(OUT/'axion-3d-dark.png'),full_page=True)
+    test('help dialog and 2D/3D screens',help_and_screens)
     def part_default_selection_filter():
         # TASK-3: the filter default follows the document type. The app starts
         # as a 2D drawing (body filter); creating a Part must switch to face

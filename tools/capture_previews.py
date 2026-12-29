@@ -28,7 +28,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(250)
     page.screenshot(path=str(OUT / 'axion-2d-dark.png'))
     page.screenshot(path=str(OUT / 'fusion-interface-dark.png'))
-    page.evaluate("axion.theme='dark';axion.applyTheme();axion.run('demo-3d')")
+    page.evaluate("axion.theme='dark';axion.applyTheme();axion.doc.add(Axion.Geo.box([0,0,0],40,30,20));axion.setWorkspace('3d');axion.fit(false);axion.refresh()")
     page.wait_for_timeout(4000)
     page.screenshot(path=str(OUT / 'axion-3d-dark.png'))
     diagnostics = page.evaluate('axion.diagnosticData()')

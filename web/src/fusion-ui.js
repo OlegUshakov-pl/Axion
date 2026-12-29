@@ -54,20 +54,20 @@
         'Dimensions and parameters': 'DIMENSIONS'
     });
     U.groups.DRAFTING = [
-        { name: 'Draw', large: ['line', 'circle', 'polyline', 'rectangle', 'arc', 'ellipse', 'spline', 'polygon', 'point'], columns: [['move', 'copy', 'rotate'], ['mirror', 'scale', 'offset'], ['trim', 'extend', 'erase'], ['fillet', 'chamfer', 'array']] },
-        { name: 'Modify', large: [], columns: [['dimension', 'dim-vertical', 'dim-horizontal'], ['dim-angular', 'dim-radius', 'dim-diameter'], ['centerline', 'centermark']] },
-        { name: 'Dimensions', large: ['dimension', 'dim-vertical', 'dim-horizontal', 'dim-angular'], columns: [['measure', 'area'], ['centerline', 'centermark'], ['dim-radius', 'dim-diameter']] },
-        { name: 'Annotate', large: ['dimension', 'dim-vertical', 'dim-horizontal', 'dim-angular', 'text', 'hatch', 'measure'], columns: [['centerline', 'centermark'], ['dim-radius', 'dim-diameter']] },
+        { name: 'Draw', large: ['line', 'circle'], columns: [['polyline', 'rectangle', 'arc'], ['ellipse', 'spline', 'polygon'], ['point']] },
+        { name: 'Modify', large: [], columns: [['move', 'copy', 'rotate'], ['mirror', 'scale', 'offset'], ['trim', 'extend', 'erase'], ['fillet', 'chamfer', 'array'], ['rotate-reference']] },
+        { name: 'Dimensions', large: ['dimension'], columns: [['dim-vertical', 'dim-horizontal'], ['dim-angular', 'dim-radius', 'dim-diameter'], ['measure', 'area']] },
+        { name: 'Annotate', large: ['text', 'hatch'], columns: [['centerline', 'centermark'], ['roughness', 'position']] },
         { name: 'Layers', large: ['layers'], columns: [['new-layer', 'all-layers-on'], ['filter']] }
     ];
     U.groups.ASSEMBLY = rename([...take('Assembly'), ...take('Solids', ['Surfaces and analysis'])], {
         'Spatial constraints': 'ASSEMBLE', 'Design': 'CONSTRUCT', 'Surfaces and analysis': 'INSPECT'
     });
     U.groups.UTILITIES = [
-        { name: 'File', large: ['save', 'export-dxf', 'export-dwg', 'export-svg', 'export-png', 'print'], columns: [['save-legacy']] },
-        { name: 'Drawing', large: ['units', 'audit', 'purge'], columns: [['new-layer', 'all-layers-on', 'filter']] },
-        { name: 'View', large: ['view-iso', 'fit', 'orbit', 'home'], columns: [['zoomin', 'zoomout', 'pan']] },
-        { name: 'Settings', large: ['theme', 'settings'], columns: [] }
+        { name: 'File', large: ['save', 'export-dxf', 'export-dwg', 'export-svg', 'export-png', 'print'], columns: [['new', 'open', 'insert'], ['save-legacy']] },
+        { name: 'Drawing', large: ['units', 'audit', 'purge'], columns: [] },
+        { name: 'View', large: ['view-iso', 'fit', 'orbit', 'view-home'], columns: [['zoomin', 'zoomout', 'pan']] },
+        { name: 'Settings', large: ['theme', 'settings', 'palette'], columns: [] }
     ];
     U.groups.PART = [
         { name: 'SKETCH', large: ['part-sketch', 'part-sketch-edit'], columns: [['part-workplane', 'part-workaxis'], ['part-new', 'part-parameters']] },
