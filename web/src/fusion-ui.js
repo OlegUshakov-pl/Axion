@@ -67,7 +67,8 @@
         { name: 'File', large: ['save', 'export-dxf', 'export-dwg', 'export-svg', 'export-png', 'print'], columns: [['new', 'open', 'insert'], ['save-legacy']] },
         { name: 'Drawing', large: ['units', 'audit', 'purge'], columns: [] },
         { name: 'View', large: ['view-iso', 'fit', 'orbit', 'view-home'], columns: [['zoomin', 'zoomout', 'pan']] },
-        { name: 'Settings', large: ['theme', 'settings', 'palette'], columns: [] }
+        { name: 'Settings', large: ['theme', 'settings', 'palette'], columns: [] },
+        ...(U.groups.Exchange || [])
     ];
     U.groups.PART = [
         { name: 'SKETCH', large: ['part-sketch', 'part-sketch-edit'], columns: [['part-workplane', 'part-workaxis'], ['part-new', 'part-parameters']] },
