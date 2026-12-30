@@ -62,7 +62,7 @@ class SketchEntity:
         }
 
     @classmethod
-    def from_dict(cls, data: object) -> "SketchEntity":
+    def from_dict(cls, data: object) -> SketchEntity:
         if not isinstance(data, Mapping):
             raise ValidationError("Sketch entity must be an object.")
         entity = cls(
@@ -99,7 +99,7 @@ class Sketch:
                 "entities": [entity.to_dict() for entity in self.entities]}
 
     @classmethod
-    def from_dict(cls, data: object) -> "Sketch":
+    def from_dict(cls, data: object) -> Sketch:
         if not isinstance(data, Mapping):
             raise ValidationError("Sketch must be an object.")
         sketch = cls(

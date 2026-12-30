@@ -57,7 +57,8 @@ def _plane_point(plane_type: str, u: float, v: float) -> list:
 def _add_sketch(part: dict, plane_type: str = 'origin_xy') -> str:
     """Add a sketch feature with a closed rectangle profile on the given plane."""
     sketch_id = 'sketch1'
-    p = lambda u, v: _plane_point(plane_type, u, v)
+    def p(u, v):
+        return _plane_point(plane_type, u, v)
     part['sketches'].append({
         'id': sketch_id,
         'name': 'Sketch1',

@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Font file chooser, stroke layout, styles, text editor, outline loading and export."""
-from pathlib import Path
+import json
+import os
+import subprocess
+import traceback
 from io import BytesIO
-import json,os,subprocess,traceback
-from playwright.sync_api import sync_playwright
+from pathlib import Path
+
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
+from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 # Only original synthetic glyphs in memory; no proprietary font asset is copied.
 def outline():
@@ -15,7 +20,7 @@ def outline():
         if name!='space':
             pen.moveTo((0,0));pen.lineTo((300,700));pen.lineTo((600,0));pen.closePath()
         glyphs[name]=pen.glyph()
-    fb.setupCharacterMap({32:'space',65:'A',72:'H'});fb.setupGlyf(glyphs);fb.setupHorizontalMetrics({g:(600,0) for g in glyphs});fb.setupHorizontalHeader(ascent=800,descent=-200)
+    fb.setupCharacterMap({32:'space',65:'A',72:'H'});fb.setupGlyf(glyphs);fb.setupHorizontalMetrics(dict.fromkeys(glyphs, (600, 0)));fb.setupHorizontalHeader(ascent=800,descent=-200)
     fb.setupNameTable({'familyName':'Axion Synthetic Test','styleName':'Regular','uniqueFontIdentifier':'AxionSyntheticTest-Regular','fullName':'Axion Synthetic Test','psName':'AxionSyntheticTest-Regular'});fb.setupOS2(sTypoAscender=800,sTypoDescender=-200,usWinAscent=800,usWinDescent=200);fb.setupPost();fb.setupMaxp();out=BytesIO();fb.save(out);return out.getvalue()
 stroke=bytes(json.loads(subprocess.check_output(['node','-e',"console.log(JSON.stringify([...require('./tests/font-fixture').fixture()]))"],cwd=ROOT,text=True)))
 results=[];errors=[]
@@ -33,7 +38,8 @@ with sync_playwright() as p:
     def action(id):page.evaluate('(id)=>axion.run(id)',id)
     def close():ev('axion.closeDialog()')
     def select():ev('axion.doc.selection=new Set([axion.doc.entities[0].id]);axion.selectionChanged()')
-    def submit(fields={}):
+    def submit(fields=None):
+        fields = fields or {}
         for k,v in fields.items():
             el=page.locator('#modal [name="'+k+'"]')
             if isinstance(v,bool):el.set_checked(v)

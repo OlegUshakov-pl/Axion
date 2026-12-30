@@ -6,10 +6,10 @@ import uuid
 import pytest
 
 from axion.core import (
+    SUPPORTED_SCHEMA_VERSION,
     AssemblyDocument,
     DrawingDocument,
     PartDocument,
-    SUPPORTED_SCHEMA_VERSION,
     UnsupportedSchemaError,
     ValidationError,
 )

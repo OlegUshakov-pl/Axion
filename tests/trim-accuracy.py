@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Check geometric accuracy of trimmed SPLINE pieces vs the original curve."""
+import json
+import os
 from pathlib import Path
-import os, json
+
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent

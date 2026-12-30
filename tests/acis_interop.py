@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """Independent ACIS/DXF decoding and topology checks, not commercial certification."""
+import io
+import json
+import sys
+import traceback
 from pathlib import Path
-import io,json,sys,traceback
+
 ROOT=Path(__file__).resolve().parent.parent;sys.path.insert(0,str(ROOT/'tools'))
+import acis_exchange as A
 import cadquery as cq
 import ezdxf
 from ezdxf.acis import api
-import acis_exchange as A
+
 results=[]
 def test(name,fn):
     try:fn();results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)

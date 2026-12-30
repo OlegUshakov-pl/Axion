@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Independent ezdxf decoding/audits of actual polar-block output."""
+import io
+import json
+import math
+import subprocess
 from pathlib import Path
-import io,json,math,subprocess
+
 import ezdxf
+
 ROOT=Path(__file__).resolve().parent.parent;results=[]
 def check(name,fn):
     try:fn();results.append({'name':name,'status':'passed'});print('PASS',name)

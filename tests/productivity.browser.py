@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Real standalone browser workflows for the productivity feature batch."""
-from pathlib import Path
 import csv
 import io
 import json
 import os
 import sys
 import traceback
+from pathlib import Path
+
 from playwright.sync_api import sync_playwright
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'tests/results'
 OUT.mkdir(exist_ok=True)

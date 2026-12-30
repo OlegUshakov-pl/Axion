@@ -24,7 +24,7 @@ from __future__ import annotations
 import math
 
 from axion.core.errors import ValidationError
-from axion.core.sketch.profile import _segments_intersect, _Segment
+from axion.core.sketch.profile import _Segment, _segments_intersect
 
 Point = tuple[float, float]
 _EPS = 1e-9
@@ -139,7 +139,7 @@ def split_polyline_at_cutters(points: list, cutters: list, *, closed: bool = Fal
                 t = _project_t(a, b, hit)
                 if _EPS < t < 1.0 - _EPS:
                     cuts.append(t)
-        cuts = sorted(set([0.0, 1.0, *(round(c, 12) for c in cuts)]))
+        cuts = sorted({0.0, 1.0, *(round(c, 12) for c in cuts)})
         for i in range(len(cuts) - 1):
             lo, hi = cuts[i], cuts[i + 1]
             if hi - lo <= _EPS:
@@ -200,10 +200,10 @@ def trim_line_by_cutters(a: object, b: object, cutters: list, keep_at: object = 
             t = _project_t(pa, pb, hit)
             if _EPS < t < 1.0 - _EPS:
                 cuts.append(t)
-    cuts = sorted(set(round(c, 12) for c in cuts))
+    cuts = sorted({round(c, 12) for c in cuts})
     cuts = [c for c in cuts if -_EPS <= c <= 1.0 + _EPS]
     cuts = [min(1.0, max(0.0, c)) for c in cuts]
-    cuts = sorted(set([0.0, 1.0, *cuts]))
+    cuts = sorted({0.0, 1.0, *cuts})
 
     # locate sub-segment containing keep_t
     for i in range(len(cuts) - 1):

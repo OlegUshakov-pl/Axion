@@ -8,10 +8,10 @@ this verifies the sketch-side contract those build on.
 from __future__ import annotations
 
 from axion.core.sketch import (
-    SketchSession,
     SketchPlane,
-    validate_profile,
+    SketchSession,
     diagnostics,
+    validate_profile,
 )
 from axion.core.sketch.solver import solve
 

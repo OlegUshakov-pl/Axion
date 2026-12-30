@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Actual editor forms, worker exchange, clipboard and browser downloads."""
+import json
+import os
+import traceback
 from pathlib import Path
-import json, os, traceback
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[];errors=[]
 with sync_playwright() as p:
@@ -62,7 +66,7 @@ with sync_playwright() as p:
         points=state('r.filter(x=>x.type==="LINE")[1].points')
         expected=[[0,10,0],[0,12,0]] if rotates else [[0,10,0],[2,10,0]]
         if axis=='0,1,0':expected=[[0,0,-10],[0,0,-12]]
-        assert all(abs(v-e)<1e-6 for point,target in zip(points,expected) for v,e in zip(point,target)),points
+        assert all(abs(v-e)<1e-6 for point,target in zip(points,expected, strict=False) for v,e in zip(point,target, strict=False)),points
     test('action authoring creates a real polar array and rotates each item',author)
     test('unrotated action preserves group orientation using the shared base',lambda:author(False))
     test('custom polar axis generates free-space rather than flattened geometry',lambda:author(True,'0,1,0'))

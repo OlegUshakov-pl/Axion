@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Actual DOM controls, geometry, workers, clipboard and native/DXF downloads."""
+import json
+import os
+import traceback
 from pathlib import Path
-import json, os, traceback
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[];errors=[]
@@ -19,7 +23,8 @@ with sync_playwright() as p:
         except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('axion.closeDialog()')
     def action(id):page.evaluate('(id)=>axion.run(id)',id)
     def select(i=0):page.evaluate('(i)=>{axion.doc.selection=new Set([axion.doc.entities[i].id]);axion.selectionChanged();}',i)
-    def submit(fields={}):
+    def submit(fields=None):
+        fields = fields or {}
         for key,value in fields.items():
             el=page.locator('#modal [name="'+key+'"]')
             if isinstance(value,bool):el.set_checked(value)

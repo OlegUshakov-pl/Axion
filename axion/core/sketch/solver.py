@@ -41,13 +41,13 @@ CONSTRAINT_TYPES = frozenset({
     "concentric", "radius", "diameter", "angle", "tangent", "point-on-line",
     "point-on-circle", "midpoint", "symmetric", "smooth",
 })
-TYPE_ARITY = {name: count for name, count in {
+TYPE_ARITY = dict({
     "horizontal": 1, "vertical": 1, "coincident": 2, "distance": 2, "distance-x": 2,
     "distance-y": 2, "fixed": 1, "fix-entity": 1, "parallel": 2, "perpendicular": 2,
     "collinear": 2, "equal": 2, "concentric": 2, "radius": 1, "diameter": 1,
     "angle": 2, "tangent": 2, "point-on-line": 2, "point-on-circle": 2,
     "midpoint": 2, "symmetric": 3, "smooth": 2,
-}.items()}
+}.items())
 REF_KEYS = ("a", "b", "c")
 REF_POINTS = ("center", "position", "start", "end", "mid")
 

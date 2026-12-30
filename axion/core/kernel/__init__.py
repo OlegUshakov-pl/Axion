@@ -12,7 +12,6 @@ from __future__ import annotations
 import importlib
 import importlib.util
 from collections.abc import Mapping
-from pathlib import Path
 
 from axion.core.document import Document
 from axion.core.errors import KernelError, KernelUnavailable

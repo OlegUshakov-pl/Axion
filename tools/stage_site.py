@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Stage the static GitHub Pages site and a complete downloadable source package."""
-from pathlib import Path
 import hashlib
 import json
 import os
 import shutil
 import zipfile
+from pathlib import Path
+
 from quality import require_verified
 
 ROOT = Path(__file__).resolve().parent.parent

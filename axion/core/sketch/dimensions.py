@@ -71,9 +71,8 @@ class SketchDimension:
             raise ValidationError(f"Unsupported dimension type: {self.type!r}.")
         if not isinstance(self.a, dict) or not isinstance(self.a.get("entity"), str):
             raise ValidationError("Dimension reference 'a' must name an entity.")
-        if self.type in _NEEDS_B:
-            if not isinstance(self.b, dict) or not isinstance(self.b.get("entity"), str):
-                raise ValidationError(f"Dimension type {self.type!r} requires reference 'b'.")
+        if self.type in _NEEDS_B and (not isinstance(self.b, dict) or not isinstance(self.b.get("entity"), str)):
+            raise ValidationError(f"Dimension type {self.type!r} requires reference 'b'.")
         if not isinstance(self.driving, bool):
             raise ValidationError("Dimension 'driving' must be a boolean.")
         # Value must be a finite number or a parameter expression; validate now.

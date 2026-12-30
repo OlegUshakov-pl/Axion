@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
 """Independent ezdxf evaluation of genuine native-edge drafting exports."""
+import json
+import math
+import subprocess
+import sys
+import traceback
 from pathlib import Path
-import json,math,sys,subprocess,traceback
+
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True);sys.path.insert(0,str(ROOT/'tools'))
-import native_curves as C,cadquery as cq,ezdxf
+import cadquery as cq
+import ezdxf
+import native_curves as C
 from OCP.BRepAdaptor import BRepAdaptor_Curve
-from OCP.Geom import Geom_Hyperbola
-from OCP.gp import gp_Hypr,gp_Ax2,gp_Pnt,gp_Dir
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
+from OCP.Geom import Geom_Hyperbola
+from OCP.gp import gp_Ax2, gp_Dir, gp_Hypr, gp_Pnt
+
 sources=[cq.Edge.makeLine((1,2,3),(5,7,9)),cq.Edge.makeCircle(4,(2,3,5),(0,1,0)),cq.Edge.makeCircle(5,(1,2,3),(0,0,1),20,200),cq.Edge.makeEllipse(8,3,(1,2,3),(0,1,0),(1,0,0),10,230),cq.Edge.makeSpline([cq.Vector(0,0,0),cq.Vector(2,5,1),cq.Vector(4,0,3)],periodic=True),cq.Edge(BRepBuilderAPI_MakeEdge(Geom_Hyperbola(gp_Hypr(gp_Ax2(gp_Pnt(),gp_Dir(0,0,1)),4,2)),-1.,1.).Edge())]
 curves=[C.extract_edge(e) for e in sources];input_file=OUT/'native-curves-fixture.json';input_file.write_text(json.dumps(curves));output=OUT/'native-curves.dxf';reoutput=OUT/'native-curves-roundtrip.dxf'
 script=r'''
@@ -29,7 +37,7 @@ def audit():
 test('native carriers export as actual supported DXF types with zero audit fixes',audit)
 def line():
  e=entities[0]
- for a,b in zip((*e.dxf.start,*e.dxf.end),(1,2,3,5,7,9)):near(a,b)
+ for a,b in zip((*e.dxf.start,*e.dxf.end),(1,2,3,5,7,9), strict=False):near(a,b)
 test('LINE contains original native world endpoints',line)
 def circle():
  e=entities[1];assert tuple(e.ocs().to_wcs(e.dxf.center))==(2,3,5);near(e.dxf.radius,4);assert tuple(e.dxf.extrusion)==(0,1,0)
@@ -55,7 +63,7 @@ for index,label in [(4,'closed periodic carrier'),(5,'rational hyperbola')]:
 def roundtrip():
  d=ezdxf.readfile(reoutput);a=d.audit();assert not a.errors and not a.fixes
  assert [e.dxftype() for e in d.modelspace()]==[e.dxftype() for e in entities]
- for a,b in zip(entities,d.modelspace()):
+ for a,b in zip(entities,d.modelspace(), strict=False):
   if a.dxftype()=='SPLINE':assert list(a.knots)==list(b.knots) and list(a.weights)==list(b.weights)
 test('browser-style DXF import and reexport preserves rational knots and weights',roundtrip)
 def tiny_span():

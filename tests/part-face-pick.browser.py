@@ -1,8 +1,18 @@
 #!/usr/bin/env python3
 """Face-level highlight and selection filters in a real browser."""
+import json
+import math
+import os
+import socket
+import subprocess
+import sys
+import time
+import traceback
+import urllib.request
 from pathlib import Path
-import json, math, os, socket, subprocess, sys, time, traceback, urllib.request
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[];errors=[]

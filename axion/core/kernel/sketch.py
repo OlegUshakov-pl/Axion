@@ -8,8 +8,6 @@ OpenCascade wire definitions for part_model.py.
 from __future__ import annotations
 
 import math
-import sys
-from pathlib import Path
 
 import axion.core.kernel.geometry as N
 
@@ -33,7 +31,7 @@ ORIGIN_PLANES = {
 
 
 def dot(a, b):
-    return sum(x * y for x, y in zip(a, b))
+    return sum(x * y for x, y in zip(a, b, strict=False))
 
 
 def cross(a, b):
@@ -159,8 +157,9 @@ def entity_segments(entity, frame):
             raise ValueError(identifier + ': arc has zero sweep.')
         if abs(abs(sweep) - 2 * math.pi) < 1e-9:
             return [{'kind': 'circle', 'center': center, 'radius': radius, 'entity': identifier}]
-        point_at = lambda angle: [center[0] + radius * (ux * math.cos(angle) - uy * math.sin(angle)),
-                                  center[1] + radius * (uy * math.cos(angle) + ux * math.sin(angle))]
+        def point_at(angle):
+            return [center[0] + radius * (ux * math.cos(angle) - uy * math.sin(angle)),
+                                          center[1] + radius * (uy * math.cos(angle) + ux * math.sin(angle))]
         return [{'kind': 'segment', 'a': point_at(start), 'b': point_at(end),
                  'bulge': -math.tan(sweep / 4), 'entity': identifier}]
     raise ValueError(identifier + ': unsupported sketch entity ' + kind)
@@ -240,7 +239,7 @@ def extract_profiles(sketch, frame):
                 found.extend(adjacency.get((center[0] + delta_x, center[1] + delta_y), []))
         return [(index, side) for index, side in found if math.dist(point, lines[index][side]) <= 1e-4]
 
-    for index, segment in enumerate(lines):
+    for segment in lines:
         for side in ('a', 'b'):
             if len({other for other, _ in connections_near(segment[side])}) > 2:
                 raise ValueError('Open or branching sketch profile at ' + str([round(v, 4) for v in segment[side]]) + '.')
@@ -279,7 +278,7 @@ def extract_profiles(sketch, frame):
                 sampled.append(segment_midpoint(segment))
         loops.append({'kind': 'polygon', 'points': points, 'bulges': bulges,
                       'entity': chain[0]['entity']})
-    for index, loop in enumerate(loops):
+    for loop in loops:
         if loop['kind'] == 'circle':
             continue
         segments_to_check = [{'a': loop['points'][i], 'b': loop['points'][i + 1],
@@ -398,10 +397,9 @@ def extract_profiles_regions(sketch, frame):
     """
     import cadquery as cq
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Splitter
-    from OCP.TopTools import TopTools_ListOfShape
     from OCP.TopAbs import TopAbs_FACE
     from OCP.TopExp import TopExp
-    from OCP.TopTools import TopTools_IndexedMapOfShape
+    from OCP.TopTools import TopTools_IndexedMapOfShape, TopTools_ListOfShape
     edges, pts = _region_edges(sketch, frame)
     if not edges:
         raise ValueError('The sketch has no profile geometry.')

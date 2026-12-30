@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Independent ezdxf reader/auditor checks the actual evaluated block export."""
-from pathlib import Path
 import json
+from pathlib import Path
+
 import ezdxf
+
 ROOT = Path(__file__).resolve().parent.parent
 results = []
 drawing = ezdxf.readfile(ROOT / 'tests/fixtures/dynamic-variants.dxf')
@@ -23,7 +25,7 @@ def variants():
     assert inserts[0].dxf.name != inserts[1].dxf.name
     assert all(i.dxf.name in drawing.blocks for i in inserts)
 def geometry():
-    for insert, expected in zip(inserts, (100, 700)):
+    for insert, expected in zip(inserts, (100, 700), strict=False):
         members = list(insert.virtual_entities())
         line = next(e for e in members if e.dxftype() == 'LINE')
         assert line.dxf.start.isclose((expected, 0, 0))

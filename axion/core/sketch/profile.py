@@ -193,7 +193,6 @@ def _collect(entities: object, tol: float) -> tuple[list[_Segment], list[_Circle
             if len(pts) < 2:
                 raise ValidationError(f"LINE {entity_id!r} requires two points.")
             edges = [(pts[0], pts[1])]
-            kind_poly = False
         else:  # POLYLINE
             pts = [_point2(p) for p in (ent.get("points") or [])]
             if len(pts) < 2:

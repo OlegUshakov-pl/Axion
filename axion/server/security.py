@@ -27,9 +27,8 @@ def reject_reason(headers, port: int, post: bool = False) -> str | None:
     origin = headers.get("Origin")
     if origin and origin != "http://" + host:
         return "Cross-origin requests are not allowed."
-    if post:
-        if headers.get(LOCAL_HEADER) != "1":
-            return "Missing local application request header."
+    if post and headers.get(LOCAL_HEADER) != "1":
+        return "Missing local application request header."
     return None
 
 

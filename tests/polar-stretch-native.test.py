@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Actual OCCT bodies follow explicit rigid polar-stretch member modes."""
+import json
+import subprocess
+import sys
+import traceback
 from pathlib import Path
-import json,subprocess,sys,traceback
+
 ROOT=Path(__file__).resolve().parent.parent;sys.path.insert(0,str(ROOT/'tools'))
 import kernel as N
+
 results=[]
 def test(name,fn):
     try:fn();results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
@@ -27,16 +32,16 @@ catch(e){console.log(JSON.stringify({error:e.message,unchanged:d.snapshot()===be
     return json.loads(run.stdout)
 def moving():
     b=expand('moveOnly')['solid'];assert b['brep']==box['brep'];m=native('massprops',inputs=[b]);assert abs(m['volume']-8)<1e-6
-    assert all(abs(x-y)<1e-6 for x,y in zip(m['centroid'],[0,20,0]))
+    assert all(abs(x-y)<1e-6 for x,y in zip(m['centroid'],[0,20,0], strict=False))
 test('Move whole retains authoritative BREP with exact moved mass centroid',moving)
 def rotating():
-    b=expand('rotateOnly')['solid'];assert b['brep']==box['brep'];m=native('massprops',inputs=[b]);assert all(abs(x-y)<1e-6 for x,y in zip(m['centroid'],[0,10,0]))
+    b=expand('rotateOnly')['solid'];assert b['brep']==box['brep'];m=native('massprops',inputs=[b]);assert all(abs(x-y)<1e-6 for x,y in zip(m['centroid'],[0,10,0], strict=False))
 test('Rotate only turns native topology without applying the reach delta',rotating)
 def reject():
     r=expand('frame');assert r['unchanged'] and 'explicit' in r['error']
 test('native members cannot use display meshes to guess stretch-frame inclusion',reject)
 def step():
     b=expand('moveOnly')['solid'];s=native('export',{'format':'step'},[b]);again=native('import',{'format':'step','data':s['data']});m=native('massprops',inputs=[again]);assert abs(m['volume']-8)<1e-6
-    assert all(abs(x-y)<1e-6 for x,y in zip(m['centroid'],[0,20,0]))
+    assert all(abs(x-y)<1e-6 for x,y in zip(m['centroid'],[0,20,0], strict=False))
 test('polar-stretched native placement survives real STEP interchange',step)
 failed=sum(r['status']=='failed' for r in results);(ROOT/'tests/results/polar-stretch-native-results.json').write_text(json.dumps({'passed':len(results)-failed,'failed':failed,'tests':results},indent=2)+'\n');raise SystemExit(bool(failed))

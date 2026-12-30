@@ -1,12 +1,13 @@
 """Assembly component relative paths, link resolution and broken-link reports."""
 from __future__ import annotations
 
-import zipfile
 import json
+import zipfile
 
 import pytest
 
 from axion.core import AssemblyDocument, PartDocument, load, save
+from axion.core.errors import ValidationError
 from axion.core.formats.axasm import load_assembly, save_assembly_document
 
 
@@ -42,13 +43,13 @@ def test_broken_link_reported(tmp_path) -> None:
 
 def test_absolute_paths_rejected() -> None:
     assembly = AssemblyDocument(name="Asm", components=[{"id": "c1", "path": "/etc/passwd"}])
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         assembly.validate()
 
 
 def test_duplicate_component_ids_rejected() -> None:
     assembly = AssemblyDocument(name="Asm", components=[{"id": "c1"}, {"id": "c1"}])
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         assembly.validate()
 
 
@@ -58,7 +59,7 @@ def test_constraint_unknown_component_rejected() -> None:
         components=[{"id": "c1"}],
         constraints=[{"id": "m1", "type": "coincident", "a": {"component": "nope"}, "b": {"component": "c1"}}],
     )
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         assembly.validate()
 
 

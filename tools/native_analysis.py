@@ -4,6 +4,7 @@ No display triangulation is used for classification, volume or distance. Native
 bounding boxes only reject Boolean candidates; every reported distance is solved.
 """
 from __future__ import annotations
+
 import math
 
 MAX_PAIRS = 128
@@ -37,9 +38,8 @@ def pairs(count, params):
 
 def material(shape):
     """Reject mixed/open topology; fuse compound solids to avoid double counts."""
-    import cadquery as cq
-    from OCP.BRep import BRep_Tool
     from kernel import checked
+    from OCP.BRep import BRep_Tool
     def collect(s):
         kind = s.ShapeType()
         if kind == 'Solid':
@@ -66,12 +66,12 @@ def material(shape):
 
 def analyze(shapes, params, display_tolerance=.1):
     import cadquery as cq
+    from kernel import MAX_TOPOLOGY, num, pack
     from OCP.Bnd import Bnd_Box
-    from OCP.BRepBndLib import BRepBndLib
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
+    from OCP.BRepBndLib import BRepBndLib
     from OCP.BRepExtrema import BRepExtrema_DistShapeShape
     from OCP.TopTools import TopTools_ListOfShape
-    from kernel import num, pack, MAX_TOPOLOGY
     plan = pairs(len(shapes), params)
     clearance = num(params.get('clearance', 0), 'minimum clearance', 0, 1e7)
     contact = num(params.get('contactTolerance', 1e-6), 'contact tolerance', 1e-9, 1)

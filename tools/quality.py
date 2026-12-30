@@ -1,5 +1,6 @@
 """Fresh, source-bound verification metadata used by the runner and publisher."""
 from __future__ import annotations
+
 import hashlib
 import json
 from pathlib import Path

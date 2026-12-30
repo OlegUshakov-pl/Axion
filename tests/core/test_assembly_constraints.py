@@ -6,10 +6,10 @@ import pytest
 from axion.core import ValidationError
 from axion.core.assembly import (
     ASSEMBLY_CONSTRAINT_TYPES,
-    AssemblyConstraint,
-    ConstraintRef,
     DIMENSIONAL_TYPES,
     JOINT_TYPES,
+    AssemblyConstraint,
+    ConstraintRef,
     SpatialConstraints,
 )
 
@@ -22,7 +22,7 @@ def test_constraint_types_match_spatial_solver() -> None:
                  "midpoint", "symmetric", "hinge", "slider", "fastened"):
         assert kind in ASSEMBLY_CONSTRAINT_TYPES
     assert {"distance", "angle", "length-ratio"} <= DIMENSIONAL_TYPES
-    assert JOINT_TYPES == {"hinge", "slider"}
+    assert {"hinge", "slider"} == JOINT_TYPES
 
 
 def test_constraint_ref_entity_or_world() -> None:

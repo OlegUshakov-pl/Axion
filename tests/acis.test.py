@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
 """Real OCCT/SAT/SAB geometry tests; no codec or topology mocks."""
+import base64
+import io
+import json
+import math
+import sys
+import traceback
 from pathlib import Path
-import base64, io, json, math, sys, traceback
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT/'tools'))
 import acis_exchange as A
-import kernel as N
 import cadquery as cq
-from ezdxf.acis import api, entities as E
+import kernel as N
+from ezdxf.acis import api
+from ezdxf.acis import entities as E
 from ezdxf.math import Matrix44
 from ezdxf.render import forms
+
 results=[]
 def test(name, fn):
     try: fn(); results.append({'name':name,'status':'passed'}); print('PASS',name,flush=True)

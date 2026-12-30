@@ -13,8 +13,9 @@ def test_kernel_workers_are_packaged_modules():
 
 
 def test_core_has_no_sys_path_hack():
-    import axion
     from pathlib import Path
+
+    import axion
     root = Path(axion.__file__).resolve().parent
     for source in root.rglob("*.py"):
         assert "sys.path.insert" not in source.read_text(encoding="utf-8"), source

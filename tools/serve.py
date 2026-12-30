@@ -9,17 +9,17 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
-import sys
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
 import webbrowser
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
 
 # Allow both `python tools/serve.py` and import as a module from the repo root.
 ROOT = Path(__file__).resolve().parent.parent
@@ -270,18 +270,17 @@ class Handler(SimpleHTTPRequestHandler):
             # Parsing here rejects malformed input before starting expensive native imports.
             if not isinstance(json.loads(content), dict):
                 raise ValueError('Expected a structured request object.')
-            with tempfile.TemporaryDirectory(prefix='axion-native-') as tmp:
-                with (Path(tmp)/'result.json').open('w+b') as output, (Path(tmp)/'worker.log').open('w+b') as log:
-                    result = subprocess.run([sys.executable, str(ROOT/'tools'/script)], input=content,
-                                            stdout=output, stderr=log, cwd=tmp, timeout=60,
-                                            check=False, shell=False)
-                    output.seek(0, os.SEEK_END)
-                    if output.tell() > MAX_BYTES:
-                        raise ValueError('Native result exceeds 64 MiB.')
-                    output.seek(0)
-                    if result.returncode:
-                        raise ValueError('Native worker failed. The drawing was not modified.')
-                    response = json.load(output)
+            with tempfile.TemporaryDirectory(prefix='axion-native-') as tmp, (Path(tmp)/'result.json').open('w+b') as output, (Path(tmp)/'worker.log').open('w+b') as log:
+                result = subprocess.run([sys.executable, str(ROOT/'tools'/script)], input=content,
+                                       stdout=output, stderr=log, cwd=tmp, timeout=60,
+                                       check=False, shell=False)
+                output.seek(0, os.SEEK_END)
+                if output.tell() > MAX_BYTES:
+                    raise ValueError('Native result exceeds 64 MiB.')
+                output.seek(0)
+                if result.returncode:
+                    raise ValueError('Native worker failed. The drawing was not modified.')
+                response = json.load(output)
             if not isinstance(response, dict) or not ('result' in response or 'error' in response):
                 raise ValueError('Invalid native worker response.')
             status = 422 if 'error' in response else 200

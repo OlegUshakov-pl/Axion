@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Actual OCCT bodies through the browser-independent 3D solver; not mocked BREP."""
+import json
+import subprocess
+import sys
+import traceback
 from pathlib import Path
-import json, subprocess, sys, traceback
+
 ROOT=Path(__file__).resolve().parent.parent;sys.path.insert(0,str(ROOT/'tools'))
 import kernel as N
+
 results=[]
 def test(name,fn):
     try:fn();results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
@@ -23,18 +28,18 @@ def solve(script):
 def slider():
     data=solve("C.add(d,{type:'slider',a:{entity:e.id},b:{world:[0,0,0]},limits:{enabled:true,min:10,max:50},drive:{enabled:true,value:30}})")
     body=data['entities'][0]['solid'];assert body['brep']==box['brep'];props=native('massprops',inputs=[body]);near(props['volume'],6000)
-    for a,b in zip(props['centroid'],[5,10,45]):near(a,b)
+    for a,b in zip(props['centroid'],[5,10,45], strict=False):near(a,b)
 test('joint driver preserves authoritative BREP and moves native mass properties',slider)
 def hinge():
     data=solve("C.add(d,{type:'hinge',a:{entity:e.id},b:{world:[0,0,0]},limits:{enabled:true,min:-100,max:100},drive:{enabled:true,value:90}})")
     body=data['entities'][0]['solid'];assert body['brep']==box['brep'];props=native('massprops',inputs=[body]);near(props['volume'],6000)
-    for a,b in zip(props['centroid'],[-10,5,15]):near(a,b)
+    for a,b in zip(props['centroid'],[-10,5,15], strict=False):near(a,b)
 test('signed hinge drive rotates native centroid without deforming its body',hinge)
 def exchange():
     data=solve("C.add(d,{type:'slider',a:{entity:e.id},b:{world:[0,0,0]},limits:{enabled:true,min:10,max:50},drive:{enabled:true,value:30}})")
     encoded=native('export',{'format':'step'},[data['entities'][0]['solid']]);again=native('import',{'format':'step','data':encoded['data']});props=native('massprops',inputs=[again])
     near(props['volume'],6000)
-    for a,b in zip(props['centroid'],[5,10,45]):near(a,b)
+    for a,b in zip(props['centroid'],[5,10,45], strict=False):near(a,b)
 test('driven joint pose survives real STEP output and input',exchange)
 def rollback():
     data=solve("C.add(d,{type:'slider',a:{entity:e.id},b:{world:[0,0,0]},limits:{enabled:true,min:10,max:50},drive:{enabled:true,value:30}});const before=d.snapshot();try{d.transaction('invalid',()=>C.state(d).constraints[0].drive.value=70);}catch(_){}if(d.snapshot()!==before)throw Error('Not atomic');")

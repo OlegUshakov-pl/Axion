@@ -4,9 +4,9 @@ No external DWG converter is installed, invoked, or claimed to work by this suit
 Uses only the Python standard library. No browser policy modifications.
 """
 from __future__ import annotations
+
 import importlib.util
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
@@ -14,6 +14,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent

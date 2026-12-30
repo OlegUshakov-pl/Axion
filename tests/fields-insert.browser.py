@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Regression: insert a project through App.insertData, not the clipboard shortcut."""
+import json
+import os
+import traceback
 from pathlib import Path
-import json, os, traceback
+
 from playwright.sync_api import sync_playwright
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'tests/results'
 OUT.mkdir(exist_ok=True)

@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Independent DXF reader verifies precision, whitespace and Unicode block names."""
+import json
+import subprocess
+import sys
+import traceback
 from pathlib import Path
-import json, subprocess, sys, traceback
+
 import ezdxf
 from ezdxf.lldxf.encoding import decode_dxf_unicode
+
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 script=r'''

@@ -4,8 +4,15 @@ Requires Python Playwright and Chromium. Set AXION_TEST_URL to test a server;
 otherwise this loads the standalone document via set_content (Canvas fallback).
 No browser security settings or administrator policies are changed.
 """
+import json
+import math
+import os
+import sys
+import time
+import traceback
+import zipfile
 from pathlib import Path
-import json, math, os, sys, time, traceback, zipfile
+
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -476,7 +483,8 @@ with sync_playwright() as p:
         page.locator('#file-input').set_input_files(str(ROOT/'examples/courtyard.kcad'));page.wait_for_function("axion.doc.name.includes('Courtyard')",timeout=10000);eq(count(),265)
     test('native project file input restores the complete drawing',native_file)
     def dwg_mislabeled_dxf():
-        import shutil, subprocess
+        import shutil
+        import subprocess
         if not os.environ.get('AXION_TEST_URL'):
             return 'skipped (DWG codec bridge requires the local server, not standalone HTML)'
         exe = shutil.which('dxf2dwg')

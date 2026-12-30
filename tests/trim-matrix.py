@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Matrix: TRIM target entity type x cutting-edge entity type (direct trimExtend calls)."""
+import json
+import os
+import traceback
 from pathlib import Path
-import os, json, traceback
+
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent

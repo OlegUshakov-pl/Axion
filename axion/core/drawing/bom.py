@@ -73,7 +73,7 @@ class BOM:
                 "totalQuantity": self.total_quantity()}
 
     @classmethod
-    def from_dict(cls, data: object) -> "BOM":
+    def from_dict(cls, data: object) -> BOM:
         if not isinstance(data, Mapping):
             raise ValidationError("BOM must be an object.")
         bom = cls(title=str(data.get("title", "Bill of Materials")),

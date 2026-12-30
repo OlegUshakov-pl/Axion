@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
 """Actual file chooser, worker, fidelity UI, native persistence and downloads."""
+import json
+import os
+import subprocess
+import sys
+import traceback
 from pathlib import Path
-import json, os, subprocess, sys, traceback
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 # Produce only original synthetic drawing geometry and opaque drawing metadata.
 script="""
@@ -69,7 +75,10 @@ with sync_playwright() as p:
     test('Exchange ribbon exposes actual archive and editing-state information',report)
     def refusal():
         ev("axion.doc.transaction('Unsupported metadata',()=>axion.doc.entities[0].group='native-only')")
-        before=ev('axion.doc.snapshot()');downloads=[];listener=lambda d:downloads.append(d);page.on('download',listener)
+        before=ev('axion.doc.snapshot()');downloads=[]
+        def _listener(d):
+            downloads.append(d)
+        listener=_listener;page.on('download',listener)
         action('source-preserved');assert 'group' in page.evaluate('axion.logEntries.map(e=>e.label+" "+e.message).join(" ")');assert not downloads;page.remove_listener('download',listener)
         assert ev('axion.doc.snapshot()')==before;action('undo')
     test('unsafe export produces no file and does not modify the drawing',refusal)

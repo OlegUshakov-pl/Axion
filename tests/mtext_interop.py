@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """MTEXT producer/consumer checks using independent ezdxf, ASCII and binary."""
+import json
+import subprocess
+import traceback
 from pathlib import Path
-import json,subprocess,traceback
+
 import ezdxf
 from ezdxf.lldxf.encoding import decode_dxf_unicode
 from ezdxf.tools.text import plain_mtext
+
+
 def unescape(s):return decode_dxf_unicode(s).encode("utf-16", "surrogatepass").decode("utf-16")
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[]

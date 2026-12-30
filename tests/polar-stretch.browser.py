@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Real polar-stretch authoring, property, persistence and exchange workflows."""
+import json
+import os
+import traceback
 from pathlib import Path
-import json, os, traceback
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[];errors=[]
 with sync_playwright() as p:
@@ -19,7 +23,7 @@ with sync_playwright() as p:
     def state(expr):return page.evaluate('(()=>{const d=axion.doc,e=d.entities[0],b=d.production.blocks.find(b=>b.id===e.block),r=Axion.Production.expand(d,e);return '+expr+'})()')
     def near(actual,expected):
         assert len(actual)==len(expected)
-        assert all(abs(a-b)<1e-6 for a,b in zip(actual,expected)),actual
+        assert all(abs(a-b)<1e-6 for a,b in zip(actual,expected, strict=False)),actual
     def submit(values):
         for key,v in values.items():
             el=page.locator('#modal [name="'+key+'"]')

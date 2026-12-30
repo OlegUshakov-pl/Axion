@@ -22,7 +22,7 @@ def line_sketch(length: float = 5.0) -> dict:
 
 
 def test_dimension_types_and_defaults() -> None:
-    assert DIMENSION_TYPES == {"distance", "horizontal", "vertical", "angle", "radius", "diameter"}
+    assert {"distance", "horizontal", "vertical", "angle", "radius", "diameter"} == DIMENSION_TYPES
     dim = SketchDimension(type="distance", a=A, b=B, value=10)
     assert dim.driving is True and dim.name is None
 

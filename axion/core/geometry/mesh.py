@@ -44,7 +44,7 @@ class Mesh:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> "Mesh":
+    def from_dict(cls, data: dict) -> Mesh:
         return cls(
             id=data.get("id"),
             vertices=[tuple(map(float, v)) for v in data.get("vertices", [])],  # type: ignore[misc]

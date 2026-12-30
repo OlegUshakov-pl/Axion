@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Independent ezdxf checks of evaluated polar-stretch geometry."""
+import io
+import json
+import subprocess
 from pathlib import Path
-import io,json,subprocess
+
 import ezdxf
+
 ROOT=Path(__file__).resolve().parent.parent;results=[]
 def check(name,fn):
     try:fn();results.append({'name':name,'status':'passed'});print('PASS',name)

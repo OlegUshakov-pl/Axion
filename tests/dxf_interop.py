@@ -2,10 +2,11 @@
 """Independent DXF producer/auditor. Requires ezdxf; not an app dependency.
 Run before and after `node tests/core.test.js` to create/verify interop fixtures.
 """
-from pathlib import Path
 import json
 import math
 import sys
+from pathlib import Path
+
 import ezdxf
 from ezdxf.math import Vec3
 
@@ -73,12 +74,12 @@ for file in [FIXTURES/'external.dxf',FIXTURES/'analytic-roundtrip.dxf',ROOT/'exa
 imported=RESULTS/'external-import.json'
 if imported.exists():
     native=json.loads(imported.read_text(encoding='utf-8'))
-    layers={l['id']:l['name'] for l in native['data']['layers']}
+    layers={layer['id']:layer['name'] for layer in native['data']['layers']}
     def compare_insert(layer):
         actual=[e['points'] for e in native['data']['entities'] if e['type']=='LINE' and layers[e['layer']]==layer]
         assert len(actual)==len(expected[layer]),(len(actual),len(expected[layer]))
-        for a,b in zip(actual,expected[layer]):
-            for pa,pb in zip(a,b):
+        for a,b in zip(actual,expected[layer], strict=False):
+            for pa,pb in zip(a,b, strict=False):
                 assert (Vec3(pa)-Vec3(pb)).magnitude<1e-6,(pa,pb)
         return {'expanded_lines':len(actual),'coordinate_tolerance':1e-6}
     for layer in expected:record(layer+' matches independent INSERT expansion',lambda layer=layer:compare_insert(layer))

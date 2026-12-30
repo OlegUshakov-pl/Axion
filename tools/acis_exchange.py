@@ -6,9 +6,9 @@ The low-level ezdxf adapter is intentionally pinned and isolated in this file.
 """
 from __future__ import annotations
 
-from collections import Counter
 import io
 import math
+from collections import Counter
 
 MAX_RECORDS = 160000
 MAX_FACES = 20000
@@ -21,7 +21,7 @@ def modules():
     import ezdxf
     if ezdxf.__version__ != '1.4.4':
         raise ValueError('SAT/SAB adapter requires ezdxf 1.4.4; install requirements-kernel.txt.')
-    from ezdxf.acis import api, entities, sat, sab, hdr
+    from ezdxf.acis import api, entities, hdr, sab, sat
     return api, entities, sat, sab, hdr
 
 
@@ -115,11 +115,11 @@ def parse(data, fmt):
 def import_geometry(data, fmt, target_unit_mm=1.0, source_unit_mm=None):
     """Return real OCCT shapes, including face holes and multiple void shells."""
     import cadquery as cq
-    from OCP.BRepBuilderAPI import BRepBuilderAPI_Sewing, BRepBuilderAPI_MakeSolid
-    from OCP.ShapeFix import ShapeFix_Solid
-    from OCP.TopAbs import TopAbs_SHELL, TopAbs_FACE
-    from OCP.TopoDS import TopoDS
     from ezdxf.math import Vec3
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeSolid, BRepBuilderAPI_Sewing
+    from OCP.ShapeFix import ShapeFix_Solid
+    from OCP.TopAbs import TopAbs_FACE, TopAbs_SHELL
+    from OCP.TopoDS import TopoDS
 
     bodies, report = parse(data, fmt)
     target_unit_mm = scalar(target_unit_mm, 'target unit')
@@ -276,11 +276,11 @@ def import_geometry(data, fmt, target_unit_mm=1.0, source_unit_mm=None):
 def bodies_from_shapes(shapes):
     """Map original OCCT edges/faces directly; never sample or weld vertices."""
     import cadquery as cq
-    from OCP.BRepTools import BRepTools_WireExplorer
-    from OCP.TopExp import TopExp
-    from OCP.TopAbs import TopAbs_VERTEX, TopAbs_EDGE
-    from OCP.TopTools import TopTools_IndexedMapOfShape
     from ezdxf.math import Vec3
+    from OCP.BRepTools import BRepTools_WireExplorer
+    from OCP.TopAbs import TopAbs_EDGE, TopAbs_VERTEX
+    from OCP.TopExp import TopExp
+    from OCP.TopTools import TopTools_IndexedMapOfShape
     _, a, _, _, _ = modules()
     output, face_count = [], 0
     for shape in shapes:
@@ -330,7 +330,7 @@ def bodies_from_shapes(shapes):
                         for i, (edge, vertex) in enumerate(ordered):
                             next_vertex = ordered[(i+1)%len(ordered)][1]
                             v_ids = [vertices.FindIndex(v) for v in (vertex, next_vertex)]
-                            for v_id, v in zip(v_ids, (vertex, next_vertex)):
+                            for v_id, v in zip(v_ids, (vertex, next_vertex), strict=False):
                                 if v_id not in vertex_map:
                                     out_vertex = a.Vertex(); location = a.Point()
                                     location.location = Vec3(xyz(cq.Vertex(v).toTuple())); out_vertex.point = location
@@ -419,7 +419,7 @@ def export_dxf(shapes, version='R2018', unit='mm'):
     bodies = bodies_from_shapes(shapes)
     doc = ezdxf.new(version); doc.units = unit_names[unit]
     binary_payload = version in ('R2013', 'R2018')
-    for shape, body in zip(shapes, bodies):
+    for shape, body in zip(shapes, bodies, strict=False):
         entity = doc.modelspace().add_3dsolid() if shape.Solids() else doc.modelspace().add_body()
         data = encode_bodies([body], 'sab' if binary_payload else 'sat', unit_mm[unit])
         if binary_payload: entity.sab = data

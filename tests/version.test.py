@@ -36,7 +36,7 @@ def package_version_matches():
 
 
 def build_embeds_version_and_not_placeholder():
-    from build import build, VERSION_PLACEHOLDER  # type: ignore
+    from build import VERSION_PLACEHOLDER, build  # type: ignore
     version = pyproject_version()
     with tempfile.TemporaryDirectory() as folder:
         out = Path(folder) / 'Axion.html'

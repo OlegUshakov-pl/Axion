@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
 """Independent audit of evaluated native quantity annotations in ASCII/binary DXF."""
+import json
+import subprocess
+import sys
+import traceback
 from pathlib import Path
-import json, subprocess, sys, traceback
+
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
-sys.path.insert(0,str(ROOT/'tools'));import kernel
+sys.path.insert(0,str(ROOT/'tools'))
 import ezdxf
+import kernel
+
 body=kernel.execute({'op':'box','params':{'width':20,'depth':30,'height':10}})
 modules=['math','geometry','model','exchange','production','kernel','constraints','spatial-constraints','dynamic-blocks','fonts','unicode-bidi','mtext','source-document','productivity','fields']
 code=r'''
@@ -24,15 +30,15 @@ def test(name,fn):
     except Exception as e:traceback.print_exc();tests.append({'name':name,'status':'failed','error':str(e)})
 for mode in ['ascii','binary']:
     doc=ezdxf.readfile(OUT/f'native-quantities-{mode}.dxf')
-    def audit():
+    def audit(doc=doc):
         result=doc.audit();assert not result.errors and not result.fixes,[(v.code,v.message) for v in [*result.errors,*result.fixes]]
     test(mode+' native quantity output passes independent zero-repair audit',audit)
-    def volume():assert any(e.dxf.text=='Volume 48.0000 cm3' for e in doc.modelspace().query('TEXT'))
+    def volume(doc=doc):assert any(e.dxf.text=='Volume 48.0000 cm3' for e in doc.modelspace().query('TEXT'))
     test(mode+' cached volume refreshes before static DXF serialization',volume)
-    def area():
+    def area(doc=doc):
         m=next(iter(doc.modelspace().query('MTEXT')));assert m.plain_text(fast=False)=='Area 88.000 cm2';assert '\\L' in m.text;assert m.dxf.char_height==4
     test(mode+' transformed surface area retains MTEXT presentation',area)
-    def table():
+    def table(doc=doc):
         values=[e.dxf.text for e in doc.modelspace().query('TEXT')];assert '48' in values and '88' in values;assert not any(e.dxftype()=='FIELD' for e in doc.objects)
     test(mode+' quantity schedule exports static evaluated cells, not invented FIELD records',table)
 failed=sum(t['status']=='failed' for t in tests);(OUT/'field-quantities-interop-results.json').write_text(json.dumps({'passed':len(tests)-failed,'failed':failed,'tests':tests},indent=2)+'\n');sys.exit(bool(failed))

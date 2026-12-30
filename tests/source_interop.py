@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
 """Independent ezdxf-produced files and audits of source-preserving modifications."""
+import base64
+import io
+import json
+import math
+import subprocess
+import sys
+import tempfile
+import traceback
 from pathlib import Path
-import base64, io, json, math, subprocess, sys, tempfile, traceback
+
 import ezdxf
+
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[]
@@ -51,7 +60,7 @@ for binary in (False,True):test(('binary' if binary else 'ASCII')+' independent 
 def changed(binary):
     d=sample();raw=encoded(d,binary);out,info=run(raw,edit=True);new=read(out);audit=new.audit();assert not audit.errors and not audit.fixes,(audit.errors,audit.fixes)
     before=list(d.modelspace());after=list(new.modelspace());assert len(before)==len(after)
-    for a,b in zip(before,after):
+    for a,b in zip(before,after, strict=False):
         assert a.dxftype()==b.dxftype() and a.dxf.handle==b.dxf.handle
         typ=a.dxftype()
         if typ=='LINE':assert b.dxf.start.isclose(a.dxf.start+(7,11,13)) and b.dxf.end.isclose(a.dxf.end+(7,11,13))

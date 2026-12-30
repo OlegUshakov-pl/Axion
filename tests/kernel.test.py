@@ -1,16 +1,27 @@
 #!/usr/bin/env python3
 """Exercise the actual installed OCCT kernel; no kernel mocks or fake solids."""
+import base64
+import io
+import json
+import math
+import subprocess
+import sys
+import traceback
 from pathlib import Path
-import base64, io, json, math, subprocess, sys, traceback
+
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT/'tools'))
 import kernel as N
+
 results=[]
 def test(name,fn):
     try:fn();results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
     except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)})
 def near(a,b,tol=1e-7):assert abs(a-b)<tol*max(1,abs(b)),(a,b)
-def run(op,params={},inputs=[]):return N.execute({'op':op,'params':params,'inputs':inputs})
+def run(op,params=None,inputs=None):
+    params = params or {}
+    inputs = inputs or []
+    return N.execute({'op':op,'params':params,'inputs':inputs})
 def invalid(fn):
     try:fn()
     except (ValueError,TypeError):return
@@ -21,7 +32,7 @@ test('box has native analytic topology and exact mass properties',lambda:(near(b
 def face_map():
     rows=box['mesh']['triangleFaces']
     assert len(rows)==len(box['mesh']['faces']) and set(rows)==set(range(len(box['faces'])))
-    for triangle,face in zip(box['mesh']['faces'],rows):
+    for triangle,face in zip(box['mesh']['faces'],rows, strict=False):
         center=[sum(box['mesh']['vertices'][index][axis] for index in triangle)/3 for axis in range(3)]
         record=box['faces'][face]
         assert sum(abs(center[axis]-record['center'][axis]) for axis in range(3))<10

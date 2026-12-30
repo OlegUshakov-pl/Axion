@@ -4,3 +4,4 @@ ezdxf==1.4.5
 # Synthetic outline-font builder used by tests/fonts.browser.py.
 fonttools==4.69.1
 pytest>=9.0,<10
+ruff==0.17.8

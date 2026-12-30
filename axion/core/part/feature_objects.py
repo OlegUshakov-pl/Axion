@@ -61,7 +61,7 @@ class Feature:
         return record
 
     @classmethod
-    def from_dict(cls, data: object) -> "Feature":
+    def from_dict(cls, data: object) -> Feature:
         return feature_from_dict(data)
 
 

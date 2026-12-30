@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Independent ezdxf audits of native-field evaluated ASCII/binary output."""
+import json
+import math
+import subprocess
+import traceback
 from pathlib import Path
-import json, math, subprocess, traceback
+
 import ezdxf
 from ezdxf.lldxf.encoding import decode_dxf_unicode
 from ezdxf.tools.text import plain_mtext
+
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[]
 MODULES=['math','geometry','model','exchange','production','kernel','constraints','spatial-constraints','dynamic-blocks','fonts','unicode-bidi','mtext','source-document','productivity','fields']

@@ -98,8 +98,5 @@ def pattern_circular(entity: Mapping, center: object, count: object,
     if not math.isfinite(total):
         raise ValidationError("total_angle_degrees must be finite.")
     full_turn = abs(abs(total) - 2 * math.pi) <= 1e-9
-    if full_turn or n == 1:
-        step = total / n
-    else:
-        step = total / (n - 1)
+    step = total / n if full_turn or n == 1 else total / (n - 1)
     return [_map_entity(entity, lambda p, i=i: _rot_point(p, c, step * i)) for i in range(n)]

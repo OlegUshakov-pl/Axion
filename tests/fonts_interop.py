@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Independent font-program endpoint and DXF STYLE checks; no font asset files."""
+import base64
+import json
+import subprocess
+import traceback
 from pathlib import Path
-import base64,json,subprocess,traceback
+
 import ezdxf
 from ezdxf.fonts import shapefile
+
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[]

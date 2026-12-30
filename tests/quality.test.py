@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Release evidence regression checks; no network access or fabricated app passes."""
-from pathlib import Path
 import hashlib
 import importlib.util
 import json
 import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location('quality', ROOT / 'tools/quality.py')

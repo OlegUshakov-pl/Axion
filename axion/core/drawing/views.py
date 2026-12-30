@@ -73,7 +73,7 @@ class DrawingView:
         return data
 
     @classmethod
-    def from_dict(cls, data: object) -> "DrawingView":
+    def from_dict(cls, data: object) -> DrawingView:
         if not isinstance(data, Mapping):
             raise ValidationError("Drawing view must be an object.")
         view = cls(id=str(data.get("id", "")), name=str(data.get("name", "")),
@@ -148,9 +148,9 @@ def hlr_project(solids: list, direction="top", origin=None, hidden: bool = True,
     """OCCT hidden-line removal; returns projected visible/hidden polylines."""
     shapes = _read_solids(solids)
     import cadquery as cq
-    from OCP.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape
-    from OCP.HLRAlgo import HLRAlgo_Projector
     from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+    from OCP.HLRAlgo import HLRAlgo_Projector
+    from OCP.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape
 
     if isinstance(direction, str):
         if direction not in DIRECTIONS:

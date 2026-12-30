@@ -1,8 +1,18 @@
 #!/usr/bin/env python3
 """Real browser test for the parametric part ribbon, docked panel and rebuild path."""
+import json
+import math
+import os
+import socket
+import subprocess
+import sys
+import time
+import traceback
+import urllib.request
 from pathlib import Path
-import json, math, os, socket, subprocess, sys, time, traceback, urllib.request
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[];errors=[]
@@ -24,7 +34,8 @@ try:
             try:fn();assert len(errors)==before,errors[before:];results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
             except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('axion.closeDialog();axion.cancel(false)')
         def action(x):page.evaluate('(id)=>axion.run(id)',x)
-        def submit(fields={}):
+        def submit(fields=None):
+            fields = fields or {}
             for key,value in fields.items():
                 el=page.locator('#modal [name="'+key+'"]')
                 if isinstance(value,bool):el.set_checked(value)

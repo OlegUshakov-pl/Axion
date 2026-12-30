@@ -23,7 +23,7 @@ PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 def utc_now() -> str:
     """Return a compact ISO 8601 UTC timestamp."""
-    return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    return _dt.datetime.now(_dt.UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def check_timestamp(value: object, field: str) -> str:
@@ -184,7 +184,7 @@ class Document:
         }
 
     @classmethod
-    def from_dict(cls, data: object, manifest: Mapping | None = None) -> "Document":
+    def from_dict(cls, data: object, manifest: Mapping | None = None) -> Document:
         """Build a document from a dictionary; unknown fields are ignored."""
         if not isinstance(data, Mapping):
             raise ValidationError("document.json must contain an object.")

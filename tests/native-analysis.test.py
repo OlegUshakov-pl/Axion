@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
 """Actual OCCT material, transport payload, and failure-boundary checks."""
+import base64
+import io
+import json
+import math
+import sys
+import traceback
 from pathlib import Path
-import base64, io, json, math, sys, traceback
+
 ROOT=Path(__file__).resolve().parent.parent;sys.path.insert(0,str(ROOT/'tools'))
 import cadquery as cq
 import kernel as K
 import native_analysis as A
+
 OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True);tests=[]
 def test(name,fn):
     try:fn();tests.append({'name':name,'status':'passed'});print('PASS',name,flush=True)

@@ -60,7 +60,7 @@ class Tolerance:
         return data
 
     @classmethod
-    def from_dict(cls, data: object) -> "Tolerance":
+    def from_dict(cls, data: object) -> Tolerance:
         if not isinstance(data, Mapping):
             raise ValidationError("tolerance must be an object.")
         tolerance = cls(fit_class=data.get("class"), upper=data.get("upper"), lower=data.get("lower"),

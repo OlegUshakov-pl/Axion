@@ -93,20 +93,20 @@ class SketchPlane:
 
     # --------------------------------------------------------------- builders
     @classmethod
-    def origin_xy(cls) -> "SketchPlane":
+    def origin_xy(cls) -> SketchPlane:
         return cls(type="origin_xy", normal=(0, 0, 1), x_axis=(1, 0, 0))
 
     @classmethod
-    def origin_yz(cls) -> "SketchPlane":
+    def origin_yz(cls) -> SketchPlane:
         return cls(type="origin_yz", normal=(1, 0, 0), x_axis=(0, 1, 0))
 
     @classmethod
-    def origin_xz(cls) -> "SketchPlane":
+    def origin_xz(cls) -> SketchPlane:
         return cls(type="origin_xz", normal=(0, -1, 0), x_axis=(1, 0, 0))
 
     @classmethod
     def from_face(cls, origin: object, normal: object, x_axis: object | None = None,
-                  source_ref: str | None = None) -> "SketchPlane":
+                  source_ref: str | None = None) -> SketchPlane:
         """Sketch-on-face: origin at face origin/selected point, normal=face normal.
 
         ``x_axis`` optional hint; re-orthonormalized. If a referenced face is
@@ -149,7 +149,7 @@ class SketchPlane:
         }
 
     @classmethod
-    def from_dict(cls, data: object) -> "SketchPlane":
+    def from_dict(cls, data: object) -> SketchPlane:
         if not isinstance(data, dict):
             raise ValidationError("Sketch plane must be an object.")
         return cls(

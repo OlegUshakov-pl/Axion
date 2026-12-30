@@ -19,7 +19,7 @@ imported and tested with plain ``pytest``::
 from __future__ import annotations
 
 from axion.core.assembly import AssemblyDocument
-from axion.core.document import Document, SUPPORTED_SCHEMA_VERSION
+from axion.core.document import SUPPORTED_SCHEMA_VERSION, Document
 from axion.core.drawing import DrawingDocument
 from axion.core.errors import (
     AxionError,

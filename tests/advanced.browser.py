@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
 """Real local native-bridge browser integration. No simulated kernel responses."""
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+import traceback
+import urllib.request
 from pathlib import Path
-import json,os,socket,subprocess,sys,time,traceback,urllib.request
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[];errors=[]
@@ -48,7 +57,8 @@ try:
         def select_body():
             page.wait_for_function('axion.doc.entities.length > 0', timeout=10000)
             page.evaluate('axion.doc.selection = new Set([axion.doc.entities[0].id]); axion.selectionChanged()')
-        def submit(fields={}):
+        def submit(fields=None):
+            fields = fields or {}
             for key,value in fields.items():
                 el=page.locator('#modal [name="'+key+'"]')
                 if el.evaluate('(e)=>e.tagName')=='SELECT':el.select_option(str(value))

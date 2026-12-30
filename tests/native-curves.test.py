@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
 """Actual OCCT carriers, section geometry and rational-profile regression tests."""
+import io
+import json
+import math
+import sys
+import traceback
 from pathlib import Path
-import json,math,sys,traceback,io
+
 ROOT=Path(__file__).resolve().parent.parent;sys.path.insert(0,str(ROOT/'tools'))
-import kernel as K,native_curves as C,cadquery as cq
+import cadquery as cq
+import kernel as K
+import native_curves as C
 from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
-from OCP.Geom import Geom_TrimmedCurve,Geom_Circle,Geom_Hyperbola,Geom_Parabola,Geom_BezierCurve,Geom_OffsetCurve
-from OCP.GeomConvert import GeomConvert
-from OCP.gp import gp_Pnt,gp_Dir,gp_Ax2,gp_Circ,gp_Hypr,gp_Parab
-from OCP.TColgp import TColgp_Array1OfPnt
 from OCP.GCPnts import GCPnts_AbscissaPoint
+from OCP.Geom import Geom_BezierCurve, Geom_Circle, Geom_Hyperbola, Geom_OffsetCurve, Geom_Parabola, Geom_TrimmedCurve
+from OCP.GeomConvert import GeomConvert
+from OCP.gp import gp_Ax2, gp_Circ, gp_Dir, gp_Hypr, gp_Parab, gp_Pnt
+from OCP.TColgp import TColgp_Array1OfPnt
+
 results=[]
 def test(name,fn):
  try:fn();results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
@@ -87,7 +95,7 @@ def transformed():
 test('serialized transformed body uses native world geometry and preserves source',transformed)
 def affine():
  shape=K.affine(cylinder,[2,0,0,0,0,3,0,0,0,0,1,0,0,0,0,1]);r=extract(shape);assert any(x['entity']['type']=='SPLINE' for x in r['curves'])
- for row,edge in zip(r['curves'],shape.Edges()):
+ for row,edge in zip(r['curves'],shape.Edges(), strict=False):
   if row['entity']['type']=='SPLINE':points_match(edge,row['entity'])
 test('nonuniform native transforms retain rational edge carriers',affine)
 spline=cq.Edge.makeSpline([cq.Vector(0,0,0),cq.Vector(3,8,1),cq.Vector(7,-2,5),cq.Vector(10,0,8)])
@@ -142,7 +150,6 @@ def unsupported_offset():
  return cq.Edge(BRepBuilderAPI_MakeEdge(carrier,0,math.pi).Edge())
 test('unsupported offset carrier rejects rather than silently fitting samples',lambda:reject(lambda:C.extract_edge(unsupported_offset())))
 def failed_group():
- import io
  before=io.BytesIO();box.exportBrep(before);reject(lambda:C.extract([box,unsupported_offset()],{}));after=io.BytesIO();box.exportBrep(after);assert before.getvalue()==after.getvalue()
 test('one unsupported carrier aborts the whole extraction without modifying originals',failed_group)
 base={'type':'spline','degree':2,'controlPoints':[[0,0,0],[1,2,0],[3,0,0]],'knots':[0,0,0,1,1,1],'weights':[1,.7,1]}

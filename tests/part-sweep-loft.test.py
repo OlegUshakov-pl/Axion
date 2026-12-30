@@ -4,8 +4,11 @@
 Skips with a clear message when CadQuery/OpenCascade is not installed.
 """
 from __future__ import annotations
+
+import json
+import sys
+import traceback
 from pathlib import Path
-import json, sys, traceback
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))

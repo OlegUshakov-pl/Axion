@@ -15,7 +15,11 @@ from axion.core.part.feature_objects import (
     feature_from_dict,
 )
 from axion.core.part.features import (
-    FEATURE_TYPES, feature_dependencies, validate_feature, validate_history, validate_reorder,
+    FEATURE_TYPES,
+    feature_dependencies,
+    validate_feature,
+    validate_history,
+    validate_reorder,
 )
 from axion.core.part.part_parameters import (
     add_parameter,

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Manual reproduction: TRIM on a drawn POLYLINE and a drawn SPLINE."""
+import os
+import traceback
 from pathlib import Path
-import os, traceback
+
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent

@@ -5,13 +5,14 @@ Coordinates and distances are in drawing units. STEP/IGES translation uses mm.
 The server invokes this module in a time-limited process for each request.
 """
 from __future__ import annotations
+
 import base64
 import io
 import json
 import math
-from pathlib import Path
 import sys
 import tempfile
+from pathlib import Path
 
 MAX_BREP = 16 * 1024 * 1024
 MAX_TOPOLOGY = 20000
@@ -53,9 +54,9 @@ def decode(text):
 
 def affine(shape, values):
     """Apply a column-major affine matrix to authoritative B-rep geometry."""
-    from OCP.gp import gp_GTrsf, gp_Mat, gp_XYZ, gp_Trsf
-    from OCP.BRepBuilderAPI import BRepBuilderAPI_GTransform, BRepBuilderAPI_Transform
     import cadquery as cq
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_GTransform, BRepBuilderAPI_Transform
+    from OCP.gp import gp_GTrsf, gp_Mat, gp_Trsf, gp_XYZ
     if values is None:
         return shape
     if not isinstance(values, list) or len(values) != 16:
@@ -71,7 +72,7 @@ def affine(shape, values):
     # normal browser round trip (which always supplies a transform matrix).
     # Use gp_Trsf for similarities; retain GTransform for actual skew/stretch.
     columns = [m[0:3], m[4:7], m[8:11]]
-    gram = [[sum(a*b for a, b in zip(u, v)) for v in columns] for u in columns]
+    gram = [[sum(a*b for a, b in zip(u, v, strict=False)) for v in columns] for u in columns]
     scale2 = sum(gram[i][i] for i in range(3)) / 3
     similarity = all(abs(gram[i][j] - (scale2 if i == j else 0)) <= scale2*1e-12
                      for i in range(3) for j in range(3))
@@ -181,8 +182,8 @@ def face_triangle_map(shape, tolerance):
     """
     from OCP.BRep import BRep_Tool
     from OCP.BRepMesh import BRepMesh_IncrementalMesh
-    from OCP.TopLoc import TopLoc_Location
     from OCP.gp import gp_XYZ
+    from OCP.TopLoc import TopLoc_Location
     BRepMesh_IncrementalMesh(shape.wrapped, tolerance, False, 0.15)
     quantum = 1e-5
     def key(coords):
@@ -262,8 +263,8 @@ def mass_properties(shape, density=1):
     Mass assumes uniform density. Inertia is about the centroid in world axes.
     Overlapping solids are additive; callers must union them to remove overlap.
     """
-    from OCP.GProp import GProp_GProps
     from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
     checked(shape)
     if not shape.Solids():
         raise ValueError('Volumetric mass properties require at least one closed solid.')
@@ -310,7 +311,7 @@ def slice_body(source, origin, normal, keep):
     import cadquery as cq
     from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace
     from OCP.BRepPrimAPI import BRepPrimAPI_MakeHalfSpace
-    from OCP.gp import gp_Pln, gp_Pnt, gp_Dir
+    from OCP.gp import gp_Dir, gp_Pln, gp_Pnt
     o, n = vector(origin, 'plane origin'), vector(normal, 'plane normal')
     norm = math.sqrt(sum(v*v for v in n))
     if norm < 1e-12:
@@ -354,8 +355,9 @@ def execute(request):
     def profile():
         return wire(p.get('profile'))
     if op == 'acis-import':
-        from acis_exchange import import_geometry
         import hashlib
+
+        from acis_exchange import import_geometry
         if shapes:
             raise ValueError('ACIS import accepts a file, not selected bodies.')
         data = decode(p.get('data'))
@@ -365,7 +367,7 @@ def execute(request):
         result['exchange'] = report
         return result
     if op in ('acis-export', 'acis-dxf'):
-        from acis_exchange import export_geometry, export_dxf
+        from acis_exchange import export_dxf, export_geometry
         if not shapes:
             raise ValueError('Select at least one native body for ACIS exchange.')
         fmt = 'dxf' if op == 'acis-dxf' else p.get('format', 'sat')
@@ -486,7 +488,7 @@ def execute(request):
             shape = cq.Shape.cast(builder.Shape())
     elif op == 'section':
         from OCP.BRepAlgoAPI import BRepAlgoAPI_Section
-        from OCP.gp import gp_Pln, gp_Pnt, gp_Dir
+        from OCP.gp import gp_Dir, gp_Pln, gp_Pnt
         origin = vector(p.get('origin', [0,0,0]))
         normal = vector(p.get('normal', [0,0,1]))
         builder = BRepAlgoAPI_Section(one().wrapped, gp_Pln(gp_Pnt(*origin), gp_Dir(*normal)), False)
@@ -515,8 +517,8 @@ def execute(request):
             elif fmt == 'brep':
                 shape = cq.Shape.importBrep(str(path))
             else:
-                from OCP.IGESControl import IGESControl_Reader
                 from OCP.IFSelect import IFSelect_RetDone
+                from OCP.IGESControl import IGESControl_Reader
                 reader = IGESControl_Reader()
                 if reader.ReadFile(str(path)) != IFSelect_RetDone:
                     raise ValueError('Invalid IGES file.')

@@ -22,7 +22,7 @@ from axion.core.part import (
 
 def close(a, b, eps=1e-9):
     assert len(a) == len(b)
-    assert all(abs(x - y) < eps for x, y in zip(a, b)), (a, b)
+    assert all(abs(x - y) < eps for x, y in zip(a, b, strict=False)), (a, b)
 
 
 def test_origin_planes_have_correct_normals() -> None:

@@ -17,7 +17,7 @@ from axion.core.part.features import (
 def test_known_feature_types() -> None:
     assert {"extrude", "revolve", "hole", "fillet", "chamfer", "pattern", "mirror"} <= FEATURE_TYPES
     assert {"workplane", "workaxis", "sketch"} <= CONSTRUCTION_FEATURES
-    assert BOOLEAN_OPERATIONS == {"new", "join", "cut", "intersect"}
+    assert {"new", "join", "cut", "intersect"} == BOOLEAN_OPERATIONS
 
 
 def test_validate_feature_accepts_minimal_record() -> None:

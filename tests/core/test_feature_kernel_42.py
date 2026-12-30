@@ -63,7 +63,8 @@ def test_symmetric_revolve_spans_both_sides_of_profile_plane():
     normal = revolve(False)
     symmetric = revolve(True)
     assert abs(normal["volume"] - symmetric["volume"]) < 1e-3
-    vertices = lambda body: body["mesh"]["vertices"]
+    def vertices(body):
+        return body["mesh"]["vertices"]
     zs_normal = [point[2] for point in vertices(normal)]
     zs_symmetric = [point[2] for point in vertices(symmetric)]
     assert max(zs_normal) <= 1e-6

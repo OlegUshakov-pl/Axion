@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """New production UI interactions; fixture setup is explicit, no mocked editor methods."""
+import json
+import os
+import traceback
 from pathlib import Path
-import os,json,traceback
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[];errors=[]

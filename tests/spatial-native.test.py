@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Actual OCCT bodies through the browser-independent 3D solver; not mocked BREP."""
+import json
+import subprocess
+import sys
+import traceback
 from pathlib import Path
-import json, subprocess, sys, traceback
+
 ROOT=Path(__file__).resolve().parent.parent;sys.path.insert(0,str(ROOT/'tools'))
 import kernel as N
+
 results=[]
 def test(name,fn):
     try:fn();results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
@@ -23,14 +28,14 @@ def solve(script):
 def transformed():
     data=solve("C.add(d,{type:'fastened',a:{entity:e.id,local:[0,0,0]},b:{world:[40,50,60],axis:[1,0,0],xaxis:[0,1,0]}})")
     body=data['entities'][0]['solid'];assert body['brep']==box['brep'];props=native('massprops',inputs=[body]);near(props['volume'],6000)
-    for a,b in zip(props['centroid'],[55,55,70]):near(a,b)
+    for a,b in zip(props['centroid'],[55,55,70], strict=False):near(a,b)
     assert data['entities'][0]['constraintFrame']==body['transform']
 test('rigid spatial solve retains original native BREP and transforms authoritative mass properties',transformed)
 def step():
     data=solve("C.add(d,{type:'coincident',a:{entity:e.id,local:[5,10,15]},b:{world:[100,200,300]}})")
     body=data['entities'][0]['solid'];encoded=native('export',{'format':'step'},[body]);again=native('import',{'format':'step','data':encoded['data']});props=native('massprops',inputs=[again])
     near(props['volume'],6000)
-    for a,b in zip(props['centroid'],[100,200,300]):near(a,b)
+    for a,b in zip(props['centroid'],[100,200,300], strict=False):near(a,b)
 test('constraint-solved native body survives genuine STEP export and reimport',step)
 def after_fillet():
     data=solve("C.add(d,{type:'fastened',a:{entity:e.id},b:{world:[100,200,300]}})")
@@ -40,12 +45,12 @@ test('native edge operation accepts the solved world-space BREP transform',after
 def undo():
     data=solve("C.add(d,{type:'fastened',a:{entity:e.id},b:{world:[100,200,300]}});d.undo()")
     body=data['entities'][0]['solid'];assert body['brep']==box['brep'];props=native('massprops',inputs=[body])
-    for a,b in zip(props['centroid'],[5,10,15]):near(a,b)
+    for a,b in zip(props['centroid'],[5,10,15], strict=False):near(a,b)
 test('undo restores original native placement and body data',undo)
 def fixed():
     data=solve("C.add(d,{type:'fixed-entity',a:{entity:e.id}});d.transaction('move',()=>d.transform([e.id],M.multiply(M.translation(40,50,60),M.rotation(.5,[1,2,3]))))")
     body=data['entities'][0]['solid'];props=native('massprops',inputs=[body])
-    for a,b in zip(props['centroid'],[5,10,15]):near(a,b)
+    for a,b in zip(props['centroid'],[5,10,15], strict=False):near(a,b)
 test('fixed native body rejects pose drift through ordinary rotate and move',fixed)
 def mesh_edit():
     data=solve("C.add(d,{type:'hinge',a:{entity:e.id},b:{world:[10,20,30]}});const before=d.snapshot();let failed=false;try{d.transaction('bad grip',()=>{d.entities[0].vertices[0][0]+=1;});}catch(_){failed=true;}if(!failed||before!==d.snapshot())throw Error('Native integrity was not preserved');")

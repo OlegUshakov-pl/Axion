@@ -21,10 +21,10 @@ from axion.core import (
     KernelUnavailable,
     PartDocument,
     ValidationError,
+    kernel,
     load,
     save,
 )
-from axion.core import kernel
 from axion.core.document import Document
 from axion.core.part.rebuild import rebuild as rebuild_part
 

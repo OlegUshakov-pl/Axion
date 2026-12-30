@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Test current sources, build the editor and write source-bound release evidence."""
 from __future__ import annotations
-from pathlib import Path
+
 import argparse
 import datetime
 import hashlib
@@ -11,6 +11,8 @@ import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
+
 from quality import fingerprint, reports
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,7 +29,7 @@ def main() -> None:
         report.unlink()
     source = fingerprint(ROOT)
     info = {'application': 'Axion', 'status': 'running',
-            'started_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            'started_utc': datetime.datetime.now(datetime.UTC).isoformat(),
             'source_commit': os.environ.get('GITHUB_SHA', 'local'),
             'source_head': os.environ.get('SOURCE_HEAD', os.environ.get('GITHUB_SHA', 'local')),
             'source_fingerprint': source, 'python': sys.version.split()[0],
@@ -100,7 +102,7 @@ def main() -> None:
         info.update(status='failed', error=str(exc))
         raise
     finally:
-        info['finished_utc'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        info['finished_utc'] = datetime.datetime.now(datetime.UTC).isoformat()
         save()
 
 

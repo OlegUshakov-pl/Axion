@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Actual OCCT-backed field quantities, transforms, units, history and schedules."""
+import json
+import subprocess
+import sys
 from pathlib import Path
-import json, subprocess, sys
+
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT/'tools'))
 import cadquery as cq
 import kernel
+
 OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 box=cq.Solid.makeBox(20,30,10)
 hollow=box.cut(cq.Solid.makeBox(10,20,4).translate((5,5,3)))

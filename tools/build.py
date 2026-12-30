@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Bundle source files into one dependency-free HTML application. No npm needed."""
-from pathlib import Path
 import argparse
 import json
 import re
+from pathlib import Path
 
 try:
     import tomllib

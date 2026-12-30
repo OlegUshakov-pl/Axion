@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """Actual OCCT tests for surfaces, analytic slicing and integrated mass properties."""
+import io
+import json
+import math
+import sys
+import traceback
 from pathlib import Path
-import io, json, math, sys, traceback
+
 ROOT=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT/'tools'))
-import kernel as K
 import cadquery as cq
+import kernel as K
+
 results=[]
 def test(name,fn):
     try:fn();results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
@@ -71,7 +77,7 @@ test('uniform-density centroidal inertia matches analytic box',mass)
 def moved():
     b=dict(box,transform=[2,0,0,0,0,3,0,0,0,0,4,0,100,200,300,1])
     p=run('massprops',inputs=[b]);near(p['volume'],144000)
-    assert all(abs(a-b)<1e-5 for a,b in zip(p['centroid'],[120,245,320]))
+    assert all(abs(a-b)<1e-5 for a,b in zip(p['centroid'],[120,245,320], strict=False))
     near(p['inertia'][0][0],144000*(90**2+40**2)/12)
 test('mass properties use authoritative affine-transformed solids',moved)
 def additive():

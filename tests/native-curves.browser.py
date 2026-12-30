@@ -1,14 +1,28 @@
 #!/usr/bin/env python3
 """Native edge/section authoring through the served editor and actual OCCT bridge."""
+import json
+import math
+import os
+import socket
+import subprocess
+import sys
+import time
+import traceback
+import urllib.request
 from pathlib import Path
-import json,math,os,socket,subprocess,sys,time,traceback,urllib.request
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True);sys.path.insert(0,str(ROOT/'tools'))
-import kernel as K,native_curves as C,cadquery as cq,ezdxf
-from OCP.Geom import Geom_Circle,Geom_TrimmedCurve
-from OCP.GeomConvert import GeomConvert
-from OCP.gp import gp_Circ,gp_Ax2,gp_Pnt,gp_Dir
+import cadquery as cq
+import ezdxf
+import kernel as K
+import native_curves as C
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
+from OCP.Geom import Geom_Circle, Geom_TrimmedCurve
+from OCP.GeomConvert import GeomConvert
+from OCP.gp import gp_Ax2, gp_Circ, gp_Dir, gp_Pnt
+
 box=K.pack(cq.Solid.makeBox(10,20,30),.1);cylinder=K.pack(cq.Solid.makeCylinder(4,12),.1)
 carrier=GeomConvert.CurveToBSplineCurve_s(Geom_TrimmedCurve(Geom_Circle(gp_Circ(gp_Ax2(gp_Pnt(),gp_Dir(0,0,1)),4)),0,math.tau))
 spline=C.extract_edge(cq.Edge(BRepBuilderAPI_MakeEdge(carrier).Edge()))

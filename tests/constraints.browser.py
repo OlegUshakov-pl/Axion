@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Parametric sketch controls exercised with real browser actions and native geometry."""
+import json
+import os
+import traceback
 from pathlib import Path
-import json,os,traceback
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[];errors=[]
 with sync_playwright() as p:
@@ -26,7 +30,8 @@ with sync_playwright() as p:
             if isinstance(value,bool):el.set_checked(value)
             elif el.evaluate('(e)=>e.tagName')=='SELECT':el.select_option(str(value))
             else:el.fill(str(value))
-    def submit(fields={}):
+    def submit(fields=None):
+        fields = fields or {}
         fill(fields);page.locator('#modal-submit').click();page.wait_for_timeout(60);assert not page.locator('#modal-error').is_visible(),page.locator('#modal-error').inner_text()
     def near(expr,x):v=page.evaluate(expr);assert abs(v-x)<1e-4,(expr,v,x)
     def demo():

@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Actual Find UI, rich replacements, selected scopes, field protection and native downloads."""
+import json
+import os
+import sys
+import traceback
 from pathlib import Path
-import json,os,sys,traceback
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True);tests=[];errors=[]
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH',p.chromium.executable_path),headless=True,args=['--no-sandbox'])

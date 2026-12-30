@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Manufacturing drafting UI: repeat, tolerances, roughness, callouts, rotate by points."""
+import json
+import os
+import traceback
 from pathlib import Path
-import os, json, traceback
+
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -187,8 +190,8 @@ with sync_playwright() as p:
             return page.evaluate('axion.doc.entities[0].points')
         a = run('points')
         b = run('angle')
-        for p, q in zip(a, b):
-            for x, y in zip(p, q):
+        for p, q in zip(a, b, strict=False):
+            for x, y in zip(p, q, strict=False):
                 assert abs(x - y) < 1e-6, (a, b)
 
     test('rotate by reference matches the typed rotation angle', rotate_by_points)

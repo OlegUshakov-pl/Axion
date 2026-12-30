@@ -5,7 +5,7 @@ import pytest
 
 from axion.core import ValidationError
 from axion.core.assembly import AssemblyDocument
-from axion.core.drawing import Balloon, BOM, BOMEntry, auto_number, bom_to_balloons, build_bom
+from axion.core.drawing import BOM, Balloon, BOMEntry, auto_number, bom_to_balloons, build_bom
 
 
 def test_bom_entry_and_round_trip() -> None:

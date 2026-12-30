@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Real OCCT topology retained by native configurable block arrays."""
+import json
+import subprocess
+import sys
+import traceback
 from pathlib import Path
-import json,subprocess,sys,traceback
+
 ROOT=Path(__file__).resolve().parent.parent;sys.path.insert(0,str(ROOT/'tools'))
 import kernel as N
+
 results=[]
 def test(name,fn):
     try:fn();results.append({'name':name,'status':'passed'});print('PASS',name,flush=True)
@@ -24,18 +29,18 @@ const a=K.Production.expand(d,e);for(const b of a)K.Kernel.validate(b);console.l
     return json.loads(run.stdout)
 def geometry():
     a=expanded();assert len(a)==4 and all(b['brep']==box['brep'] for b in a)
-    for b,p in zip(a,([11,2,3],[-2,11,3],[-11,-2,3],[2,-11,3])):
+    for b,p in zip(a,([11,2,3],[-2,11,3],[-11,-2,3],[2,-11,3]), strict=False):
         mass=native('massprops',inputs=[b]);assert abs(mass['volume']-48)<1e-6
-        assert all(abs(x-y)<1e-6 for x,y in zip(mass['centroid'],p)),mass['centroid']
+        assert all(abs(x-y)<1e-6 for x,y in zip(mass['centroid'],p, strict=False)),mass['centroid']
 test('polar block copies retain original BREP bytes and correct rotated mass centroids',geometry)
 def unrotated():
     a=expanded(False)
-    for b,p in zip(a,([11,2,3],[1,12,3],[-9,2,3],[1,-8,3])):
+    for b,p in zip(a,([11,2,3],[1,12,3],[-9,2,3],[1,-8,3]), strict=False):
         mass=native('massprops',inputs=[b]);assert abs(mass['volume']-48)<1e-6
-        assert all(abs(x-y)<1e-6 for x,y in zip(mass['centroid'],p)),mass['centroid']
+        assert all(abs(x-y)<1e-6 for x,y in zip(mass['centroid'],p, strict=False)),mass['centroid']
 test('nonrotating polar native copies preserve actual local shape orientation',unrotated)
 def step():
     b=expanded()[1];s=native('export',{'format':'step'},[b]);again=native('import',{'format':'step','data':s['data']});mass=native('massprops',inputs=[again]);assert abs(mass['volume']-48)<1e-6
-    assert all(abs(x-y)<1e-6 for x,y in zip(mass['centroid'],[-2,11,3]))
+    assert all(abs(x-y)<1e-6 for x,y in zip(mass['centroid'],[-2,11,3], strict=False))
 test('expanded polar native body retains world placement through a genuine STEP round trip',step)
 failed=sum(r['status']=='failed' for r in results);(ROOT/'tests/results/polar-block-native-results.json').write_text(json.dumps({'passed':len(results)-failed,'failed':failed,'tests':results},indent=2)+'\n');raise SystemExit(bool(failed))

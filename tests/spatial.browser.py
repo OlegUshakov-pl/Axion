@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Actual standalone browser interactions for 3D assembly and point constraints."""
+import json
+import os
+import traceback
 from pathlib import Path
-import json, os, traceback
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[];errors=[]
 with sync_playwright() as p:
@@ -64,7 +68,7 @@ with sync_playwright() as p:
     def freepoint():
         action('new');page.evaluate("const d=axion.doc;d.transaction('Point',()=>{let e=d.add('POINT',{position:[1,2,3]});d.selection=new Set([e.id]);});axion.selectionChanged()")
         entity=page.evaluate('axion.doc.entities[0].id');action('spatial-add');submit({'kind':'coincident','aEntity':entity,'bEntity':'world','bLocal':'10,20,30'})
-        actual=page.evaluate('axion.doc.entities[0].position');assert all(abs(a-b)<1e-6 for a,b in zip(actual,[10,20,30]));assert page.evaluate('axion.doc.spatialReport.degreesOfFreedom')==0
+        actual=page.evaluate('axion.doc.entities[0].position');assert all(abs(a-b)<1e-6 for a,b in zip(actual,[10,20,30], strict=False));assert page.evaluate('axion.doc.spatialReport.degreesOfFreedom')==0
     test('3DCONSTRAINT form solves actual XYZ coordinates through UI',freepoint)
     def conflict():
         snapshot=page.evaluate('axion.doc.snapshot()');action('spatial-distance');page.locator('#modal [name="value"]').fill('100');page.locator('#modal [name="bLocal"]').fill('10,20,30');page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal-error").hidden');assert 'rolled back' in page.locator('#modal-error').inner_text();assert page.evaluate('axion.doc.snapshot()')==snapshot

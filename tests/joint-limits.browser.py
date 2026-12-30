@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Actual standalone editor workflows for bounded joints and position drivers."""
+import json
+import os
+import traceback
 from pathlib import Path
-import json, os, traceback
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
 results=[];errors=[]
 with sync_playwright() as p:

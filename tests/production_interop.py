@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Independent ezdxf checks of the actual production DXF fixtures."""
+import json
+import math
 from pathlib import Path
-import json,math
+
 import ezdxf
+
 ROOT=Path(__file__).resolve().parent.parent
 results=[]
 def check(name,fn):

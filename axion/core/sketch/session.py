@@ -32,7 +32,8 @@ from axion.core.sketch.dimensions import (
     dimension_parameters,
 )
 from axion.core.sketch.entities import SketchEntity
-from axion.core.sketch.solver import solve as _solve, validate_constraints
+from axion.core.sketch.solver import solve as _solve
+from axion.core.sketch.solver import validate_constraints
 
 MODEL = "model"
 SKETCH = "sketch"
@@ -74,7 +75,7 @@ class SketchSession:
         return self.active
 
     def start(self, sketch_id: str, plane: dict[str, Any] | None = None,
-              sketch: Mapping | None = None) -> "SketchSession":
+              sketch: Mapping | None = None) -> SketchSession:
         """Enter sketch mode for ``sketch_id`` on ``plane``.
 
         If ``sketch`` is given, the session owns a draft copy; otherwise an
@@ -94,11 +95,11 @@ class SketchSession:
         return self
 
     def edit(self, sketch_id: str, plane: dict[str, Any] | None = None,
-             sketch: Mapping | None = None) -> "SketchSession":
+             sketch: Mapping | None = None) -> SketchSession:
         """Re-enter an existing sketch; same transition rules as start."""
         return self.start(sketch_id, plane, sketch)
 
-    def finish(self) -> "SketchSession":
+    def finish(self) -> SketchSession:
         """Leave sketch mode; no-op safe when already in model mode."""
         self.state = MODEL
         self.sketch_id = None
@@ -107,7 +108,7 @@ class SketchSession:
         self._history.append((MODEL, None))
         return self
 
-    def cancel(self) -> "SketchSession":
+    def cancel(self) -> SketchSession:
         """Abort the active sketch: restore snapshot + prior mode, no changes."""
         self._undo = []
         self._redo = []
@@ -124,7 +125,7 @@ class SketchSession:
         return self
 
     # ------------------------------------------------------- draft editing
-    def add_entity(self, entity: Mapping) -> "SketchSession":
+    def add_entity(self, entity: Mapping) -> SketchSession:
         """Validate + append a sketch entity to the owned draft."""
         draft = self._require_draft()
         if not isinstance(entity, Mapping):
@@ -136,7 +137,7 @@ class SketchSession:
         draft["entities"].append({**raw, "id": checked.id, "type": checked.type})
         return self
 
-    def add_constraint(self, constraint: Mapping) -> "SketchSession":
+    def add_constraint(self, constraint: Mapping) -> SketchSession:
         """Validate + append a constraint referencing existing entities."""
         draft = self._require_draft()
         if not isinstance(constraint, Mapping):
@@ -150,7 +151,7 @@ class SketchSession:
         draft["constraints"].append(dict(constraint))
         return self
 
-    def add_dimension(self, dimension: SketchDimension | Mapping) -> "SketchDimension":
+    def add_dimension(self, dimension: SketchDimension | Mapping) -> SketchDimension:
         """Add a driving/reference :class:`SketchDimension`; assigns ``dN``."""
         draft = self._require_draft()
         dim = _coerce_dimension(dimension)
@@ -168,7 +169,7 @@ class SketchSession:
         draft["dimensions"].append(dim)
         return dim
 
-    def set_construction(self, entity_id: str, construction: bool) -> "SketchSession":
+    def set_construction(self, entity_id: str, construction: bool) -> SketchSession:
         """Toggle ``construction`` on an entity.
 
         Construction geometry is never part of a profile (section 3.5 /
@@ -203,7 +204,7 @@ class SketchSession:
         return _solve(doc, constraints, apply=apply, **kwargs)
 
     # ---------------------------------------------------------------- undo
-    def undo(self) -> "SketchSession":
+    def undo(self) -> SketchSession:
         """Undo last draft edit within this sketch session."""
         draft = self._require_draft()
         if not self._undo:
@@ -212,7 +213,7 @@ class SketchSession:
         self.sketch = self._undo.pop()
         return self
 
-    def redo(self) -> "SketchSession":
+    def redo(self) -> SketchSession:
         """Redo within this sketch session."""
         draft = self._require_draft()
         if not self._redo:

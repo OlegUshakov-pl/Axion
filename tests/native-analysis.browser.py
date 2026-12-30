@@ -1,11 +1,23 @@
 #!/usr/bin/env python3
 """Real served editor + real local OCCT subprocess, not synthetic bridge replies."""
+import base64
+import io
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+import traceback
+import urllib.request
 from pathlib import Path
-import base64,io,json,os,socket,subprocess,sys,time,traceback,urllib.request
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True);sys.path.insert(0,str(ROOT/'tools'))
-import kernel as K
 import cadquery as cq
+import kernel as K
+
 results=[];errors=[]
 sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1];sock.close()
 server=subprocess.Popen([sys.executable,str(ROOT/'tools/serve.py'),'--port',str(port)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

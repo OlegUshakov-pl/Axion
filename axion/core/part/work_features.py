@@ -88,7 +88,7 @@ class WorkPlane:
                 "y": list(self.y), "normal": self.normal, "type": self.type}
 
     @classmethod
-    def from_dict(cls, data: object) -> "WorkPlane":
+    def from_dict(cls, data: object) -> WorkPlane:
         return explicit_frame(data)
 
     def map_point(self, point) -> list:
@@ -123,7 +123,7 @@ class WorkAxis:
                 "direction": list(self.direction)}
 
     @classmethod
-    def from_dict(cls, data: Mapping) -> "WorkAxis":
+    def from_dict(cls, data: Mapping) -> WorkAxis:
         axis = cls(id=str(data.get("id", "workaxis")), name=str(data.get("name", "")),
                    origin=_vec3(data.get("origin", [0, 0, 0]), "origin"),
                    direction=_vec3(data.get("direction", [0, 0, 1]), "direction"))
@@ -173,10 +173,7 @@ def plane_from_face(origin, normal, x_hint=None, reversed_: bool = False) -> Wor
     """Build a work plane on a planar face; rejects non-finite inputs."""
     origin = _vec3(list(origin), "origin")
     normal = _norm(_vec3(list(normal), "normal"))
-    if x_hint is not None:
-        x = _norm(_vec3(list(x_hint), "x"))
-    else:
-        x = _basis(normal)["x"]
+    x = _norm(_vec3(list(x_hint), "x")) if x_hint is not None else _basis(normal)["x"]
     return explicit_frame({"origin": origin, "normal": normal, "x": x, "type": "workplane",
                            "reversed": reversed_})
 

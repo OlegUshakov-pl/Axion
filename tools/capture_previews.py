@@ -2,10 +2,11 @@
 """Capture the actual running standalone UI; requires test-only Playwright.
 These screenshots document the Canvas compatibility path, not a GPU benchmark.
 """
-from pathlib import Path
 import json
 import os
 import re
+from pathlib import Path
+
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent

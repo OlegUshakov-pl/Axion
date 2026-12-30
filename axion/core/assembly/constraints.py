@@ -28,13 +28,13 @@ JOINT_TYPES = frozenset({"hinge", "slider"})
 RIGID_ENTITIES = frozenset({"MESH", "INSERT"})
 FLEXIBLE_ENTITIES = frozenset({"LINE", "POLYLINE", "POINT"})
 SYMMETRIC_ARITY = {"symmetric": 3}
-TYPE_ARITY = {name: count for name, count in {
+TYPE_ARITY = dict({
     "coincident": 2, "distance": 2, "distance-x": 2, "distance-y": 2, "distance-z": 2,
     "fixed-point": 1, "fixed-entity": 1, "parallel": 2, "same-direction": 2, "opposed": 2,
     "perpendicular": 2, "angle": 2, "equal-length": 2, "length-ratio": 2, "point-on-line": 2,
     "point-plane": 2, "plane-mate": 2, "coaxial": 2, "midpoint": 2, "symmetric": 3,
     "hinge": 2, "slider": 2, "fastened": 2,
-}.items()}
+}.items())
 REF_KEYS = ("a", "b", "c")
 REF_POINTS = ("center", "position", "start", "end", "mid")
 IDENTIFIER = re.compile(r"^[-\w.:]{1,128}$")
@@ -74,7 +74,7 @@ class ConstraintRef:
         return data
 
     @classmethod
-    def from_dict(cls, data: object) -> "ConstraintRef":
+    def from_dict(cls, data: object) -> ConstraintRef:
         if not isinstance(data, Mapping):
             raise ValidationError("Constraint reference must be an object.")
         ref = cls(entity=data.get("entity"), world=data.get("world"), point=data.get("point"),
@@ -154,7 +154,7 @@ class AssemblyConstraint:
         return data
 
     @classmethod
-    def from_dict(cls, data: object) -> "AssemblyConstraint":
+    def from_dict(cls, data: object) -> AssemblyConstraint:
         if not isinstance(data, Mapping):
             raise ValidationError("Assembly constraint must be an object.")
         constraint = cls(
@@ -221,7 +221,7 @@ class SpatialConstraints:
                 "parameters": list(self.parameters)}
 
     @classmethod
-    def from_dict(cls, data: object) -> "SpatialConstraints":
+    def from_dict(cls, data: object) -> SpatialConstraints:
         if not isinstance(data, Mapping):
             raise ValidationError("Spatial constraint settings must be an object.")
         return cls(version=data.get("version", SPATIAL_VERSION), enabled=bool(data.get("enabled", True)),

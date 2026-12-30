@@ -4,6 +4,7 @@ Carrier conversion preserves the kernel's geometry. Surface intersection itself
 retains OCCT numerical tolerances; this is not symbolic exact arithmetic.
 """
 from __future__ import annotations
+
 import math
 
 MAX_CURVES = 2000
@@ -11,14 +12,20 @@ MAX_POLES = 20000
 
 
 def extract_edge(edge):
+    from kernel import vector
     from OCP.BRep import BRep_Tool
     from OCP.BRepAdaptor import BRepAdaptor_Curve
-    from OCP.GeomAbs import (GeomAbs_Line, GeomAbs_Circle, GeomAbs_Ellipse,
-                             GeomAbs_BSplineCurve, GeomAbs_BezierCurve,
-                             GeomAbs_Hyperbola, GeomAbs_Parabola)
     from OCP.Geom import Geom_TrimmedCurve
+    from OCP.GeomAbs import (
+        GeomAbs_BezierCurve,
+        GeomAbs_BSplineCurve,
+        GeomAbs_Circle,
+        GeomAbs_Ellipse,
+        GeomAbs_Hyperbola,
+        GeomAbs_Line,
+        GeomAbs_Parabola,
+    )
     from OCP.GeomConvert import GeomConvert
-    from kernel import vector
     if BRep_Tool.Degenerated_s(edge.wrapped):
         return None
     curve = BRepAdaptor_Curve(edge.wrapped)
@@ -72,9 +79,9 @@ def extract_edge(edge):
 
 def extract(shapes, params):
     import cadquery as cq
+    from kernel import MAX_TOPOLOGY, selection, vector
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Section
-    from OCP.gp import gp_Pln, gp_Pnt, gp_Dir
-    from kernel import selection, vector, MAX_TOPOLOGY
+    from OCP.gp import gp_Dir, gp_Pln, gp_Pnt
     mode = params.get('mode', 'edges')
     if mode not in ('edges','section') or not 1 <= len(shapes) <= 32:
         raise ValueError('Choose edge extraction or plane section of 1–32 native bodies.')
@@ -104,7 +111,7 @@ def extract(shapes, params):
                 raise ValueError('Native section returned invalid topology.')
         edges = shape.Edges()
         indices = params.get('edges')
-        chosen = list(enumerate(edges)) if indices is None else list(zip(indices,selection(shape,indices,'edges')))
+        chosen = list(enumerate(edges)) if indices is None else list(zip(indices,selection(shape,indices,'edges'), strict=False))
         visited += len(chosen)
         if visited > MAX_CURVES:
             raise ValueError('At most 2,000 native edges can be extracted at once.')
@@ -129,12 +136,12 @@ def extract(shapes, params):
 def spline_wire(profile, closed):
     """Rebuild a finite, clamped rational drafting spline for native profile tools."""
     import cadquery as cq
+    from kernel import num, vector
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
     from OCP.Geom import Geom_BSplineCurve
     from OCP.gp import gp_Pnt
     from OCP.TColgp import TColgp_Array1OfPnt
-    from OCP.TColStd import TColStd_Array1OfReal,TColStd_Array1OfInteger
-    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge
-    from kernel import num,vector
+    from OCP.TColStd import TColStd_Array1OfInteger, TColStd_Array1OfReal
     points,knots,degree = profile.get('controlPoints'),profile.get('knots'),profile.get('degree')
     if not isinstance(points,list) or not 2 <= len(points) <= 2000 or type(degree) is not int or not 1 <= degree <= min(10,len(points)-1):
         raise ValueError('Invalid native spline degree or control-point count.')
@@ -142,7 +149,7 @@ def spline_wire(profile, closed):
     if not isinstance(knots,list) or len(knots) != len(points)+degree+1:
         raise ValueError('Spline knot count must equal poles + degree + 1.')
     knots = [num(k,'spline knot',-1e100,1e100) for k in knots]
-    if any(a>b for a,b in zip(knots,knots[1:])) or knots[-1] <= knots[0]:
+    if any(a>b for a,b in zip(knots,knots[1:], strict=False)) or knots[-1] <= knots[0]:
         raise ValueError('Invalid spline knot sequence.')
     unique,mults = [],[]
     for k in knots:
@@ -158,9 +165,9 @@ def spline_wire(profile, closed):
     if min(weights)<1e-12:raise ValueError('Spline weights exceed conditioning range.')
     pp,ww = TColgp_Array1OfPnt(1,len(points)),TColStd_Array1OfReal(1,len(points))
     kk,mm = TColStd_Array1OfReal(1,len(unique)),TColStd_Array1OfInteger(1,len(unique))
-    for i,(p,w) in enumerate(zip(points,weights),1):pp.SetValue(i,gp_Pnt(*p));ww.SetValue(i,w)
+    for i,(p,w) in enumerate(zip(points,weights, strict=False),1):pp.SetValue(i,gp_Pnt(*p));ww.SetValue(i,w)
     low,span = unique[0],unique[-1]-unique[0]
-    for i,(k,m) in enumerate(zip(unique,mults),1):kk.SetValue(i,(k-low)/span);mm.SetValue(i,m)
+    for i,(k,m) in enumerate(zip(unique,mults, strict=False),1):kk.SetValue(i,(k-low)/span);mm.SetValue(i,m)
     curve = Geom_BSplineCurve(pp,ww,kk,mm,degree,False)
     # Split only at existing knot boundaries. This is exact subdivision, not
     # sampling, and avoids integrating across discontinuous parameter derivatives.

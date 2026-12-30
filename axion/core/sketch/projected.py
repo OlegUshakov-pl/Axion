@@ -58,13 +58,13 @@ class ProjectedEntity:
             raise ValidationError("ProjectedEntity.associative must be a boolean.")
 
     # --------------------------------------------------------------- status
-    def mark_broken(self, reason: str) -> "ProjectedEntity":
+    def mark_broken(self, reason: str) -> ProjectedEntity:
         """Mark projection broken (e.g. source gone); does not raise."""
         self.status = STATUS_BROKEN
         self.reason = reason
         return self
 
-    def mark_ok(self, geometry: list | None = None) -> "ProjectedEntity":
+    def mark_ok(self, geometry: list | None = None) -> ProjectedEntity:
         self.status = STATUS_OK
         self.reason = None
         if geometry is not None:
@@ -93,7 +93,7 @@ class ProjectedEntity:
         }
 
     @classmethod
-    def from_dict(cls, data: object) -> "ProjectedEntity":
+    def from_dict(cls, data: object) -> ProjectedEntity:
         if not isinstance(data, Mapping):
             raise ValidationError("ProjectedEntity must be an object.")
         return cls(

@@ -19,3 +19,15 @@ include = ["axion*"]
 [tool.pytest.ini_options]
 testpaths = ["tests/core"]
 python_files = ["test_*.py"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM"]
+ignore = ["E501", "E701", "E702"]
+
+[tool.ruff.lint.per-file-ignores]
+"tools/*.py" = ["F403", "F405", "E402"]
+"tests/**/*.py" = ["F401", "F841", "E402"]

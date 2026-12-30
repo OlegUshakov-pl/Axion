@@ -13,7 +13,17 @@ from axion.core.drawing.annotations import (
     Tolerance,
     annotation_from_dict,
 )
-from axion.core.drawing.bom import Balloon, BOM, BOMEntry, auto_number, bom_to_balloons, build_bom
+from axion.core.drawing.bom import (
+    BOM,
+    Balloon,
+    BOMEntry,
+    auto_number,
+    bom_csv,
+    bom_to_balloons,
+    build_assembly_bom,
+    build_bom,
+    sync_drawing_bom,
+)
 from axion.core.drawing.document import DrawingDocument
 from axion.core.drawing.views import (
     DIRECTIONS,
@@ -29,5 +39,5 @@ __all__ = [
     "LeaderAnnotation", "MTextAnnotation", "PositionCallout", "RoughnessAnnotation",
     "Tolerance", "VIEW_TYPES", "annotation_from_dict", "auto_number", "bom_to_balloons",
     "build_bom", "hlr_project", "section_view",
+    "bom_csv", "build_assembly_bom", "sync_drawing_bom",
 ]
-from axion.core.drawing.bom import bom_csv, build_assembly_bom, sync_drawing_bom

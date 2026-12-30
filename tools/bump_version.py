@@ -4,9 +4,8 @@
 Reads the current "Version X.YY" line, increments the hundredths digit by 1
 (0.20 -> 0.21), and writes it back. Called by the pre-commit hook.
 """
-from pathlib import Path
 import re
-import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 VERSION_FILE = ROOT / 'VERSION.md'

@@ -3,8 +3,16 @@
 Extrude), faces and edges are selected separately; body mode selects the body.
 Uses direct K.Commands / API calls (not the command line). Requires OCCT.
 """
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+import traceback
+import urllib.request
 from pathlib import Path
-import json, os, socket, subprocess, sys, time, traceback, urllib.request
+
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parent.parent

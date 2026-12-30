@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Click-path TRIM tests: real pointer events, various snap settings."""
+import json
+import os
+import traceback
 from pathlib import Path
-import os, json, traceback
+
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent

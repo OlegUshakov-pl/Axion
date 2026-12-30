@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
 """Native geometry fixture with actual field and schedule UI, history and downloads."""
+import json
+import os
+import sys
+import traceback
 from pathlib import Path
-import json, os, sys, traceback
+
 from playwright.sync_api import sync_playwright
+
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'tests/results';OUT.mkdir(exist_ok=True)
-sys.path.insert(0,str(ROOT/'tools'));import kernel
+sys.path.insert(0,str(ROOT/'tools'))
+import kernel
+
 body=kernel.execute({'op':'box','params':{'width':20,'depth':30,'height':10}})
 tests=[];errors=[]
 with sync_playwright() as p:

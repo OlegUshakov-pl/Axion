@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Refresh package checksums without fabricating or overwriting test results."""
-from pathlib import Path
 import hashlib
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EXCLUDED = {'.git', '.github', '.import', '.transfer', '_site', '__pycache__', '.pytest_cache', '.venv'}

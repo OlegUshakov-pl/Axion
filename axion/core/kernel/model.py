@@ -9,13 +9,13 @@ the number or order of faces/edges.
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import io
 import json
 import math
 import os
 import re
-import sys
 import tempfile
 from pathlib import Path
 
@@ -240,10 +240,8 @@ def face_fingerprint(face, bounds=None):
     data = {'type': face.geomType(), 'area': rounded(face.Area()), 'center': center}
     if bounds is not None:
         data['local'] = local_position(center, bounds)
-    try:
+    with contextlib.suppress(Exception):
         data['normal'] = vector_of(face.normalAt().toTuple())
-    except Exception:
-        pass
     return data
 
 
@@ -252,10 +250,8 @@ def edge_fingerprint(edge, bounds=None):
     data = {'type': edge.geomType(), 'length': rounded(edge.Length()), 'center': center}
     if bounds is not None:
         data['local'] = local_position(center, bounds)
-    try:
+    with contextlib.suppress(Exception):
         data['axis'] = vector_of(edge.tangentAt(0).toTuple())
-    except Exception:
-        pass
     return data
 
 
@@ -288,7 +284,7 @@ def make_body(name, shape, owner=''):
 def distance(a, b):
     if not isinstance(a, list) or not isinstance(b, list) or len(a) != 3 or len(b) != 3:
         return math.inf
-    return math.sqrt(sum((float(x) - float(y)) ** 2 for x, y in zip(a, b)))
+    return math.sqrt(sum((float(x) - float(y)) ** 2 for x, y in zip(a, b, strict=False)))
 
 
 def best_match(reference, fingerprints, kind, hint):
@@ -406,14 +402,12 @@ def extent_vector(params, state, profiles, resolve):
     if extent == 'distance':
         vec = N.vector(params.get('vector', [0, 0, 10]), 'extrusion vector')
         vec_list = list(vec)
-        if plane_type == 'origin_yz':
+        if plane_type == 'origin_yz' and vec_list == [0, 0, 10]:
             # YZ plane: extrude along X axis
-            if vec_list == [0, 0, 10]:
-                vec_list = [10, 0, 0]
-        elif plane_type == 'origin_xz':
+            vec_list = [10, 0, 0]
+        elif plane_type == 'origin_xz' and vec_list == [0, 0, 10]:
             # XZ plane: extrude along Y axis
-            if vec_list == [0, 0, 10]:
-                vec_list = [0, 10, 0]
+            vec_list = [0, 10, 0]
         # origin_xy keeps [0, 0, 10] (extrude along Z, perpendicular to XY)
         return tuple(vec_list)
     bodies = state.get('bodies') or []
@@ -510,10 +504,7 @@ def build_tool(kind, params, sketches=(), state=None, scope=None):
         else:  # 'both' / 'two-distances': second distance on opposite side
             d2 = params.get('distance2')
             n = math.sqrt(sum(v * v for v in delta))
-            if d2 is None:
-                back_len = n
-            else:
-                back_len = N.num(d2, 'second distance', 0, 1e7)
+            back_len = n if d2 is None else N.num(d2, 'second distance', 0, 10000000.0)
             back = cq.Solid.extrudeLinear(profiles[0], profiles[1:],
                                           forward * (-back_len / n), taper)
             shape = fwd.fuse(back).clean()
@@ -869,9 +860,9 @@ class StateCache:
 
 def pack_body(body, tolerance):
     packed = N.pack(body['shape'], tolerance)
-    for row, identifier, fingerprint in zip(packed['faces'], body['faceIds'], body['faceFps']):
+    for row, identifier, fingerprint in zip(packed['faces'], body['faceIds'], body['faceFps'], strict=False):
         row['id'], row['fingerprint'] = identifier, fingerprint
-    for row, identifier, fingerprint in zip(packed['edges'], body['edgeIds'], body['edgeFps']):
+    for row, identifier, fingerprint in zip(packed['edges'], body['edgeIds'], body['edgeFps'], strict=False):
         row['id'], row['fingerprint'] = identifier, fingerprint
     packed['faceIds'], packed['edgeIds'] = body['faceIds'], body['edgeIds']
     packed['name'], packed['bodyId'] = body['name'], body['name']
@@ -977,7 +968,8 @@ def rebuild(part, tolerance=0.1, use_cache=True):
         item = {'id': sketch['id'], 'name': sketch.get('name') or sketch['id'],
                 'plane': sketch.get('plane', {'type': 'xy'}), 'status': 'ok'}
         try:
-            evaluate = lambda value: resolve(value, scope)
+            def evaluate(value):
+                return resolve(value, scope)
             context = sketch_states.get(sketch['id'], state)
             profiles = S.profiles_for(sketch['id'], sketches, scope, context, evaluate)
             frame = S.plane_frame(evaluate(sketch.get('plane', {'type': 'xy'})), context)

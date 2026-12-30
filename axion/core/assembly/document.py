@@ -8,6 +8,7 @@ from pathlib import Path
 from axion.core.document import Document, check_records, dict_field, list_field
 from axion.core.errors import ValidationError
 
+
 def _check_relative_path(path: str, index: int) -> None:
     p = Path(path)
     if p.is_absolute() or path.startswith(("/", "\\\\")):

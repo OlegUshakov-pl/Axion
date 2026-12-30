@@ -8,9 +8,6 @@ and bounded JSON profile format; no InventCraft GUI/drawing code is used.
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import axion.core.kernel.geometry as N
 import axion.core.kernel.sketch as S
 
