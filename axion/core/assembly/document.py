@@ -91,7 +91,8 @@ class AssemblyDocument(Document):
             cid = component.get("id")
             if cid in ids:
                 raise ValidationError(f"Duplicate component id: {cid!r}.")
-            ids.add(cid)
+            if cid is not None:
+                ids.add(cid)
             path = component.get("path")
             if path is not None:
                 if not isinstance(path, str) or not path.strip():
