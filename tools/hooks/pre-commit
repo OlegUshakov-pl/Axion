@@ -1,0 +1,5 @@
+#!/bin/sh
+# Bump VERSION.md by 0.01 and stage it with the commit.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+python tools/bump_version.py || exit 1
+git add VERSION.md
