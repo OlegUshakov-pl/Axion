@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/). English only.
 
+## Unreleased — Version tracking
+
+### Added
+
+- **VERSION.md**: single-line `Version X.YY` file tracking the project version;
+  `tools/bump_version.py` increments it by 0.01 on every commit via a
+  `pre-commit` hook (`tools/hooks/pre-commit`, wired through `core.hooksPath`),
+  staging the updated file with the commit.
+
 ## Unreleased — KestrelCAD → Axion
 
 ### Added
