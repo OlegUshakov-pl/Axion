@@ -19,8 +19,8 @@ TOL = 1e-7
 
 def modules():
     import ezdxf
-    if ezdxf.__version__ != '1.4.4':
-        raise ValueError('SAT/SAB adapter requires ezdxf 1.4.4; install requirements-kernel.txt.')
+    if ezdxf.__version__ != '1.4.5':
+        raise ValueError('SAT/SAB adapter requires ezdxf 1.4.5; install requirements-kernel.txt.')
     from ezdxf.acis import api, entities, hdr, sab, sat
     return api, entities, sat, sab, hdr
 
@@ -83,7 +83,7 @@ def parse(data, fmt):
               'mode': 'planar-straight-brep', 'geometryOnly': True,
               'warnings': ['Geometry translation does not preserve ACIS application attributes or history.']}
     try:
-        # ezdxf 1.4.4's Shell.restore_common expects the literal type
+        # ezdxf's Shell.restore_common expects the literal type
         # "next_shell" for a link to a "shell". Override only this adapter's
         # loader, not the dependency's global entity registry.
         class LinkedShell(a.Shell):
