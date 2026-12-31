@@ -82,11 +82,12 @@ class DocumentStore:
             if source is not None:
                 if not isinstance(source, str) or not source.strip():
                     raise ApiError(422, "path must be a non-empty string.")
-                path = Path(source).expanduser().resolve()
-                if not path.is_absolute():
-                    path = ROOT / path
+                raw = Path(source).expanduser()
+                if not raw.is_absolute():
+                    raw = ROOT / raw
+                path = raw.resolve()
                 # Prevent path traversal outside the allowed root.
-                if not str(path).startswith(str(ROOT.resolve())):
+                if not path.is_relative_to(ROOT):
                     raise ApiError(422, "path must not escape the allowed root directory.")
             elif isinstance(args.get("data"), str):
                 try:
@@ -124,9 +125,12 @@ class DocumentStore:
             raise ApiError(422, "Provide a path to save a new document.")
         if not isinstance(target, str) or not target.strip():
             raise ApiError(422, "path must be a non-empty string.")
-        path = Path(target).expanduser()
-        if not path.is_absolute():
-            path = ROOT / path
+        raw = Path(target).expanduser()
+        if not raw.is_absolute():
+            raw = ROOT / raw
+        if not raw.resolve().is_relative_to(ROOT):
+            raise ApiError(422, "path must not escape the allowed root directory.")
+        path = raw.resolve()
         try:
             written = save(document, path)
         except (FormatError, ValidationError, AxionError) as error:
