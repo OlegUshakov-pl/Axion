@@ -1,10 +1,10 @@
 {
   "application": "Axion",
   "status": "failed",
-  "started_utc": "2026-12-30T10:50:45.059745+00:00",
+  "started_utc": "2026-12-31T10:52:07.106266+00:00",
   "source_commit": "local",
   "source_head": "local",
-  "source_fingerprint": "cef6c5bcde4b903e989c6295a35ad29b67c047b38932694ebd0eb08500967ff4",
+  "source_fingerprint": "57567606d615aab627ad2352da1b56a5e28c734c9d3e849a8dc013541f86ff3d",
   "python": "3.14.11",
   "webgpu_hardware_verified": false,
   "native_dwg_codec_verified": false,
@@ -14,28 +14,28 @@
         "node",
         "tests\\core.test.js"
       ],
-      "seconds": 0.382
+      "seconds": 0.429
     },
     {
       "command": [
         "node",
         "tests\\production.test.js"
       ],
-      "seconds": 0.104
+      "seconds": 0.11
     },
     {
       "command": [
         "node",
         "tests\\api-client.test.js"
       ],
-      "seconds": 0.068
+      "seconds": 0.082
     },
     {
       "command": [
         "node",
         "tests\\assembly-core-ui.test.js"
       ],
-      "seconds": 0.071
+      "seconds": 0.079
     },
     {
       "command": [
@@ -49,494 +49,529 @@
         "node",
         "tests\\commands.test.js"
       ],
-      "seconds": 0.066
+      "seconds": 0.072
     },
     {
       "command": [
         "node",
         "tests\\constraints.test.js"
       ],
-      "seconds": 0.171
+      "seconds": 0.179
     },
     {
       "command": [
         "node",
         "tests\\context-menu.test.js"
       ],
-      "seconds": 0.09
+      "seconds": 0.096
     },
     {
       "command": [
         "node",
         "tests\\document-state.test.js"
       ],
-      "seconds": 0.069
+      "seconds": 0.078
     },
     {
       "command": [
         "node",
         "tests\\document-types.test.js"
       ],
-      "seconds": 0.076
+      "seconds": 0.083
     },
     {
       "command": [
         "node",
         "tests\\dynamic-blocks.test.js"
       ],
-      "seconds": 0.119
+      "seconds": 0.122
     },
     {
       "command": [
         "node",
         "tests\\exchange-fidelity.test.js"
       ],
-      "seconds": 0.143
+      "seconds": 0.135
     },
     {
       "command": [
         "node",
         "tests\\face-pick-extrude.test.js"
       ],
-      "seconds": 0.08
+      "seconds": 0.081
     },
     {
       "command": [
         "node",
         "tests\\face-picking.test.js"
       ],
-      "seconds": 0.083
+      "seconds": 0.084
     },
     {
       "command": [
         "node",
         "tests\\fields.test.js"
       ],
-      "seconds": 0.127
+      "seconds": 0.16
     },
     {
       "command": [
         "node",
         "tests\\fonts.test.js"
       ],
-      "seconds": 0.09
+      "seconds": 0.098
     },
     {
       "command": [
         "node",
         "tests\\hatch-region.test.js"
       ],
-      "seconds": 0.093
+      "seconds": 0.112
     },
     {
       "command": [
         "node",
         "tests\\hatch-screenshot.test.js"
       ],
-      "seconds": 0.083
+      "seconds": 0.105
     },
     {
       "command": [
         "node",
         "tests\\input-validation.test.js"
       ],
-      "seconds": 0.068
+      "seconds": 0.08
     },
     {
       "command": [
         "node",
         "tests\\joint-limits.test.js"
       ],
-      "seconds": 0.147
+      "seconds": 0.159
     },
     {
       "command": [
         "node",
         "tests\\kernel-client.test.js"
       ],
-      "seconds": 0.078
+      "seconds": 0.088
     },
     {
       "command": [
         "node",
         "tests\\manufacturing.test.js"
       ],
-      "seconds": 0.087
+      "seconds": 0.107
     },
     {
       "command": [
         "node",
         "tests\\mtext.test.js"
       ],
-      "seconds": 0.127
+      "seconds": 0.141
     },
     {
       "command": [
         "node",
         "tests\\native-analysis.test.js"
       ],
-      "seconds": 0.076
+      "seconds": 0.085
     },
     {
       "command": [
         "node",
         "tests\\native-curves.test.js"
       ],
-      "seconds": 0.076
+      "seconds": 0.085
     },
     {
       "command": [
         "node",
         "tests\\native-format.test.js"
       ],
-      "seconds": 0.089
+      "seconds": 0.099
     },
     {
       "command": [
         "node",
         "tests\\origin.test.js"
       ],
-      "seconds": 0.068
+      "seconds": 0.083
     },
     {
       "command": [
         "node",
         "tests\\part-document.test.js"
       ],
-      "seconds": 0.068
+      "seconds": 0.083
     },
     {
       "command": [
         "node",
         "tests\\part-parameters-ui.test.js"
       ],
-      "seconds": 0.07
+      "seconds": 0.085
     },
     {
       "command": [
         "node",
         "tests\\part-persistence.test.js"
       ],
-      "seconds": 0.066
+      "seconds": 0.078
     },
     {
       "command": [
         "node",
         "tests\\part-plane-picker.test.js"
       ],
-      "seconds": 0.06
+      "seconds": 0.075
     },
     {
       "command": [
         "node",
         "tests\\part-rollback-ui.test.js"
       ],
-      "seconds": 0.066
+      "seconds": 0.08
     },
     {
       "command": [
         "node",
         "tests\\part-sketch-constrain.test.js"
       ],
-      "seconds": 0.081
+      "seconds": 0.097
     },
     {
       "command": [
         "node",
         "tests\\part-sketch-draw.test.js"
       ],
-      "seconds": 0.076
+      "seconds": 0.086
     },
     {
       "command": [
         "node",
         "tests\\part-sketch-features.test.js"
       ],
-      "seconds": 0.069
+      "seconds": 0.081
     },
     {
       "command": [
         "node",
         "tests\\part-sketch-mode.test.js"
       ],
-      "seconds": 0.071
+      "seconds": 0.08
     },
     {
       "command": [
         "node",
         "tests\\part-sketch-ui.test.js"
       ],
-      "seconds": 0.073
+      "seconds": 0.078
     },
     {
       "command": [
         "node",
         "tests\\part-sketches.test.js"
       ],
-      "seconds": 0.068
+      "seconds": 0.077
     },
     {
       "command": [
         "node",
         "tests\\part-ui.test.js"
       ],
-      "seconds": 0.069
+      "seconds": 0.081
     },
     {
       "command": [
         "node",
         "tests\\polar-block.test.js"
       ],
-      "seconds": 0.13
+      "seconds": 0.142
     },
     {
       "command": [
         "node",
         "tests\\polar-stretch.test.js"
       ],
-      "seconds": 0.139
+      "seconds": 0.152
     },
     {
       "command": [
         "node",
         "tests\\productivity-ui.test.js"
       ],
-      "seconds": 0.063
+      "seconds": 0.069
     },
     {
       "command": [
         "node",
         "tests\\productivity.test.js"
       ],
-      "seconds": 0.083
+      "seconds": 0.091
     },
     {
       "command": [
         "node",
         "tests\\scale-robustness.test.js"
       ],
-      "seconds": 0.066
+      "seconds": 0.075
     },
     {
       "command": [
         "node",
         "tests\\source-document.test.js"
       ],
-      "seconds": 0.161
+      "seconds": 0.197
     },
     {
       "command": [
         "node",
         "tests\\spatial.test.js"
       ],
-      "seconds": 0.125
+      "seconds": 0.148
     },
     {
       "command": [
         "node",
         "tests\\step4-step6-hardening.test.js"
       ],
-      "seconds": 0.07
+      "seconds": 0.085
     },
     {
       "command": [
         "node",
         "tests\\text-search.test.js"
       ],
-      "seconds": 0.148
+      "seconds": 0.166
     },
     {
       "command": [
         "node",
         "tests\\tolerance-height.test.js"
       ],
-      "seconds": 0.088
+      "seconds": 0.089
     },
     {
       "command": [
         "node",
         "tests\\trim-polyline.test.js"
       ],
-      "seconds": 0.067
+      "seconds": 0.079
     },
     {
       "command": [
         "node",
         "tests\\trim-spline.test.js"
       ],
-      "seconds": 0.085
+      "seconds": 0.091
     },
     {
       "command": [
         "node",
         "tests\\unicode.test.js"
       ],
-      "seconds": 0.091
+      "seconds": 0.109
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tools/build.py"
       ],
-      "seconds": 0.089
+      "seconds": 0.12
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\acis.test.py"
       ],
-      "seconds": 2.725
+      "seconds": 2.665
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\api.test.py"
       ],
-      "seconds": 1.312
+      "seconds": 1.323
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\field-quantities.test.py"
       ],
-      "seconds": 1.855
+      "seconds": 1.879
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\joint-limits-native.test.py"
       ],
-      "seconds": 2.076
+      "seconds": 2.044
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\kernel.test.py"
       ],
-      "seconds": 4.857
+      "seconds": 4.468
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\native-analysis.test.py"
-      ],
-      "seconds": 2.161
-    },
-    {
-      "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
-        "tests\\native-curves.test.py"
-      ],
-      "seconds": 4.159
-    },
-    {
-      "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
-        "tests\\native-edit.test.py"
-      ],
-      "seconds": 2.458
-    },
-    {
-      "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
-        "tests\\part-features.test.py"
       ],
       "seconds": 2.128
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
+        "tests\\native-curves.test.py"
+      ],
+      "seconds": 4.193
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
+        "tests\\native-edit.test.py"
+      ],
+      "seconds": 2.549
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
+        "tests\\part-features.test.py"
+      ],
+      "seconds": 2.175
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\part-model.test.py"
       ],
-      "seconds": 4.098
+      "seconds": 4.298
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\part-naming.test.py"
       ],
-      "seconds": 2.034
+      "seconds": 2.116
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\part-sketch.test.py"
       ],
-      "seconds": 1.872
+      "seconds": 1.992
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\part-sweep-loft.test.py"
       ],
-      "seconds": 1.582
+      "seconds": 1.731
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\polar-block-native.test.py"
       ],
-      "seconds": 1.846
+      "seconds": 1.959
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\polar-stretch-native.test.py"
       ],
-      "seconds": 1.87
+      "seconds": 1.993
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\quality.test.py"
       ],
-      "seconds": 0.114
+      "seconds": 0.172
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\server.test.py"
       ],
-      "seconds": 0.955
+      "seconds": 1.084
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\spatial-native.test.py"
       ],
-      "seconds": 2.046
+      "seconds": 2.308
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\version.test.py"
       ],
-      "seconds": 0.684
+      "seconds": 0.76
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "-m",
         "pytest",
         "tests/core"
       ],
-      "seconds": 4.296
+      "seconds": 4.404
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests/browser.test.py"
       ],
-      "seconds": 31.318
+      "seconds": 34.152
     },
     {
       "command": [
-        "C:\\Users\\tomso\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
         "tests\\acis.browser.py"
       ],
-      "seconds": 19.408
+      "seconds": 20.078
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
+        "tests\\advanced.browser.py"
+      ],
+      "seconds": 16.728
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
+        "tests\\constraints.browser.py"
+      ],
+      "seconds": 2.634
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
+        "tests\\dynamic-blocks.browser.py"
+      ],
+      "seconds": 2.289
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
+        "tests\\field-quantities.browser.py"
+      ],
+      "seconds": 3.109
+    },
+    {
+      "command": [
+        "D:\\ai_projects\\Axion\\.venv\\Scripts\\python.exe",
+        "tests\\fields-insert.browser.py"
+      ],
+      "seconds": 0.939
     }
   ],
-  "error": "Command '('C:\\\\Users\\\\tomso\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.14-64\\\\python.exe', 'tests\\\\advanced.browser.py')' returned non-zero exit status 1.",
-  "finished_utc": "2026-12-30T10:53:34.459494+00:00"
+  "error": "Command '('D:\\\\ai_projects\\\\Axion\\\\.venv\\\\Scripts\\\\python.exe', 'tests\\\\fields.browser.py')' returned non-zero exit status 1.",
+  "finished_utc": "2026-12-31T10:54:53.727619+00:00"
 }
