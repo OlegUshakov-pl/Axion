@@ -60,30 +60,13 @@
         'assembly-mate', 'assembly-flush', 'assembly-coincident', 'assembly-concentric', 'assembly-angle', 'assembly-ground', 'insert-component'
     ]);
     function commandAllowed(docType, id) {
-        const type = normalizeDocType(docType);
-        const command = String(id || '').toUpperCase();
-        const lower = String(id || '').toLowerCase();
-        const isPartCmd = PART_COMMANDS.has(lower) || PART_COMMANDS.has(id) || command.startsWith('PART-') || command.startsWith('PART') && !command.startsWith('PARTNER');
-        if (type === 'drawing') {
-            if (isPartCmd || ASSEMBLY_COMMANDS.has(lower)) return false;
-            if (command.startsWith('SPATIAL-') || command.startsWith('SOLID')) return false;
-            return true;
-        }
-        if (type === 'drawing2d') return true; /* legacy keeps every command */
-        if (type === 'assembly') {
-            if (isPartCmd && !ASSEMBLY_COMMANDS.has(lower)) return false;
-            return true;
-        }
-        /* part */
-        if (ASSEMBLY_COMMANDS.has(lower) || command.startsWith('SPATIAL-')) return false;
+        /* Any command is available for every document type. */
         return true;
     }
+    /* Every tab is available for every document type and workspace. */
+    const FULL_TABS = ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'DRAFTING', 'ANNOTATE', 'ASSEMBLY', 'UTILITIES', 'HELP'];
     function allowedTabs(docType, workspace) {
-        const t = docTypes[normalizeDocType(docType)];
-        const base = config[workspace || t.workspace];
-        if (!base) return [];
-        if (t.tabs == null) return base.tabs.slice(); /* legacy 2D: full ribbon for its workspace */
-        return t.tabs.slice();
+        return FULL_TABS.slice();
     }
     function tabAllowed(docType, workspace, tab) {
         const resolved = resolveTab(workspace, tab);

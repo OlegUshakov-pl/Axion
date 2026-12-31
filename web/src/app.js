@@ -836,12 +836,8 @@
         }
         setRibbonWorkspace(id, options = {}) {
             if (!W.config[id]) return;
-            /* Task 1 — a typed document pins its workspace; only legacy 2D
-               documents may switch workspace freely. */
+            /* Any document type may switch workspace freely. */
             const docType = W.docTypeOf(this.doc);
-            if (W.docTypes[docType] && W.docTypes[docType].tabs != null) {
-                id = W.docTypes[docType].workspace;
-            }
             this.workspaceId = id;
             const requested = options.tab ? W.resolveTab(id, options.tab) : null;
             const allowed = W.allowedTabs(docType, id);

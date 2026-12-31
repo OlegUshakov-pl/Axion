@@ -79,32 +79,26 @@ test('unsupported .kcad version is rejected', () => {
     assert.throws(() => K.Drawing.from(p), /supported Axion project/);
 });
 
-test('workspace ribbon depends on document type', () => {
+test('every tab is available for every document type and workspace', () => {
     const W = K.Workspaces;
-    assert.deepEqual(W.allowedTabs('part', 'MODEL'), ['PART', 'SKETCH', 'SOLID', 'SURFACE', 'UTILITIES']);
-    assert.deepEqual(W.allowedTabs('assembly', 'ASSEMBLY'), ['ASSEMBLY', 'UTILITIES']);
-    assert.deepEqual(W.allowedTabs('drawing', 'DRAWING'), ['DRAFTING', 'ANNOTATE', 'UTILITIES']);
-    assert.ok(!W.allowedTabs('drawing', 'DRAWING').includes('PART'));
+    const ALL = ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'DRAFTING', 'ANNOTATE', 'ASSEMBLY', 'UTILITIES', 'HELP'];
+    for (const type of ['part', 'assembly', 'drawing', 'drawing2d']) {
+        for (const ws of W.order) {
+            assert.deepEqual(W.allowedTabs(type, ws), ALL, type + ' ' + ws);
+            for (const tab of ALL) assert.ok(W.tabAllowed(type, ws, tab), tab);
+        }
+        assert.ok(W.commandAllowed(type, 'part-extrude'));
+        assert.ok(W.commandAllowed(type, 'part-new'));
+        assert.ok(W.commandAllowed(type, 'assembly-mate'));
+        assert.ok(W.commandAllowed(type, 'dimension'));
+        assert.ok(W.commandAllowed(type, 'SOLID'));
+    }
     assert.equal(W.workspaceFor({ type: 'part' }), 'MODEL');
     assert.equal(W.workspaceFor({ type: 'assembly' }), 'ASSEMBLY');
     assert.equal(W.workspaceFor({ type: 'drawing' }), 'DRAWING');
     assert.equal(W.typeLabel('part'), 'Part');
     assert.equal(W.typeLabel('assembly'), 'Assembly');
     assert.equal(W.typeLabel('drawing'), 'Drawing');
-});
-
-test('drawing2d legacy keeps the full ribbon', () => {
-    const W = K.Workspaces;
-    const tabs = W.allowedTabs('drawing2d', 'DRAWING');
-    assert.ok(tabs.includes('SKETCH') && tabs.includes('DRAFTING') && tabs.includes('UTILITIES'));
-    assert.ok(W.commandAllowed('drawing2d', 'part-extrude'));
-});
-
-test('part commands are blocked in a drawing document', () => {
-    const W = K.Workspaces;
-    assert.ok(!W.commandAllowed('drawing', 'part-extrude'));
-    assert.ok(!W.commandAllowed('drawing', 'part-new'));
-    assert.ok(W.commandAllowed('drawing', 'dimension'));
 });
 
 test('undo history is per document and not shared', () => {
