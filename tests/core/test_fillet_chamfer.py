@@ -41,6 +41,21 @@ def test_fillet_corner_right_angle() -> None:
     c = arc["center"]
     assert math.hypot(arc["start"][0] - c[0], arc["start"][1] - c[1]) == pytest.approx(r)
     assert math.hypot(arc["end"][0] - c[0], arc["end"][1] - c[1]) == pytest.approx(r)
+    # sweep from start to end is counter-clockwise
+    assert arc["clockwise"] is False
+
+
+def test_fillet_corner_other_orientation() -> None:
+    # l2 goes downward: interior is the lower-left quadrant
+    r = 2.0
+    out = fillet_corner((-10, 0), (0, 0), (0, -10), r)
+    arc = out["arc"]
+    c = arc["center"]
+    assert c[0] == pytest.approx(-r) and c[1] == pytest.approx(-r)
+    assert math.hypot(arc["start"][0] - c[0], arc["start"][1] - c[1]) == pytest.approx(r)
+    assert math.hypot(arc["end"][0] - c[0], arc["end"][1] - c[1]) == pytest.approx(r)
+    # sweep from start to end is clockwise
+    assert arc["clockwise"] is True
 
 
 def test_fillet_rejects_straight_and_too_large() -> None:

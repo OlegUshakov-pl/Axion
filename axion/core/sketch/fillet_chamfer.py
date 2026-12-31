@@ -102,13 +102,21 @@ def fillet_corner(a: object, corner: object, b: object, radius: object) -> dict:
         raise ValidationError("Fillet radius too large for the incident segments.")
     trim1 = (p[0] - d1[0] * tangent, p[1] - d1[1] * tangent)
     trim2 = (p[0] + d2[0] * tangent, p[1] + d2[1] * tangent)
-    # arc center: distance r perpendicular to both tangent lines; on inside.
-    n1 = (-d1[1], d1[0])
-    center = (trim1[0] + n1[0] * r, trim1[1] + n1[1] * r)
+    # arc center: on the interior side (bisector of the retained segments),
+    # at distance r / sin(angle / 2) from the corner.
+    bisector = (incoming[0] + d2[0], incoming[1] + d2[1])
+    bl = math.hypot(bisector[0], bisector[1])
+    if bl <= _EPS:
+        raise ValidationError("Fillet needs a non-straight, non-degenerate corner.")
+    bisector = (bisector[0] / bl, bisector[1] / bl)
+    center = (p[0] + bisector[0] * (r / math.sin(angle / 2.0)),
+              p[1] + bisector[1] * (r / math.sin(angle / 2.0)))
     start_ang = math.atan2(trim1[1] - center[1], trim1[0] - center[0])
     end_ang = math.atan2(trim2[1] - center[1], trim2[0] - center[0])
-    # clockwise if cross(incoming, d2) < 0
-    clockwise = (incoming[0] * d2[1] - incoming[1] * d2[0]) < 0
+    # clockwise if the sweep from start to end is clockwise
+    rs = (trim1[0] - center[0], trim1[1] - center[1])
+    re = (trim2[0] - center[0], trim2[1] - center[1])
+    clockwise = (rs[0] * re[1] - rs[1] * re[0]) < 0
     return {
         "l1": (pa, trim1),
         "l2": (trim2, pb),
