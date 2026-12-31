@@ -59,7 +59,7 @@
         }
     } return hex; }
     class Renderer {
-        constructor(canvas, overlay, camera) { this.canvas = canvas; this.overlay = overlay; this.camera = camera; this.ctx = overlay.getContext('2d'); this.backend = 'Starting'; this.device = null; this.sceneKey = ''; this.gridKey = ''; this.origin = [0, 0, 0]; this.theme = 'dark'; this.style = 'wireframe'; this.grid = true; this.lineweights = false; this.stats = { segments: 0, triangles: 0, cpuMs: 0, drawCalls: 0, gpuMs: 0 }; this.buffers = {}; this.onBackend = () => { }; this.onError = () => { }; this.drawOverlay = () => { }; this.width = 0; this.height = 0; this.gpuErrors = []; this.fallbackReason = ''; this.texts = []; this.fallbackLines = []; this.fallbackTriangles = []; this.selectionKey = ''; this.sceneLineCount = 0; this.sceneTriangleCount = 0; this.selectionLineCount = 0; this.selectionTriangleCount = 0; this.fallbackSelectionLines = []; this.fallbackSelectionTriangles = []; this.textsDirty = false; this.measureCtx = null; this.renderListKey = ''; this.renderEntries = []; this.lastFont = ''; }
+        constructor(canvas, overlay, camera) { this.canvas = canvas; this.overlay = overlay; this.camera = camera; this.ctx = overlay.getContext('2d'); this.backend = 'Starting'; this.device = null; this.sceneKey = ''; this.gridKey = ''; this.origin = [0, 0, 0]; this.theme = 'dark'; this.style = 'wireframe'; this.grid = true; this.lineweights = false; this.stats = { segments: 0, triangles: 0, cpuMs: 0, drawCalls: 0, gpuMs: 0 }; this.buffers = {}; this.onBackend = () => { }; this.onError = () => { }; this.drawOverlay = () => { }; this.width = 0; this.height = 0; this.gpuErrors = []; this.fallbackReason = ''; this.texts = []; this.fallbackLines = []; this.fallbackTriangles = []; this.selectionKey = ''; this.sceneLineCount = 0; this.sceneTriangleCount = 0; this.selectionLineCount = 0; this.selectionTriangleCount = 0; this.fallbackSelectionLines = []; this.fallbackSelectionTriangles = []; this.textsDirty = false; this.measureCtx = null; this.renderListKey = ''; this.renderEntries = []; this.lastFont = ''; this.skipBodySelection = null; }
         async init(forceFallback = false) {
             if (!forceFallback && navigator.gpu) {
                 try {
@@ -238,7 +238,8 @@
             this.upload('scene-triangles', triangles.subarray(0, triOffset), 10);
         }
         buildSelection(doc) {
-            const key = [doc.id, doc.revision, [...doc.selection].sort().join(','), this.theme].join(':');
+            const skipBody = this.skipBodySelection && this.skipBodySelection();
+            const key = [doc.id, doc.revision, [...doc.selection].sort().join(','), skipBody ? 'sub' : 'body', this.theme].join(':');
             const rebuild = key !== this.selectionKey;
             // Annotation highlight colors track the selection even when the cached
             // buffers from the previous frame are still valid.
@@ -270,6 +271,7 @@
             };
             let triCount = 0;
             for (const {e, owner} of this.renderList(doc)) {
+                if (skipBody) continue;
                 if (!doc.selection.has(owner) || !doc.visible(e))
                     continue;
                 const g = doc.geometry(e), layer = doc.layer(e), isMesh = e.type === 'MESH',

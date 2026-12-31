@@ -192,6 +192,62 @@
         return !!(app.camera && typeof app.camera.project === 'function');
     }
 
+    /* Selected edge outline. Mirrors drawSelectedFace but strokes the edge
+       polyline instead of filling a face. */
+    function drawSelectedEdge(app, ctx) {
+        const ref = app.partSelectedRef;
+        if (!ctx || !ref || ref.kind !== EDGE || !app.doc || !app.doc.byId) return;
+        if (app.sketchMode && app.sketchMode().active) return;
+        const body = app.doc.byId.get(ref.entity);
+        const solid = body && body.solid;
+        if (!solid || !Array.isArray(solid.edgePolylines)) return;
+        const line = solid.edgePolylines[ref.index];
+        if (!Array.isArray(line) || line.length < 2) return;
+        if (!transformsToScreen(app)) return;
+        const transform = solid.transform || K.Math.M.identity();
+        const project = point => app.camera.project(K.Math.M.point(transform, point));
+        ctx.save();
+        ctx.beginPath();
+        let drawn = false;
+        for (let i = 0; i < line.length; i++) {
+            const screen = project(line[i]);
+            if (screen[2] < 0 || screen[2] > 1) continue;
+            if (i === 0) ctx.moveTo(screen[0], screen[1]);
+            else ctx.lineTo(screen[0], screen[1]);
+            drawn = true;
+        }
+        if (drawn) {
+            ctx.strokeStyle = '#63d7eb';
+            ctx.lineWidth = 3.2;
+            ctx.setLineDash([]);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    /* Selected vertex marker. */
+    function drawSelectedVertex(app, ctx) {
+        const ref = app.partSelectedRef;
+        if (!ctx || !ref || ref.kind !== VERTEX || !app.doc || !app.doc.byId) return;
+        if (app.sketchMode && app.sketchMode().active) return;
+        const body = app.doc.byId.get(ref.entity);
+        if (!body || !Array.isArray(body.vertices)) return;
+        const point = body.vertices[ref.index];
+        if (!point) return;
+        if (!transformsToScreen(app)) return;
+        const screen = app.camera.project(point);
+        if (screen[2] < 0 || screen[2] > 1) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(screen[0], screen[1], 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#63d7eb';
+        ctx.fill();
+        ctx.strokeStyle = '#0b1a26';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+    }
+
     /* Status text for the current face/edge selection (Browser + status bar). */
     function selectedFaceLabel(app) {
         const ref = app.partSelectedRef;
@@ -494,9 +550,11 @@
         if (typeof baseOverlay === 'function') proto.drawOverlay = function (ctx) {
             const result = baseOverlay.call(this, ctx);
             try { drawSelectedFace(this, ctx); } catch { /* overlay best-effort */ }
+            try { drawSelectedEdge(this, ctx); } catch { /* overlay best-effort */ }
+            try { drawSelectedVertex(this, ctx); } catch { /* overlay best-effort */ }
             return result;
         };
-        else proto.drawOverlay = function (ctx) { drawSelectedFace(this, ctx); };
+        else proto.drawOverlay = function (ctx) { drawSelectedFace(this, ctx); drawSelectedEdge(this, ctx); drawSelectedVertex(this, ctx); };
 
         /* The document selection is the single source of truth: Browser and
            Timeline selections drop a stale sub-entity reference. */
@@ -506,6 +564,15 @@
                 this.partSelectedRef = null;
             if (this.doc && !this.doc.selection.size) this.partSelectedRef = null;
             return baseChanged.call(this);
+        };
+
+        /* When a sub-entity (face/edge/vertex) is selected, the renderer must
+           not paint the whole body in selection colour; only the overlay
+           draws the picked sub-entity. */
+        const baseInvalidate = proto.invalidate;
+        if (typeof baseInvalidate === 'function') proto.invalidate = function () {
+            if (this.renderer) this.renderer.skipBodySelection = () => !!this.partSelectedRef;
+            return baseInvalidate.call(this);
         };
 
         /* Hover highlight, routed through the shared picking helper. */
