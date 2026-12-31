@@ -7,8 +7,8 @@ if _AXION_ROOT not in _sys.path:
 """Compatibility shim: axion.core.kernel.geometry ("geometry kernel helpers").
 New code must import from axion.core.kernel.
 """
-from axion.core.kernel import geometry as _impl  # noqa: F401
+from axion.core.kernel.geometry import main as _main  # noqa: F401
 from axion.core.kernel.geometry import *  # noqa: F401,F403
 
 if __name__ == '__main__':
-    _impl.main()
+    _main()

@@ -66,11 +66,8 @@ try:
             page.locator('#modal-submit').click();page.wait_for_function('!document.querySelector("#modal").open || document.querySelector("#modal-error").textContent.length>0')
             assert not page.locator('#modal-error').is_visible(),page.locator('#modal-error').inner_text()
         def box():
-            action('new')
-            # Switch to MODEL workspace first
-            page.evaluate("axion.setRibbonWorkspace('MODEL')")
-            # Wait for document to be ready
-            page.wait_for_function('axion.doc.entities.length > 0', timeout=15000)
+            action('new-part')
+            page.evaluate("axion.setRibbon('SOLID')")
             # Click SOLID tab
             page.locator('[data-ribbon="SOLID"]').click()
             page.locator('#ribbon [data-action="solid-box"]').click()

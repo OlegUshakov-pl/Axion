@@ -39,7 +39,7 @@ try:
             except Exception as e:traceback.print_exc();results.append({'name':name,'status':'failed','error':str(e)});page.evaluate('axion.closeDialog();axion.cancel(false)')
         def select(index=0):page.evaluate('(i)=>{axion.doc.selection=new Set([axion.doc.entities[i].id]);axion.selectionChanged()}',index)
         def setup():
-            action('new');action('solid-box');submit({'width':20,'depth':30,'height':10})
+            action('new-part');action('solid-box');submit({'width':20,'depth':30,'height':10})
             page.evaluate("axion.doc.transaction('appearance',()=>{axion.doc.entities[0].color='#dd8877';axion.doc.entities[0].lineweight=.5;})")
         setup()
         def slicing():
