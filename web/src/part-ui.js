@@ -535,7 +535,18 @@
                 await this.partRebuild();
                 return;
             }
-            if (FIELDS[id]) { this.partFeaturePanel(id); return; }
+            if (FIELDS[id]) {
+                /* Fillet/chamfer pick edges, shell picks faces; set the
+                   selection filter so a model click picks that sub-entity
+                   instead of falling back to the current (default face/body)
+                   filter. */
+                if (id === 'part-fillet' || id === 'part-chamfer') this.selectionKind = 'edge';
+                else if (id === 'part-shell') this.selectionKind = 'face';
+                this.hoverFace = null; this.hoverBodyId = null;
+                this.refreshStatus?.();
+                this.partFeaturePanel(id);
+                return;
+            }
         });
     };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -74,6 +74,38 @@ test('feature fields parse parameters, topology references and work planes',()=>
   assert.equal(plane.z,undefined);
 });
 
+test('part-fillet and part-chamfer switch the selection filter to edges',()=>{
+  function App(){
+    this.doc={part:null,name:'Test',selected:()=>[]};
+    this.partSelectedRef={kind:'edge',entity:'b1',index:2};
+  }
+  App.prototype.ensurePart=function(){
+    this.part=new K.PartDocument({version:1,features:[],sketches:[]});
+    return this.part;
+  };
+  App.prototype.run=async()=>{};
+  App.prototype.cancel=()=>{};
+  App.prototype.refreshStatus=function(){this.statusSynced=this.selectionKind;};
+  K.installPartUI(App);
+  const app=new App();
+  app.partFeaturePanel=function(id){this.opened=id;};
+  K.Commands.dispatch(app,'part-fillet',[]);
+  assert.equal(app.selectionKind,'edge');
+  assert.equal(app.opened,'part-fillet');
+  assert.equal(app.hoverFace,null);
+  assert.equal(app.partSelectedRef.kind,'edge');
+  const chamferApp=new App();
+  chamferApp.partFeaturePanel=function(id){this.opened=id;};
+  K.Commands.dispatch(chamferApp,'part-chamfer',[]);
+  assert.equal(chamferApp.selectionKind,'edge');
+  assert.equal(chamferApp.opened,'part-chamfer');
+  const shellApp=new App();
+  shellApp.partFeaturePanel=function(id){this.opened=id;};
+  K.Commands.dispatch(shellApp,'part-shell',[]);
+  assert.equal(shellApp.selectionKind,'face');
+  assert.equal(shellApp.opened,'part-shell');
+});
+
 test('selection geometry becomes a sketch without touching the drawing',()=>{
   function App(){}
   App.prototype.run=async()=>{};
