@@ -96,13 +96,20 @@
        truth every panel reads. */
     function selectModelRef(app, point, add = false) {
         if (app.tool) return app.selectAt(point, add);
-        const hit = app.hit(point);
+        let hit = app.hit(point);
         if (!hit) {
             if (!add) { app.doc.selection.clear(); app.partSelectedRef = null; clearHover(app); app.selectionChanged(); }
             return null;
         }
         clearHover(app);
         const kind = kindOf(app);
+        /* Sub-entity filters (edge/face/vertex) target the sub-entity of a
+           solid body; 2D sketch/drawing entities must not steal the click
+           from the solid under the cursor. */
+        if (SUBENTITY.has(kind) && hit && !hit.e.solid) {
+            const solidHit = app.hit(point, entity => entity && entity.solid);
+            if (solidHit) hit = solidHit;
+        }
         app.partSelectedRef = null;
         if (app.doc.part && hit.e.solid && SUBENTITY.has(kind)) {
             // If a sub-entity (face/edge/vertex) is requested but the solid

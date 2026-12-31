@@ -1706,12 +1706,19 @@ ensureSelection(min = 1, types = null) { const selected = this.doc.selected(true
             return { kind: 'edge', entity: entity.id, index: best.index,
                      id: row?.id, fingerprint: row?.fingerprint };
         }
-        selectAt(p, add = false) { const hit = this.hit(p); if (!hit) {
+        selectAt(p, add = false) { let hit = this.hit(p); if (!hit) {
             if (!add)
                 this.doc.selection.clear();
             this.selectionChanged();
             return null;
         } this.hoverFace = null; this.hoverBodyId = null;
+        /* Sub-entity filters (edge/face/vertex) target the sub-entity of a
+           solid body; 2D sketch/drawing entities must not steal the click
+           from the solid under the cursor. */
+        if (['face','edge','vertex'].includes(this.selectionKind || 'body') && hit && !hit.e.solid) {
+            const solidHit = this.hit(p, entity => entity && entity.solid);
+            if (solidHit) hit = solidHit;
+        }
         if (this.doc.part && hit.e.solid) {
             const kind = this.selectionKind || 'body';
             if (kind === 'face' && hit.face != null) {
