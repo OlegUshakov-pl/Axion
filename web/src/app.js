@@ -904,11 +904,13 @@
             return; this.queued = true; requestAnimationFrame(() => { this.queued = false; this.viewcube?.sync(); if (!this.doc || !this.backendReady)
             return; try {
             this.renderer.theme = this.sheet ? 'light' : this.theme;
-            /* BUG-4: no construction grid in Part / Assembly model space (nor in
-               sketch mode inside a Part/Assembly). Grid stays a Drafting
-               (2D drawing) + explicit toggle feature only. */
+            /* Construction grid in model space: drafting sheets keep their own
+               layout; a sketch opened inside a Part/Assembly draws its own grid
+               through the overlay (drawSketchGrid honours the toggle), so the
+               base grid only needs to cover the Part/Assembly model space. */
             const modelDoc = this.doc && (this.doc.type === 'part' || this.doc.type === 'assembly');
-            this.renderer.grid = this.settings.grid && !this.sheet && !modelDoc;
+            const sketchActive = !!(this.sketchMode && this.sketchMode().active);
+            this.renderer.grid = this.settings.grid && !this.sheet && !(modelDoc && sketchActive);
             this.renderer.lineweights = this.settings.lineweights;
             this.renderer.render(this.doc);
             const s = this.renderer.stats;
