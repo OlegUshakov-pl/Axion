@@ -86,14 +86,14 @@ with sync_playwright() as p:
     def visible_tabs():
         return page.evaluate("[...document.querySelectorAll('#ribbon-tab-list [data-ribbon]')].filter(b=>!b.hidden).map(b=>b.dataset.ribbon)")
     def ribbon_tabs():
-        # Legacy 2D documents keep the drawing ribbon tabs in every workspace
-        # button state; HELP is not a visible tab.
+        # Every tab is available in every workspace.
+        ALL=['ANNOTATE','ASSEMBLY','DRAFTING','HELP','MESH','PART','SKETCH','SOLID','SURFACE','UTILITIES']
         for name in ['MODEL','DRAWING','ASSEMBLY']:
             workspace(name)
-            eq(sorted(visible_tabs()),['DRAFTING','SKETCH','UTILITIES'])
+            eq(sorted(visible_tabs()),ALL)
             assert page.locator('#ribbon button').count()>2,name
         workspace('DRAWING')
-    test('workspaces show only their own ribbon tabs',ribbon_tabs)
+    test('every workspace shows all ribbon tabs',ribbon_tabs)
     def workspace_switch_is_read_only():
         fresh();command('L 0,0 100,0 ENTER')
         snapshot="JSON.stringify({e:axion.doc.serialize().entities,u:axion.doc.undoStack,r:axion.doc.redoStack})"
@@ -107,10 +107,10 @@ with sync_playwright() as p:
             fresh();workspace(name)
             command('L 0,0 50,0 ENTER')
             eq(count(),1)
-            # Legacy 2D documents pin the ribbon workspace to DRAWING.
-            eq(state('axion.workspaceId'),'DRAWING')
+            # Legacy 2D commands do not pin the workspace: the chosen one stays.
+            eq(state('axion.workspaceId'),name)
         workspace('DRAWING')
-    test('typed commands execute and keep the pinned drawing workspace',commands_run_in_every_workspace)
+    test('typed commands execute in every workspace',commands_run_in_every_workspace)
     def typed_command_reveals_its_workspace():
         fresh();workspace('DRAWING')
         command('PARTNEW')

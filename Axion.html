@@ -8190,10 +8190,10 @@ K.TextSearch={limits:LIMITS,visibleRaw,search,replace};
     ].map(([id, label, alias, description, icon]) => ({ id, label, alias, description, icon }));
     const get = id => commands.find(c => c.id === id) || { id, label: id, description: id, icon: id };
     const groups = {
-        Home: [{ name: 'Draw', large: ['line', 'circle'], columns: [['polyline', 'rectangle', 'arc'], ['ellipse', 'spline', 'polygon'], ['point']] }, { name: 'Modify', columns: [['move', 'copy', 'rotate'], ['mirror', 'scale', 'offset'], ['trim', 'extend', 'erase'], ['fillet', 'chamfer', 'array']] }, { name: 'Annotation', large: ['dimension'], columns: [['text', 'hatch', 'measure'], ['dim-vertical', 'dim-horizontal'], ['dim-angular', 'centerline', 'centermark'], ['dim-radius', 'dim-diameter']] }, { name: 'Layers', custom: 'layers', dialog: 'layers' }, { name: 'Properties', custom: 'properties' }, { name: 'Selection', columns: [['selectall', 'group', 'match']] }],
+        Home: [{ name: 'Draw', large: ['line', 'circle'], columns: [['polyline', 'rectangle', 'arc'], ['ellipse', 'spline', 'polygon'], ['point']] }, { name: 'Modify', columns: [['move', 'copy', 'rotate'], ['mirror', 'scale', 'offset'], ['trim', 'extend', 'erase'], ['fillet', 'chamfer', 'array']] }, { name: 'Annotation', large: ['dimension'], columns: [['text', 'hatch', 'measure'], ['dim-vertical', 'dim-horizontal'], ['dim-angular', 'centerline', 'centermark'], ['dim-radius', 'dim-diameter']] }, { name: 'Layers', custom: 'layers', dialog: 'layers' }, { name: 'Properties', custom: 'properties' }, { name: 'Selection', columns: [['selectall', 'group', 'match'], ['join', 'explode']] }],
         Insert: [{ name: 'Drawing', large: ['open', 'insert'], columns: [['new', 'save', 'dwg-setup']] }, { name: 'Exchange', large: ['export-dxf', 'export-dwg'], columns: [['export-svg', 'export-png', 'print']] }, { name: 'Organization', large: ['group', 'ungroup'], columns: [['join', 'explode', 'layers']] }, { name: 'Local workspace', custom: 'local' }],
         Annotate: [{ name: 'Dimensions', large: ['dimension', 'dim-vertical', 'dim-horizontal', 'dim-angular'], columns: [['measure', 'area'], ['centerline', 'centermark'], ['dim-radius', 'dim-diameter']] }, { name: 'Text', large: ['text'], columns: [['units', 'match', 'layers']] }, { name: 'Patterns', large: ['hatch'], columns: [['copy', 'rotate', 'scale']] }, { name: 'Layer & style', custom: 'layers' }, { name: 'Output', large: ['print', 'export-svg'], columns: [['export-dxf', 'export-png', 'save']] }],
-        Model: [{ name: 'Mesh solids', large: ['box', 'cylinder', 'sphere'], columns: [['cone', 'torus', 'transform3d']] }, { name: 'Create', large: ['extrude', 'revolve'], columns: [['section', 'explode', 'join']] }, { name: 'Boolean operations', large: ['union', 'subtract', 'intersect'] }, { name: 'Modify', columns: [['move', 'copy', 'rotate'], ['scale', 'mirror', 'array']] }, { name: 'Visual style', large: ['shaded-edges'], columns: [['wireframe', 'shaded', 'xray']] }, { name: 'Navigate', columns: [['view-iso', 'fit', 'orbit']] }],
+        Model: [{ name: 'Mesh solids', large: ['box', 'cylinder', 'sphere'], columns: [['cone', 'torus', 'transform3d']] }, { name: 'Create', large: ['extrude', 'revolve'], columns: [['section']] }, { name: 'Boolean operations', large: ['union', 'subtract', 'intersect'] }, { name: 'Modify', columns: [['move', 'copy', 'rotate'], ['scale', 'mirror', 'array']] }, { name: 'Visual style', large: ['shaded-edges'], columns: [['wireframe', 'shaded', 'xray']] }, { name: 'Navigate', columns: [['view-iso', 'fit', 'orbit']] }],
         View: [{ name: 'Standard views', large: ['view-iso', 'view-home'], columns: [['view-top', 'view-front', 'view-right'], ['view-left', 'view-back', 'perspective']] }, { name: 'Visual styles', large: ['wireframe', 'shaded-edges'], columns: [['shaded', 'xray', 'lineweights']] }, { name: 'Navigation', large: ['fit', 'orbit'], columns: [['zoomin', 'zoomout', 'pan']] }, { name: 'Workspace', columns: [['toggle-explorer', 'toggle-properties', 'theme'], ['grid', 'osnap', 'units']] }, { name: 'Capture', large: ['export-png', 'print'] }, { name: 'Views from model', large: ['view-base', 'view-top', 'view-front', 'view-right', 'view-left', 'view-back', 'view-iso', 'view-section', 'view-detail', 'update-view'], columns: [['view-projected', 'view-hidden', 'view-centerline'], ['view-section-detail', 'update-view']] }],
         Manage: [{ name: 'Drawing', large: ['layers', 'units'], columns: [['new-layer', 'all-layers-on', 'filter']] }, { name: 'Maintenance', large: ['audit', 'purge'], columns: [['save', 'undo', 'redo']] }, { name: 'Interoperability', large: ['dwg-setup', 'export-dxf'] }]
     };
@@ -12400,30 +12400,13 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         'assembly-mate', 'assembly-flush', 'assembly-coincident', 'assembly-concentric', 'assembly-angle', 'assembly-ground', 'insert-component'
     ]);
     function commandAllowed(docType, id) {
-        const type = normalizeDocType(docType);
-        const command = String(id || '').toUpperCase();
-        const lower = String(id || '').toLowerCase();
-        const isPartCmd = PART_COMMANDS.has(lower) || PART_COMMANDS.has(id) || command.startsWith('PART-') || command.startsWith('PART') && !command.startsWith('PARTNER');
-        if (type === 'drawing') {
-            if (isPartCmd || ASSEMBLY_COMMANDS.has(lower)) return false;
-            if (command.startsWith('SPATIAL-') || command.startsWith('SOLID')) return false;
-            return true;
-        }
-        if (type === 'drawing2d') return true; /* legacy keeps every command */
-        if (type === 'assembly') {
-            if (isPartCmd && !ASSEMBLY_COMMANDS.has(lower)) return false;
-            return true;
-        }
-        /* part */
-        if (ASSEMBLY_COMMANDS.has(lower) || command.startsWith('SPATIAL-')) return false;
+        /* Any command is available for every document type. */
         return true;
     }
+    /* Every tab is available for every document type and workspace. */
+    const FULL_TABS = ['SOLID', 'PART', 'SURFACE', 'MESH', 'SKETCH', 'DRAFTING', 'ANNOTATE', 'ASSEMBLY', 'UTILITIES', 'HELP'];
     function allowedTabs(docType, workspace) {
-        const t = docTypes[normalizeDocType(docType)];
-        const base = config[workspace || t.workspace];
-        if (!base) return [];
-        if (t.tabs == null) return base.tabs.slice(); /* legacy 2D: full ribbon for its workspace */
-        return t.tabs.slice();
+        return FULL_TABS.slice();
     }
     function tabAllowed(docType, workspace, tab) {
         const resolved = resolveTab(workspace, tab);
@@ -14446,12 +14429,8 @@ K.installTextSearchUI=function(App){const run=App.prototype.run,dialog=App.proto
         }
         setRibbonWorkspace(id, options = {}) {
             if (!W.config[id]) return;
-            /* Task 1 — a typed document pins its workspace; only legacy 2D
-               documents may switch workspace freely. */
+            /* Any document type may switch workspace freely. */
             const docType = W.docTypeOf(this.doc);
-            if (W.docTypes[docType] && W.docTypes[docType].tabs != null) {
-                id = W.docTypes[docType].workspace;
-            }
             this.workspaceId = id;
             const requested = options.tab ? W.resolveTab(id, options.tab) : null;
             const allowed = W.allowedTabs(docType, id);
