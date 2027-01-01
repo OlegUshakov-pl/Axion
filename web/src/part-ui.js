@@ -60,6 +60,9 @@
     const LABELS = { 'part-extrude': 'Extrude', 'part-revolve': 'Revolve', 'part-hole': 'Hole',
         'part-fillet': 'Fillet', 'part-chamfer': 'Chamfer', 'part-shell': 'Shell',
         'part-pattern': 'Pattern', 'part-mirror': 'Mirror', 'part-workplane': 'Work plane', 'part-sweep': 'Sweep', 'part-loft': 'Loft' };
+    /* Profile-based features need a sketch; fillet/chamfer/shell/pattern/mirror
+       operate on picked sub-entities and must not inherit a scratch sketch. */
+    const SKETCH_DEPENDENT = new Set(['part-extrude', 'part-revolve', 'part-hole', 'part-sweep', 'part-loft']);
     const xyz = s => String(s || '').split(',').map(v => Number(v.trim()));
 
     K.installPartUI = function (App) {
@@ -138,7 +141,7 @@
         proto.partFields = function (kind, params, part) {
             const definitions = FIELDS[kind] || [];
             const select = (name, value, choices) => `<select name="${name}">${choices.split(',').map(option => `<option value="${esc(option)}" ${option === String(value) ? 'selected' : ''}>${esc(option)}</option>`).join('')}</select>`;
-            const sketch = part.sketches.length ? `<div class="form-field"><label>Sketch</label><select name="sketch">${part.sketches.map(s => `<option value="${esc(s.id)}" ${s.id === params.sketch ? 'selected' : ''}>${esc(s.name || s.id)}</option>`).join('')}</select></div>` : '';
+            const sketch = (SKETCH_DEPENDENT.has(kind) && part.sketches.length) ? `<div class="form-field"><label>Sketch</label><select name="sketch">${part.sketches.map(s => `<option value="${esc(s.id)}" ${s.id === params.sketch ? 'selected' : ''}>${esc(s.name || s.id)}</option>`).join('')}</select></div>` : '';
             const source = this.partBodies().length ? `<div class="form-field"><label>Source body</label><select name="source">${this.partBodies().map(b => `<option value="${esc(b.name)}" ${b.name === params.source ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>` : '';
             const fields = definitions.map(([name, label, type, fallback]) => {
                 const value = params[name] === undefined ? fallback : params[name];
@@ -196,17 +199,41 @@
             panel.innerHTML = `<div class="command-panel-head"><strong>${esc(LABELS[kind] || 'Part feature')}</strong><button data-command-panel-close title="Hide parameters" aria-label="Hide parameters">×</button></div><div class="command-panel-body">${panel.dataset.fields || ''}</div><label class="cp-check"><input type="checkbox" name="cp-live" checked>Live preview in viewport</label><button class="button primary" data-command-panel-apply>Apply feature</button>`;
             panel.dataset.fields = '';
             const form = document.querySelector('#modal-form');
-            let timer = null, pending = null;
+            let timer = null;
+            /* Read the docked panel's own inputs, not the hidden modal form —
+               the panel is the visible source of truth for the user. */
+            const readPanelValues = () => {
+                const values = {};
+                panel.querySelectorAll('input,select').forEach(el => {
+                    if (!el.name || el.name === 'cp-live') return;
+                    if (el.type === 'checkbox') values[el.name] = el.checked ? 'true' : 'false';
+                    else values[el.name] = el.value;
+                });
+                return values;
+            };
+            const syncModalForm = () => {
+                if (!form) return;
+                const values = readPanelValues();
+                form.querySelectorAll('input,select').forEach(el => {
+                    if (!el.name || !(el.name in values)) return;
+                    if (el.type === 'checkbox') el.checked = values[el.name] === 'true';
+                    else el.value = values[el.name];
+                });
+            };
             const preview = () => {
-                const values = Object.fromEntries(new FormData(form));
+                const values = readPanelValues();
                 const params = this.readPartFields(kind, values, part);
                 const scratch = new K.PartDocument(part.serialize());
-                if (pending) scratch.update(pending, { params });
-                else scratch.add(kind.replace('part-', ''), params, LABELS[kind]);
+                scratch.add(kind.replace('part-', ''), params, LABELS[kind]);
                 scratch.request({ tolerance: 0.3 }).then(result => {
                     this.commandPreview = result.bodies.map(body => ({ ...K.Kernel.body(body), layer: this.doc.currentLayer }));
                     this.invalidate();
-                }).catch(() => { this.commandPreview = null; this.invalidate(); });
+                }).catch(error => {
+                    this.commandPreview = null;
+                    this.invalidate();
+                    const message = error && error.message ? error.message : String(error);
+                    this.log?.(LABELS[kind] || 'Preview', 'Preview failed: ' + message);
+                });
             };
             const schedule = () => {
                 const live = panel.querySelector('[name="cp-live"]');
@@ -216,14 +243,14 @@
             };
             panel.querySelectorAll('input,select').forEach(input => { input.addEventListener('input', schedule); input.addEventListener('change', schedule); });
             panel.querySelector('[data-command-panel-close]').onclick = () => { clearTimeout(timer); panel.hidden = true; this.commandPreview = null; this.invalidate(); };
-            panel.querySelector('[data-command-panel-apply]').onclick = () => { clearTimeout(timer); form.requestSubmit(); };
+            panel.querySelector('[data-command-panel-apply]').onclick = () => { clearTimeout(timer); syncModalForm(); form.requestSubmit(); };
             schedule();
         };
         proto.partFeaturePanel = function (kind, editId = null) {
             const part = this.ensurePart();
             const feature = editId ? part.feature(editId) : null;
             const params = feature ? K.clone(feature.params || {}) : {};
-            if (!editId && !params.sketch && !params.source) {
+            if (SKETCH_DEPENDENT.has(kind) && !editId && !params.sketch && !params.source) {
                 const fromSelection = this.partSelectionSketch(part);
                 if (fromSelection) params.sketch = fromSelection;
             }
